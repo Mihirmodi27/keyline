@@ -15,16 +15,12 @@
  *
  * Exit codes: 0 done, 1 errors found, 2 a usage error.
  */
-import { existsSync, rmSync } from "node:fs";
-import { resolve } from "node:path";
-import { add, counts, readRun, remember, writeRun } from "./browse/findings.mjs";
-import { shotKey } from "./browse/capture.mjs";
-import { renderDir } from "./browse/report.mjs";
-import { SHIP, draftScore, scoreCaps } from "./browse/score.mjs";
+import { existsSync } from "node:fs";
+import { FIX, add, at, isOpen, readRun } from "./browse/findings.mjs";
+import { draftScore, scoreTrail } from "./browse/score.mjs";
 import { walk } from "./browse/walk.mjs";
-import { parseOrExplain } from "./browse/args.mjs";
-import { splitList } from "trykeyline/check/args";
-import { target } from "./browse.mjs";
+import { runWalk } from "./browse/command.mjs";
+import { parseOrExplain, splitList } from "trykeyline/check/args";
 import { auditProbe } from "./audit/probe.mjs";
 import { strayPages } from "./audit/siblings.mjs";
 import { check } from "trykeyline/check";
@@ -51,7 +47,7 @@ Options:
 
 /** The six law domains the scores are kept for, and where the audit's own rules fall among them. */
 export const SCORED = DOMAINS;
-export { SHIP, draftScore, scoreCaps };
+export { FIX };
 const SCORE_DOMAIN = {
   a11y: "patterns",
   copy: "patterns",
@@ -68,15 +64,6 @@ const SCORE_DOMAIN = {
   "slop/emoji-bullets": "patterns",
   "slop/generic-copy": "patterns",
   "slop/placeholder-brands": "patterns",
-};
-
-export const FIX = {
-  type: "/keyline type",
-  color: "/keyline color",
-  layout: "/keyline layout",
-  depth: "/keyline depth",
-  motion: "/keyline motion",
-  patterns: "/keyline patterns",
 };
 
 /**
@@ -104,7 +91,7 @@ export function draftScores(findings) {
   for (const d of SCORED) {
     const rules = new Map();
     for (const f of findings) {
-      if (f.status === "dismissed" || f.status === "fixed" || unscored(f) || scoreDomain(f) !== d) continue;
+      if (!isOpen(f) || unscored(f) || scoreDomain(f) !== d) continue;
       const w = f.severity === "error" ? 1.5 : f.severity === "warning" ? 0.75 : 0.15;
       const r = rules.get(f.rule) ?? { w: 0, n: 0 };
       rules.set(f.rule, { w: Math.max(r.w, w), n: r.n + 1 });
@@ -116,22 +103,13 @@ export function draftScores(findings) {
   return scores;
 }
 
-/**
- * The scores of earlier runs in the same folder over the same pages, oldest
- * first, so a polish loop shows its progress (6 → 7.5 → 8.5). A run over other
- * pages starts a new history.
- */
+/** The score trail (score.mjs) from the run already in `out`, the folder this audit writes over. */
 export function carryHistory(out, routes) {
-  let prev;
   try {
-    prev = readRun(out);
+    return scoreTrail(readRun(out), routes);
   } catch {
     return [];
   }
-  if (prev.kind !== "audit" || typeof prev.score !== "number") return [];
-  const same = (a, b) => a.length === b.length && a.every((r, i) => r === b[i]);
-  if (!same([...(prev.pages ?? [])].map((p) => p.route).sort(), [...routes].sort())) return [];
-  return [...(prev.history ?? []), prev.score];
 }
 
 /**
@@ -193,81 +171,64 @@ export async function run(argv) {
     console.log(USAGE);
     return 0;
   }
-  const t = await target(opts);
-  if (!t) {
-    console.error("audit needs --base <url> or --serve <dir>\n");
-    console.error(USAGE);
-    return 2;
-  }
-  const out = resolve(opts.out ?? "keyline-report");
-  if (existsSync(`${out}/shots`)) rmSync(`${out}/shots`, { recursive: true });
   const quick = Boolean(opts.quick);
   const routes = opts.routes ? splitList(opts.routes) : quick ? ["/"] : null;
 
-  try {
-    const signatures = new Map();
-    const looks = new Map();
-    const result = await walk({
-      kind: "audit",
-      title: opts.title ?? null,
-      base: t.base,
-      root: t.root,
-      out,
-      routes: quick ? routes.slice(0, 1) : routes,
-      limit: quick ? 1 : Number(opts.limit ?? 40),
-      viewports: ["desktop", "phone"],
-      themes: quick ? ["light"] : ["light", "dark"],
-      headless: !opts.headed,
-      // Shot and measured as a reader sees the page once it settles: opening sequences and
-      // scroll reveals done. --motion audits with motion on, as a first visit plays it.
-      reducedMotion: !opts.motion,
-      // Structure, type, copy and slop are measured once per page, on the first (desktop, light) pass.
-      probeFor: (viewport, theme) => [{ name: "audit", fn: auditProbe, arg: { viewport, theme, firstPass: viewport === "desktop" && theme === "light" } }],
-      judge: (run, v) => {
-        const raw = v.results.audit;
-        // A page without a dark theme renders the same colours in the dark pass; skip its repeats.
-        const meta = Array.isArray(raw) ? raw.find((f) => f.meta) : null;
-        if (meta?.look) looks.set(v.route, meta.look);
-        if (meta) {
-          const key = `${v.route}|${v.viewport}`;
-          if (v.theme === "light") signatures.set(key, meta.signature);
-          else if (signatures.get(key) === meta.signature) return;
-        }
-        if (!Array.isArray(raw)) {
-          if (raw?.error) add(run, { rule: "runtime/probe-failed", severity: "info", title: "The audit's checks couldn't run on this page", evidence: raw.error, page: v.route, viewport: v.viewport, theme: v.theme });
-          return;
-        }
-        for (const f of raw.filter((f) => !f.meta)) {
-          add(run, {
-            ...f,
-            kind: "audit",
-            page: v.route,
-            viewport: v.viewport,
-            theme: v.theme,
-            shot: v.shot && f.box ? shotKey(v.viewport, v.theme) : undefined,
-            fix: f.fix ?? FIX[scoreDomain(f)],
-          });
-        }
-      },
-    });
-
-    if (!opts["no-check"] && t.root && existsSync(t.root)) sourceFindings(result, t.root);
-    placePages(result, t.root);
-    // Each page beside its siblings: measured on the first pass, compared once every page is placed in its area.
-    for (const p of result.pages) if (looks.has(p.route)) p.look = looks.get(p.route);
-    strayPages(result, add);
-    // Decisions first: what the user has decided is deliberate doesn't count against a score.
-    remember(result, t.root ?? process.cwd());
-    result.scores = draftScores(result.findings);
-    result.score = draftScore(result.scores, result.findings);
-    result.history = carryHistory(out, result.pages.map((p) => p.route));
-    result.scoresDraft = true;
-    writeRun(out, result);
-    const file = renderDir(out);
-    const c = counts(result.findings);
-    console.log(`\n${result.pages.length} ${result.pages.length === 1 ? "page" : "pages"} · ${c.error} errors · ${c.warning} warnings · ${c.info} notes\n${file}`);
-    return c.error ? 1 : 0;
-  } finally {
-    await t.stop();
-  }
+  return runWalk("audit", opts, {
+    usage: USAGE,
+    out: "keyline-report",
+    walk: async (t, out) => {
+      const signatures = new Map();
+      const looks = new Map();
+      const result = await walk({
+        kind: "audit",
+        title: opts.title ?? null,
+        base: t.base,
+        root: t.root,
+        out,
+        routes: quick ? routes.slice(0, 1) : routes,
+        limit: quick ? 1 : Number(opts.limit ?? 40),
+        viewports: ["desktop", "phone"],
+        themes: quick ? ["light"] : ["light", "dark"],
+        headless: !opts.headed,
+        // Shot and measured as a reader sees the page once it settles: opening sequences and
+        // scroll reveals done. --motion audits with motion on, as a first visit plays it.
+        reducedMotion: !opts.motion,
+        // Structure, type, copy and slop are measured once per page, on the first (desktop, light) pass.
+        probeFor: (viewport, theme) => [{ name: "audit", fn: auditProbe, arg: { viewport, theme, firstPass: viewport === "desktop" && theme === "light" } }],
+        judge: (run, v) => {
+          const raw = v.results.audit;
+          // A page without a dark theme renders the same colours in the dark pass; skip its repeats.
+          const meta = Array.isArray(raw) ? raw.find((f) => f.meta) : null;
+          if (meta?.look) looks.set(v.route, meta.look);
+          if (meta) {
+            const key = `${v.route}|${v.viewport}`;
+            if (v.theme === "light") signatures.set(key, meta.signature);
+            else if (signatures.get(key) === meta.signature) return;
+          }
+          const pass = { viewport: v.viewport, theme: v.theme };
+          if (!Array.isArray(raw)) {
+            if (raw?.error) add(run, { ...at(v.route, { ...pass, shot: false }), rule: "runtime/probe-failed", severity: "info", title: "The audit's checks couldn't run on this page", evidence: raw.error });
+            return;
+          }
+          for (const f of raw.filter((f) => !f.meta)) {
+            add(run, { ...f, kind: "audit", ...at(v.route, { ...pass, shot: Boolean(v.shot && f.box), box: f.box, selector: f.selector }), fix: f.fix ?? FIX[scoreDomain(f)] });
+          }
+        },
+      });
+      if (!opts["no-check"] && existsSync(t.root)) sourceFindings(result, t.root);
+      placePages(result, t.root);
+      // Each page beside its siblings: measured on the first pass, compared once every page is placed in its area.
+      for (const p of result.pages) if (looks.has(p.route)) p.look = looks.get(p.route);
+      strayPages(result, add);
+      return result;
+    },
+    // Scored once the decisions are applied: what the user has decided is deliberate doesn't count against a score.
+    settle: (result, out) => {
+      result.scores = draftScores(result.findings);
+      result.score = draftScore(result.scores, result.findings);
+      result.history = carryHistory(out, result.pages.map((p) => p.route));
+      result.scoresDraft = true;
+    },
+  });
 }

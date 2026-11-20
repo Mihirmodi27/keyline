@@ -12,6 +12,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { linkPath } from "./routes.mjs";
+import { firstLine, goto } from "./util.mjs";
 
 export const VIEWPORTS = {
   desktop: { name: "desktop", width: 1440, height: 900, isMobile: false, hasTouch: false },
@@ -101,16 +102,8 @@ export async function visit(context, { base, route, out, viewport = "desktop", t
   const origin = new URL(base).origin;
   const log = listen(page, origin);
   const url = new URL(route, base).href;
-  let status = null;
-  let navError = null;
-  try {
-    const res = await page.goto(url, { waitUntil: "load", timeout: 30000 });
-    status = res?.status() ?? null;
-    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
-    await settle(page);
-  } catch (err) {
-    navError = String(err?.message ?? err).split("\n")[0];
-  }
+  const { status, error } = await goto(page, url, { idle: 5000 });
+  const navError = error ?? (await settle(page).then(() => null, firstLine));
 
   const title = await page.title().catch(() => "");
   const finalUrl = page.url();
@@ -130,7 +123,7 @@ export async function visit(context, { base, route, out, viewport = "desktop", t
       try {
         results[probe.name] = await page.evaluate(probe.fn, probe.arg);
       } catch (err) {
-        results[probe.name] = { error: String(err?.message ?? err).split("\n")[0] };
+        results[probe.name] = { error: firstLine(err) };
       }
     }
   }
@@ -181,5 +174,16 @@ window.__keylineBox = function (el) {
 /** Install the helpers on every page of a context, before any probe runs. */
 export async function withHelpers(context) {
   await context.addInitScript(SELECTOR_HELPER);
+  return context;
+}
+
+/**
+ * A context ready for one pass of a walk or a check: its viewport and theme
+ * (openContext), the helpers on every page, and `prepare(context, options)`
+ * run before any page opens (the smoke test's request guard).
+ */
+export async function openPass(browser, { prepare, ...options }) {
+  const context = await withHelpers(await openContext(browser, options));
+  await prepare?.(context, options);
   return context;
 }

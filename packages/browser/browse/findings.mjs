@@ -73,6 +73,34 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SEVERITIES, bySeverity, dedupeKey, tally } from "trykeyline/check/findings";
 import { matchDecisions, readDecisions } from "trykeyline/check/decisions";
+import { shotKey } from "./capture.mjs";
+
+/** What each domain is called in a report and a score's caps. */
+export const DOMAIN_NAMES = {
+  type: "Type",
+  color: "Colour",
+  layout: "Layout",
+  depth: "Depth",
+  motion: "Motion",
+  patterns: "Patterns",
+  a11y: "Accessibility",
+  copy: "Copy",
+  states: "States",
+  slop: "AI slop",
+  flow: "Flows",
+  runtime: "Runtime",
+  visual: "Visual change",
+};
+
+/** The command that fixes a finding in each law domain: a finding's `fix`. */
+export const FIX = {
+  type: "/keyline type",
+  color: "/keyline color",
+  layout: "/keyline layout",
+  depth: "/keyline depth",
+  motion: "/keyline motion",
+  patterns: "/keyline patterns",
+};
 
 export function newRun({ kind, title = null, base = null, root = null }) {
   return {
@@ -90,6 +118,16 @@ export function newRun({ kind, title = null, base = null, root = null }) {
     pages: [],
     findings: [],
   };
+}
+
+/**
+ * Where on a page a finding was seen: the route, the pass (desktop and light
+ * unless said), the shot its `box` is drawn on (`shot: false` when there's
+ * none to draw on), the element, and `source`, the file and line it's written
+ * at when that was found.
+ */
+export function at(route, { viewport = "desktop", theme = "light", shot = true, box, selector, source } = {}) {
+  return { page: route, viewport, theme, shot: shot ? shotKey(viewport, theme) : undefined, box, selector, ...source };
 }
 
 /** Add a finding, filling defaults and an id. Returns it. */
@@ -126,9 +164,12 @@ export function sortFindings(findings) {
   return [...findings].sort((a, b) => bySeverity(a, b) || String(a.page).localeCompare(String(b.page)) || a.rule.localeCompare(b.rule));
 }
 
-/** Open findings by severity and domain: dismissed and fixed ones don't count. */
+/** Whether a finding still counts: not dismissed (by a person or a decision), not fixed. */
+export const isOpen = (f) => f.status !== "dismissed" && f.status !== "fixed";
+
+/** Open findings by severity and domain. */
 export function counts(findings) {
-  return tally(findings, { skip: (f) => f.status === "dismissed" || f.status === "fixed" });
+  return tally(findings, { skip: (f) => !isOpen(f) });
 }
 
 /**
@@ -158,11 +199,22 @@ export function remember(run, root = run.root ?? process.cwd()) {
   return run;
 }
 
-export function writeRun(dir, run) {
-  mkdirSync(dir, { recursive: true });
+/**
+ * Finish a run and write it: the recorded decisions applied (once, here),
+ * then `settle(run)` (the audit drafts its scores, which decisions change),
+ * then the findings de-duplicated, sorted and numbered. Returns the run.
+ */
+export function writeRun(dir, run, { settle } = {}) {
   run.finished ??= new Date().toISOString();
   remember(run);
+  settle?.(run);
   run.findings = sortFindings(dedupe(run.findings)).map((f, i) => ({ ...f, id: `f${i + 1}` }));
+  return saveRun(dir, run);
+}
+
+/** Write `dir/findings.json` as the run is: the one place it's written. Returns the run. */
+export function saveRun(dir, run) {
+  mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "findings.json"), JSON.stringify(run, null, 2) + "\n");
   return run;
 }

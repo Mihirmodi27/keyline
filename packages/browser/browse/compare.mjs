@@ -26,6 +26,8 @@ import { dirname, join, relative } from "node:path";
 import { matchKey, split } from "trykeyline/check/findings";
 import { readRun, writeRun } from "./findings.mjs";
 import { shotKey } from "./capture.mjs";
+import { scoreTrail } from "./score.mjs";
+import { firstLine, toStderr } from "./util.mjs";
 
 /** The identity of a finding across runs: core's, shared with the baseline and recorded decisions. */
 export { matchKey };
@@ -70,8 +72,11 @@ export function compareRuns(run, prev, { against = null } = {}) {
   };
   run.fixed = left.filter(seen).map(({ change, previous, ...f }, i) => ({ ...f, previous: f.id, id: `x${i + 1}`, change: "fixed" }));
 
-  // An audit compared with an earlier audit carries its score trail, so a polish loop shows its progress.
-  if (run.kind === "audit" && prev.kind === "audit" && typeof prev.score === "number") run.history = [...(prev.history ?? []), prev.score];
+  // An audit compared with an earlier audit of the same pages carries its score trail, so a polish loop shows its progress.
+  if (run.kind === "audit") {
+    const trail = scoreTrail(prev, run.pages.map((p) => p.route));
+    if (trail.length) run.history = trail;
+  }
 
   const count = (c) => run.findings.filter((f) => f.change === c).length;
   run.compare = {
@@ -242,7 +247,7 @@ function clampBox(box, shot) {
  * is launched only when there are shots to diff; if none can launch, the
  * findings are still compared and the diff is skipped with a note.
  */
-export async function compareDirs(dir, prevDir, { diff = true, threshold = 0.01, browser = null, log = (m) => process.stderr.write(m + "\n") } = {}) {
+export async function compareDirs(dir, prevDir, { diff = true, threshold = 0.01, browser = null, log = toStderr } = {}) {
   const run = clearCompare(readRun(dir));
   const prev = readRun(prevDir);
   if (prev.kind !== run.kind) log(`Comparing a ${run.kind} with a ${prev.kind}: findings only one of them looks for will show as new or fixed.`);
@@ -258,8 +263,8 @@ export async function compareDirs(dir, prevDir, { diff = true, threshold = 0.01,
       log("Diffing screenshots …");
       run.compare.visual = { threshold, ...(await diffRuns(run, dir, prev, prevDir, { browser: browser ?? own, threshold, log })) };
     } catch (err) {
-      log(`Screenshots not diffed: ${String(err?.message ?? err).split("\n")[0]}`);
-      run.compare.visual = { threshold, compared: 0, changed: 0, skipped: String(err?.message ?? err).split("\n")[0] };
+      log(`Screenshots not diffed: ${firstLine(err)}`);
+      run.compare.visual = { threshold, compared: 0, changed: 0, skipped: firstLine(err) };
     } finally {
       await own?.close();
     }

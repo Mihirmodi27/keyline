@@ -25,5 +25,5 @@ export function probeExpression(name, arg) {
     return `(() => {${SELECTOR_HELPER}return (${auditProbe.toString()})(${JSON.stringify({ ...AUDIT_DEFAULT, ...arg })});\n})()`;
   }
   if (!PAGE[name]) throw new Error(`no probe called '${name}': one of ${PROBES.join(", ")}`);
-  return expression(name, arg ?? (name === "stuck" ? { after: 8000 } : {}));
+  return expression(name, arg);
 }

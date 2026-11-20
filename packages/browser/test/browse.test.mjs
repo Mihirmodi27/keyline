@@ -11,6 +11,7 @@ import { discover, linkPath, routesFromCode } from "../browse/routes.mjs";
 import { serve } from "../browse/serve.mjs";
 import { openContext } from "../browse/capture.mjs";
 import { run } from "../browse.mjs";
+import { pagesToVisit } from "../browse/walk.mjs";
 
 function project(files) {
   const root = mkdtempSync(join(tmpdir(), "keyline-routes-"));
@@ -195,4 +196,37 @@ test("a viewport the runner doesn't know is refused by name, before any browser 
     console.error = error;
   }
   assert.match(errors.join("\n"), /no viewport called 'tablet'/);
+});
+
+test("the pages a walk starts from: examples before samples, only what's allowed, at most the limit, home when nothing is left", () => {
+  const found = {
+    routes: [{ path: "/" }, { path: "/about" }, { path: "/logout" }],
+    dynamic: [
+      { path: "/projects/[id]", sample: "/projects/7", file: "app/projects/[id]/page.tsx" },
+      { path: "/users/[id]", sample: null },
+    ],
+  };
+  const { queue, dynamic } = pagesToVisit(found, { examples: { "/projects/[id]": "/projects/42", "/teams/[id]": "/teams/1" }, allow: (p) => p !== "/logout", limit: 10 });
+  assert.deepEqual(queue, ["/", "/about", "/projects/42", "/teams/1"]);
+  assert.deepEqual(dynamic, [
+    { path: "/projects/[id]", sample: "/projects/42", file: "app/projects/[id]/page.tsx" },
+    { path: "/users/[id]", sample: null, file: null },
+  ]);
+  // The limit counts the examples too.
+  assert.deepEqual(pagesToVisit(found, { limit: 2 }).queue, ["/", "/about"]);
+  assert.deepEqual(pagesToVisit({ routes: [], dynamic: [] }, { limit: 40 }).queue, ["/"]);
+});
+
+test("each browse command refuses the options it doesn't read", async () => {
+  const errors = [];
+  const error = console.error;
+  console.error = (m) => errors.push(m);
+  try {
+    assert.equal(await run(["pages", "--out", "x"]), 2);
+    assert.equal(await run(["report", "--headed"]), 2);
+    assert.equal(await run(["report", "--routes", "/"]), 2);
+  } finally {
+    console.error = error;
+  }
+  assert.match(errors[0], /keyline pages: unknown option --out/);
 });

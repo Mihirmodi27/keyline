@@ -7,6 +7,7 @@
  * The same source works in an agent's own browser: `keyline probe <name>`
  * prints any of them as one expression to paste into its JavaScript tool.
  */
+import { DEFAULTS } from "./config.mjs";
 
 /** Installs window.__kl: visibility, accessible-ish names, selectors and boxes. Runs in the page. */
 function installHelpers() {
@@ -89,9 +90,14 @@ function installHelpers() {
 
 export const HELPERS = `(${installHelpers.toString()})();`;
 
-/** Make a function that installs the helpers, then runs `fn(arg)`. */
-function withKl(fn) {
-  return new Function("arg", `${HELPERS}\nreturn (${fn.toString()})(arg);`);
+/**
+ * Make a function that installs the helpers, then runs `fn(arg)`: what's
+ * serialised into the page. `defaults` fill what `arg` leaves out, written
+ * into the source, since a page function can't import them.
+ */
+function withKl(fn, defaults) {
+  const call = defaults ? `Object.assign(${JSON.stringify(defaults)}, arg)` : "arg";
+  return new Function("arg", `${HELPERS}\nreturn (${fn.toString()})(${call});`);
 }
 
 /* ── Inventory: everything a tester would try ────────────────────────────── */
@@ -292,7 +298,7 @@ function markFn({ match }) {
 
 /* ── Stuck loading ───────────────────────────────────────────────────────── */
 
-async function stuckFn({ after = 8000 } = {}) {
+async function stuckFn({ after }) {
   const kl = window.__kl;
   const LOADER = /(^|[-_\s])(spinner|loader|loading|skeleton|shimmer|placeholder-glow|placeholder-wave)([-_\s]|$)/i;
   const isLoader = (el) =>
@@ -544,7 +550,7 @@ export const PAGE = {
   visibleHrefs: withKl(visibleHrefsFn),
   inventory: withKl(inventoryFn),
   mark: withKl(markFn),
-  stuck: withKl(stuckFn),
+  stuck: withKl(stuckFn, { after: DEFAULTS.stuckMs }),
   watch: withKl(watchFn),
   arm: withKl(armFn),
   read: withKl(readFn),

@@ -5,8 +5,7 @@
  * (a trap)? A loop inside an open modal dialog is what a modal should do; a
  * loop anywhere else is a trap.
  */
-import { add } from "../browse/findings.mjs";
-import { shotKey } from "../browse/capture.mjs";
+import { FIX, add, at } from "../browse/findings.mjs";
 import { PAGE } from "./page.mjs";
 import { open, openStep } from "./util.mjs";
 
@@ -45,16 +44,12 @@ export async function checkKeyboard({ run, context, base, route, log, find }) {
       else if (f.ring === false) invisible.set(f.id, f);
     }
     run.stats.tabbed++;
-    const at = { page: route, viewport: "desktop", theme: "light", shot: shotKey("desktop", "light") };
 
     if (trap) {
       const first = trap.cycle[0];
       const loop = [...trap.cycle.map(name), name(first)].join(" → ");
       add(run, {
-        ...at,
-        box: first.onScreen ? first.box : undefined,
-        selector: first.sel,
-        ...(find?.(first) ?? {}),
+        ...at(route, { box: first.onScreen ? first.box : undefined, selector: first.sel, source: find?.(first) }),
         rule: "flow/focus-trap",
         severity: "error",
         title: trap.cycle.length === 1 ? `Tab gets stuck on ${name(first)}` : `Tab loops between ${trap.cycle.length} controls and can't leave`,
@@ -67,25 +62,20 @@ export async function checkKeyboard({ run, context, base, route, log, find }) {
       const list = [...invisible.values()];
       const first = list[0];
       add(run, {
-        ...at,
-        box: first.box,
-        selector: first.sel,
-        ...(find?.(first) ?? {}),
+        ...at(route, { box: first.box, selector: first.sel, source: find?.(first) }),
         rule: "flow/focus-invisible",
         severity: "error",
         title: list.length === 1 ? `${name(first)} shows no sign of focus` : `${list.length} controls show no sign of focus`,
         evidence: `${list.slice(0, 6).map(name).join(", ")}${list.length > 6 ? ", …" : ""}: no outline, ring, colour or underline changes on focus`,
         detail: "A keyboard user can't see where they are. Give every focusable element a visible :focus-visible style, in the focus colour.",
-        fix: "/keyline color",
+        fix: FIX.color,
         steps: [openStep(route), `Press Tab until focus reaches ${name(first)}`, "Nothing on screen changes to show it"],
       });
     }
     if (hidden.size) {
       const list = [...hidden.values()];
       add(run, {
-        ...at,
-        selector: list[0].sel,
-        ...(find?.(list[0]) ?? {}),
+        ...at(route, { selector: list[0].sel, source: find?.(list[0]) }),
         rule: "flow/focus-hidden",
         severity: "warning",
         title: list.length === 1 ? `Tab stops on ${name(list[0])}, which can't be seen` : `Tab stops on ${list.length} things that can't be seen`,

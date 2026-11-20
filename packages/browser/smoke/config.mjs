@@ -36,6 +36,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
+import { splitList } from "trykeyline/check/args";
 
 export const DEFAULTS = {
   maxClicks: 30,
@@ -153,13 +154,12 @@ function validate(config, path) {
 
 /** Settings from defaults, then the config, then the command line. */
 export function settings(opts, config) {
-  const list = (v) => (v ? String(v).split(",").map((s) => s.trim()).filter(Boolean) : null);
-  const only = list(opts.only);
-  const skip = list(opts.skip) ?? [];
+  const only = opts.only ? splitList(opts.only) : null;
+  const skip = splitList(opts.skip);
   for (const c of [...(only ?? []), ...skip]) {
     if (!CHECKS.includes(c)) throw new Error(`no check called '${c}' — use ${CHECKS.join(", ")}`);
   }
-  const testHosts = [...(config.testHosts ?? []), ...(list(opts["test-host"]) ?? [])];
+  const testHosts = [...(config.testHosts ?? []), ...splitList(opts["test-host"])];
   const chosen = new Set((only ?? CHECKS).filter((c) => !skip.includes(c)));
   // Back is checked on the clicks that move. Asked for by name, it brings the clicks it needs;
   // otherwise, with clicks skipped, it goes too, and the run says why.

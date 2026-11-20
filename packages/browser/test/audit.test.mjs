@@ -3,10 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { carryHistory, draftScore, draftScores, placePages, scoreCaps, scoreDomain, run } from "../audit.mjs";
+import { carryHistory, draftScores, placePages, scoreDomain, run } from "../audit.mjs";
 import { compareRuns } from "../browse/compare.mjs";
 import { newRun } from "../browse/findings.mjs";
 import { render } from "../browse/report.mjs";
+import { draftScore, scoreCaps } from "../browse/score.mjs";
 import { browserOrSkip } from "./helpers.mjs";
 
 test("draft scores fall with each rule broken, errors most", () => {
@@ -65,6 +66,10 @@ test("comparing with an earlier audit carries its score trail, idempotently", ()
   compareRuns(now, prev);
   compareRuns(now, prev);
   assert.deepEqual(now.history, [5.5, 7]);
+  // An audit of other pages starts a trail of its own, as carryHistory does.
+  const other = { version: 1, kind: "audit", score: 8.5, pages: [{ route: "/x" }], findings: [] };
+  compareRuns(other, prev);
+  assert.equal(other.history, undefined);
 });
 
 test("the report headlines the score, its trail, and a score settled above its caps", () => {

@@ -11,7 +11,8 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { where } from "trykeyline/check/decisions";
-import { counts, readRun, remember, sortFindings } from "./findings.mjs";
+import { plural } from "trykeyline/check/findings";
+import { DOMAIN_NAMES, counts, isOpen, readRun, remember, saveRun, sortFindings } from "./findings.mjs";
 import { SHIP, scoreCaps } from "./score.mjs";
 
 /**
@@ -22,28 +23,13 @@ import { SHIP, scoreCaps } from "./score.mjs";
 function keptSection(run) {
   const kept = run.findings.filter((f) => f.decided);
   if (!kept.length) return "";
-  return `<details class="kept"><summary>${kept.length} ${kept.length === 1 ? "finding" : "findings"} kept by a decision, not counted</summary><ul class="since__list">${kept
+  return `<details class="kept"><summary>${plural(kept.length, "finding")} kept by a decision, not counted</summary><ul class="since__list">${kept
     .map((f) => `<li>${esc(f.title)} <span class="since__where"><code>${esc(f.rule)}</code> ${esc(where(f))}</span><span class="kept__why">${esc(f.reason)} <small>${esc(f.decided)} · ${esc(f.by ?? "")}</small></span></li>`)
     .join("")}</ul><p class="kept__how">Recorded in <code>.keyline/decisions.json</code>. <code>npx trykeyline keep --drop &lt;id&gt;</code> raises one again.</p></details>`;
 }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-const DOMAIN_NAMES = {
-  type: "Type",
-  color: "Colour",
-  layout: "Layout",
-  depth: "Depth",
-  motion: "Motion",
-  patterns: "Patterns",
-  a11y: "Accessibility",
-  copy: "Copy",
-  states: "States",
-  slop: "AI slop",
-  flow: "Flows",
-  runtime: "Runtime",
-  visual: "Visual change",
-};
 const CHANGE_WORDS = { new: "New", returned: "Back", still: "Still" };
 const KIND_TITLES = { audit: "Audit", smoke: "Smoke test", capture: "Capture", check: "Detector" };
 const SCORE_WORDS = ["Broken", "Weak", "Mixed", "Good", "Excellent"];
@@ -265,7 +251,7 @@ document.querySelectorAll('.filters select').forEach(x=>x.addEventListener('chan
 `;
 
 export function render(run) {
-  const findings = sortFindings(run.findings.filter((f) => f.status !== "dismissed" && f.status !== "fixed"));
+  const findings = sortFindings(run.findings.filter(isOpen));
   const mixed = run.pages.some((p) => p.area);
   const c = counts(findings);
   const pagesByRoute = new Map(run.pages.map((p) => [p.route, p]));
@@ -289,14 +275,14 @@ export function render(run) {
           return `<section class="page-group"><h2>${esc(route)}${page?.title ? ` <small>${esc(page.title)}</small>` : ""}${placed}</h2>${list.map((f) => card(f, page)).join("\n")}</section>`;
         })
         .join("\n")
-    : `<p class="empty">Nothing found. ${run.pages.length} ${run.pages.length === 1 ? "page" : "pages"} checked.</p>`;
+    : `<p class="empty">Nothing found. ${plural(run.pages.length, "page")} checked.</p>`;
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><style>${STYLE}</style></head>
 <body><main class="wrap">
 <h1>${esc(title)}</h1>
-<p class="lede">${esc(run.base ?? run.root ?? "")} · ${esc(when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }))} · ${run.pages.length} ${run.pages.length === 1 ? "page" : "pages"}</p>
+<p class="lede">${esc(run.base ?? run.root ?? "")} · ${esc(when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }))} · ${plural(run.pages.length, "page")}</p>
 ${run.summary ? `<p class="summary">${esc(run.summary)}</p>` : ""}
 <ul class="totals"><li><b>${c.error}</b><span>Errors</span></li><li><b>${c.warning}</b><span>Warnings</span></li><li><b>${c.info}</b><span>Notes</span></li></ul>
 ${keptSection(run)}
@@ -316,13 +302,21 @@ ${body}
 `;
 }
 
-/** Render `dir/findings.json` to `dir/index.html`. Returns the path. */
+/**
+ * Re-render `dir/findings.json` to `dir/index.html`, as `keyline report` does.
+ * Decisions recorded or dropped since the run, and findings the agent added by
+ * hand, are brought in step first, and saved. Returns the path.
+ */
 export function renderDir(dir) {
   const run = readRun(dir);
-  // Decisions recorded or dropped since the run, or findings the agent added by hand: brought in step, and saved.
   const before = JSON.stringify(run.findings);
   remember(run);
-  if (JSON.stringify(run.findings) !== before) writeFileSync(join(dir, "findings.json"), JSON.stringify(run, null, 2) + "\n");
+  if (JSON.stringify(run.findings) !== before) saveRun(dir, run);
+  return renderRun(dir, run);
+}
+
+/** Render a run just written to `dir` (its decisions already applied) as `dir/index.html`. Returns the path. */
+export function renderRun(dir, run) {
   const file = join(dir, "index.html");
   writeFileSync(file, render(run));
   return file;

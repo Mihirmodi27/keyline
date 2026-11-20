@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve } from "../browse/serve.mjs";
 import { SMOKE_OPTIONS, smoke } from "../smoke.mjs";
-import { parseArgs } from "../browse/args.mjs";
+import { parseArgs } from "trykeyline/check/args";
 import { BROWSE_OPTIONS } from "../browse.mjs";
 import { isDestructive, isDestructivePath, isTestHost, loadConfig, policy, settings, urlMatcher } from "../smoke/config.mjs";
 import { invalidValue, validValue } from "../smoke/forms.mjs";
