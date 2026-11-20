@@ -94,10 +94,6 @@ export function useGalleryLayout() {
 
 The theme persists to `localStorage` forever; the gallery layout lives in module memory, so a fresh load, a reload and a move between galleries all open on the wall (layout law 9; the reason is in §6 of the guide).
 
-### The switch carries the position
-
-Find the item nearest the viewport's centre before the outgoing layout unmounts and open the incoming one there — the measurement is `centreFrame` in `glass/motion/shared-element.md`.
-
 ### Each tile declares its own aspect ratio
 
 ```tsx

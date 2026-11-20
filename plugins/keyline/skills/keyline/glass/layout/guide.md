@@ -56,43 +56,19 @@ mb-3   (12px)
 
 **Home sections** use `py-9` (36px each side), symmetric, since they're peers. Long pages use `mt-16 border-t pt-10` (64px, hairline, 40px): the rule marks a real change of subject.
 
-**Glass's divider** (layout law 3): the home page rules off its three substantial sections — Work, Experience, Life — and lets the two that read as a coda to Life, Watching and Socials, follow on without a rule.
-
-→ The full spacing scale and where each value is used: `glass/layout/measure-and-rhythm.md`
+→ The full spacing scale, where each value is used, and which home sections take a rule: `glass/layout/measure-and-rhythm.md`
 
 ## 4. The radius ladder nests
 
-```
-rounded-full     pills, tags, dots
-rounded-md    6  tooltips
-rounded-[9px] 9  small cards in a stack
-rounded-[10px]10 an avatar inside a button
-rounded-xl   12  cards, hover panels, disclosures
-rounded-[12px]12 icon buttons, highlight bars
-rounded-2xl  16  the outer container (a dock, a sheet)
-```
+The ladder runs from 6px tooltips to the 16px dock: `glass/layout/radius-and-elevation.md`, The ladder.
 
 Each nesting is derived by layout law 5; the dock and the sheet are worked through in `glass/layout/radius-and-elevation.md`.
 
-```css
-* , *::before, *::after {
-  corner-shape: superellipse(1.5);
-}
-```
-
-Glass sets the corner shape on everything, pseudo-elements included, with no exception for pills and circles.
+Glass sets the corner shape, `superellipse(1.5)`, on everything, pseudo-elements included, with no exception for pills and circles (`glass/layout/assets/layout-tokens.css`).
 
 ## 5. Hairlines: 0.5px vs 1px
 
-| Weight | For |
-|---|---|
-| `0.5px` | Chrome borders, dividers, glass edges |
-| `1px` | Card borders, rings, disclosure outlines |
-| `2px` | Focus rings, an imported Markdown quote's rule |
-| `3px` | The pull-quote bar: a rounded flex child, not a border |
-| `1px` (`h-px`) | Table-of-contents markers |
-
-Weight follows the job (layout law 6): dividing icon groups inside one dock, 0.5px; defining a card's edge, 1px. On translucent surfaces the edge is the **alpha ramp** (`border-gray-alpha-400`; see `glass/color/guide.md`).
+Weights by job, 0.5px chrome to the 3px pull-quote bar: `glass/layout/radius-and-elevation.md`, Hairline weights. On translucent surfaces the edge is the **alpha ramp** (`border-gray-alpha-400`; see `glass/color/guide.md`).
 
 ## 6. Two presentations, not one responsive layout
 

@@ -17,9 +17,7 @@ The code lives in `glass/color/assets/theme.ts` — the three functions and, at 
 Glass's values:
 
 - **The comparison is `=== "dark"`**, so anything unrecognised falls through to light.
-- **440ms**: 400ms plus a 40ms margin so nothing is cut off. For those 440ms it has to beat every component's own `transition-colors duration-150`.
-- **400ms**: the longest duration in the system, for its largest change — every surface, text colour, border, icon fill and shadow at once.
-- **Plain `ease`, not the house curve.** The house easing overshoots, and on a colour that sends the background past its target and back — a wobble in the light.
+- **The crossfade** — 400ms on plain `ease`, its class held 440ms: `glass/motion/easing-and-duration.md`.
 
 ## `color-scheme`
 

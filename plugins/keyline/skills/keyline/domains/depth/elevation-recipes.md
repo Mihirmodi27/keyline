@@ -79,7 +79,7 @@ A `#000` page leaves drop layers no room, so only the surface step separates and
 
 ## Shadows on tinted grounds
 
-On a tinted ground — warm off-white, a brand band — neutral black reads as dirt. Take the shadow from the ground's hue:
+Take the shadow from the ground's hue (law 4):
 
 ```css
 --shadow-ink: oklch(from var(--surface-page) 0.25 calc(c * 1.5) h);
@@ -146,7 +146,7 @@ Where a product keeps art (depth law 6) it is one inset panel; where it sits on 
 
 ## One definition per level
 
-One custom property per level per theme, or one class, never inline copies. Utility arbitrary values add a hazard: spaces become underscores, commas stay unspaced, and a typo yields a class the build silently drops — no shadow, no error.
+Law 4's one definition is one custom property per level per theme, or one class. Utility arbitrary values add a hazard to copies: spaces become underscores, commas stay unspaced, and a typo yields a class the build silently drops — no shadow, no error.
 
 ## A worked example
 

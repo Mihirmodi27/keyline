@@ -37,16 +37,7 @@ Text tiers (`primary` → `quiet`) come from the Glass colour guide (`glass/colo
 
 ### When size stops doing the work
 
-Collapse the ladder and eight roles share 14px — the constraint the system is *for*. Each separates on a different axis (domain law 4):
-
-| Role | The signal | Not |
-|---|---|---|
-| Keyline | weight 500, and 36px of air on both sides | a size step |
-| Lead | leading — 1.9 against the body's 1.75 | a size step |
-| Pull quote | a 3px rounded bar and a 16px indent | a size step |
-| Dek | the muted tier, and tighter leading at 1.55 | a size step |
-
-At one size, the 17px keyline that once shouted over a 16px heading can't return (domain law 3).
+Eight roles share 14px, each on its own axis (domain law 4); values in `glass/type/long-form-prose.md`.
 
 The cost is a flatter page: titles and section headings are both 16px, separated by position and spacing. It's the right flat, because the home page already worked that way and the detail pages were the outlier.
 
@@ -210,7 +201,7 @@ The domain checklist, plus Glass's values:
 
 - [ ] Two weights loaded and used, 400 and 500; 600 only on the 7.5px card lettering.
 - [ ] Every size is on the ladder above; nothing above 18px; no role resizes.
-- [ ] The 14px roles separate as the table in §1 says.
+- [ ] The 14px roles separate as `glass/type/long-form-prose.md` says.
 - [ ] Tracking: −0.015em at 16px, −0.02em at 18px, +0.02em on lettermarks and initials, −0.01em on card lettering; nothing else.
 - [ ] No `font-style: italic` in output; `em` maps to muted; `<strong>` is 500 + primary.
 - [ ] `tabular-nums` global; live-updating numbers verified stable.

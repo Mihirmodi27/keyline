@@ -138,9 +138,9 @@ Whether the view and span are remembered is layout law 9; list each page that re
 
 ### 23. One voice, a tone for the moment, in words anyone can read
 
-**The product speaks with one voice, chosen for its reader, and shifts its tone with the moment: plain and direct when something failed or money is moving, warm only when something good is finished.** The voice is a decision, not a mood: who reads this, which words they already use (the glossary in law 2), and how the product should leave them feeling — a bank's words carry steadiness, a game's carry play. Tone is the same voice in a different room: "Payment declined. Check the card's expiry date" and "You closed every task this week" can come from one product. What never changes is clarity. **Every word earns its place** — read the line aloud; if a word can go, it goes. **No cleverness on an action**: "Let's do it!" hides what the button does, where "Send" says it. **Plain words for everyone**: no jargon the reader didn't bring, no gendered terms, no idioms that don't translate, and strings built whole so they can be translated. **"Your" only where it disambiguates, one perspective throughout, and never "we"** — a reader can't tell who "we" is, least of all in an error. **Verbs that match the device**: "tap" on touch, "click" with a pointer, "select" or "choose" where both apply. Several of these follow Apple's guidance on writing for interfaces, restated for the web.
+**The product speaks with one voice, chosen for its reader, and shifts its tone with the moment: plain and direct when something failed or money is moving, warm only when something good is finished.** The voice is a decision, not a mood: who reads this, which words they already use (the glossary in law 2), and how the product should leave them feeling — a bank's words carry steadiness, a game's carry play. Tone is the same voice in a different room: "Payment declined. Check the card's expiry date" and "You closed every task this week" can come from one product. What never changes is clarity. **Every word earns its place** — read the line aloud; if a word can go, it goes. **No cleverness on an action**: "Let's do it!" hides what the button does, where "Send" says it. **Plain words for everyone**: no jargon the reader didn't bring, no gendered terms, no idioms that don't translate, and strings built whole so they can be translated. **"Your" only where it disambiguates, one perspective throughout, and never "we"** — a reader can't tell who "we" is, least of all in an error. **Verbs that match the device**: "tap" on touch, "click" with a pointer, "select" or "choose" where both apply.
 
-→ Voice and tone, plain and translatable words, pronouns, flow labels, field hints, settings and delivery: `domains/patterns/copy.md`
+→ Voice and tone, plain and translatable words, flow labels, field hints, settings and delivery: `domains/patterns/copy.md`
 
 ## Dials
 
@@ -164,7 +164,7 @@ The `glass` preset carries no pattern dials; take them from the preset nearest t
 
 ## Iterating on feedback
 
-Most product feedback is one step: "one step lighter", "25% smaller", "to 16px". Make exactly that change, at the size asked, sweep everywhere the rule reaches and report what moved, then record it under `## Decisions` (→ `domains/patterns/iteration.md`: the step table, the sweep, references and the preview harness). Wireframe a new page type before building it, and share the wireframe.
+Most product feedback is one step: "one step lighter", "25% smaller", "to 16px". Make exactly that change, at the size asked, sweep everywhere the rule reaches and report what moved, then record it under `## Decisions` (→ `domains/patterns/iteration.md`: the step table, the sweep, wireframes, references and the preview harness).
 
 ## Auditing existing code
 

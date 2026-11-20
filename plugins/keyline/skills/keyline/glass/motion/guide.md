@@ -41,7 +41,7 @@ One curve for the whole site. The `1.1` end control point overshoots slightly an
 - **100ms opacity hovers and icon fills** (§13): `ease-out`. Opacity entrances (`.reveal`, the route fade) keep the house curve on purpose: on opacity the overshoot clamps at 1.
 - **The theme crossfade**: plain `ease`.
 - **Anything spring-driven**: no bezier at all.
-- **Any track that also drives a filter**, or any property floored at zero (law 5): expo-out, `cubic-bezier(0.16, 1, 0.3, 1)`, which never exceeds 1. It is the same intent in a curve legal for the property, not a second character.
+- **Any track that also drives a filter**, or any property floored at zero (law 5): expo-out, `cubic-bezier(0.16, 1, 0.3, 1)`, which never exceeds 1.
 
 → The tiers in code, the theme crossfade, and the overshoot: `glass/motion/easing-and-duration.md`
 

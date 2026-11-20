@@ -63,7 +63,7 @@ a:focus-visible { outline-offset: 3px; } /* ragged inline edges need more room *
 
 Focus may share a token with `accent` but may not sit beside it: an accent ring round an accent button on an accent-tinted row is invisible exactly where it's needed. If the accent is everywhere, the ring gets a different colour or a double ring (page-colour inner, focus-colour outer). Status colours keep out of the focus hue for the same reason.
 
-A dark band on a light-only page — a testimonial strip, a closing call to action — is a local theme: `focus` is overridden inside it, like its surfaces and text, and measured against the band.
+A dark band on a light-only page re-declares `focus` like its surfaces (→ `domains/color/theming-mechanics.md`, Theme islands).
 
 ### 6. Colour never carries a signal alone
 

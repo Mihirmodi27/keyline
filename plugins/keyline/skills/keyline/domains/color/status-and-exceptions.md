@@ -97,10 +97,6 @@ input[aria-invalid="true"] { border-color: var(--status-danger-fg); }
 .field-error svg { color: var(--status-danger-fg); }    /* only the mark takes the colour */
 ```
 
-The neutral case, a current label one grey tier darker, needs a rule or marker too (colour law 6).
-
-A ring that fills as work moves is legible in greyscale, so its colour only confirms what the shape says; that is what lets a product colour done without colour carrying it.
-
 ## Done, and where the reader is
 
 Law 7's dial, decided by whether completion is the news:
@@ -140,15 +136,11 @@ Where the reader sorts by kind, place or person at a glance, each question gets 
 
 **Content, or the interface speaking about it?** An offer ("the short version?"), a way in, a warning before the reader begins is a category the eye is entitled to find quickly, and most pages have very few. The Glass preset's "short version" panel is the interface asking whether you want three lines instead of three thousand words; its colour is a gradient edge and a single accent mark, and the summary inside stays in the page's ink.
 
-This test is for colour being added. Colour the design already spends on a job stays (colour law 7), so the test is never a reason to strip it.
-
 Reasons that can't spread name a category with one member: "it's the only offer on the page", "it's the one call to action in the flow", "it's the live indicator, and only one thing is ever live". Reasons that can, and will: "it's important", "it's new", "it's premium", "it's the brand colour", "the page felt grey".
 
 ### Containment
 
-- **Only the mark takes the colour** — the edge, the glyph, the icon, the dot; text inside stays in the page's ink.
-- **Its own named tokens**, `exception.<what-it's-for>-*`, so nothing borrows them by accident.
-- **Every stop moves per theme** by roughly the same lightness (law 8), with the fill tinted rather than darkened.
+Only the mark takes the colour (law 7), re-picked per theme (law 8), from its own named tokens, `exception.<what-it's-for>-*`, so nothing borrows them by accident.
 
 ### Counting
 

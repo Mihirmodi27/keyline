@@ -44,7 +44,7 @@ A step that changes something outside the conversation — sends a message, edit
   [Send email]  [Don't send]
 ```
 
-- **The approve button names the action** and takes the brand action colour; reject is a muted ghost button. Not "Approve" and "Reject": the reader should be able to read the button alone.
+- **The buttons read alone** (law 5): not "Approve" and "Reject", and reject is a ghost button.
 - **Never a modal.** The card above it, and the turns above that, are the evidence for the decision; a modal covers them.
 - **Never focused by default**, and never on Enter from the composer: an approval is a decision, not a keystroke the reader was already making.
 - **After the answer**, the buttons give way to a line saying what was decided ("Sent", "Not sent"), so the record stays readable.
@@ -63,11 +63,11 @@ Every AI statement — a summary, a diagnosis, a recommendation — opens one le
 | Couldn't check | What the agent had no access to or no data for |
 | Next step | What the reader can do: confirm, change it, or ask about it |
 
-**Confidence is how well the evidence supports the claim** ("Well supported: three of four sources agree"), never a probability of an outcome ("82% likely"). The reader can weigh evidence; a percentage only asks for trust. "What would change it" belongs under evidence against or couldn't check, and asking about the claim opens the conversation with the claim attached.
+Confidence (law 5) reads "Well supported: three of four sources agree", never "82% likely": the reader can weigh evidence; a percentage only asks for trust. "What would change it" belongs under evidence against or couldn't check, and asking about the claim opens the conversation with the claim attached.
 
 ## Suggestions
 
-An AI suggestion arrives **pre-filled where the work happens** — the field, the row, the draft — with a one-line reason beside it, and is editable before it runs. It never runs on its own: accepting is the reader's action, and the suggestion carries the AI mark until they do.
+A suggestion (law 5) lands in the field, the row or the draft. Accepting it is the reader's action, and it carries the AI mark until they do.
 
 ## Conversation layout
 

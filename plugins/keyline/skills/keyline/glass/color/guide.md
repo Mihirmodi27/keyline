@@ -55,7 +55,7 @@ In dark mode it inverts to **white**-based:
 }
 ```
 
-**Solid ramp for opaque surfaces, alpha ramp for anything layered:** a solid `gray-400` border on a translucent panel ignores what's behind it; `gray-alpha-400` sits *on* it, white page or photograph.
+**Solid ramp for opaque surfaces, alpha ramp for anything layered.**
 
 ## 3. One accent for focus — and at most one deliberate exception
 

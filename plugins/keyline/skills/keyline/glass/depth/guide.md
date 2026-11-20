@@ -38,13 +38,7 @@ Depth law 11, on the site: the settings box (`glass-panel`) opens right above th
 
 ## 5. Edge and shadow
 
-### The hairline
-
-```tsx
-className="glass-nav rounded-2xl border-[0.5px] border-gray-alpha-400 p-1"
-```
-
-Depth law 3's translucent edge is the alpha ramp (`glass/color/guide.md`): `gray-alpha-400` sits *on* whatever's there, white page or photograph, where a solid `gray-400` reads as a pasted-on frame.
+Edges are `border-[0.5px] border-gray-alpha-400` (depth law 3; why: `glass/depth/depth-cues.md` §1).
 
 ### The shadow stack
 
@@ -52,54 +46,15 @@ Depth law 3's translucent edge is the alpha ramp (`glass/color/guide.md`): `gray
 
 ## 6. A gradient edge, without a wrapper or a mask
 
-Depth law 13, on the one chromatic panel, whose edge runs deep navy to pale blue:
+Depth law 13, on the one chromatic panel, whose edge runs deep navy to pale blue.
 
-```css
-.sv-panel {
-  border: 1px solid transparent;
-  background-image:
-    linear-gradient(var(--sv-fill-top), var(--sv-fill-bottom)),      /* the fill */
-    linear-gradient(180deg,                                          /* the stroke */
-      var(--sv-edge-top) 0px,
-      var(--sv-edge-mid) 120px,
-      var(--sv-edge-bottom) 240px);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-}
-```
+**The stops are in pixels** because the panel opens from a 46px bar to 250px (depth law 13).
 
-**The stops are in pixels** because the panel opens from a 46px bar to 250px. With percentages it ran the whole navy-to-pale sweep inside 46px, *louder* than the panel it became, and shimmered as the ramp re-fitted each frame; at `0px / 120px / 240px` the top holds still and the colour grows downward.
+The glow (depth law 14) lifts on hover **and stays lifted while open** (`.sv-panel:hover, .sv-panel[data-open="true"]`), so the colour reports the chevron's state. Transition at 220ms, off under `prefers-reduced-motion`.
 
-### The glow
+A label's sheen runs once, over 700ms, as the panel opens. The class drops on `animationend`; under reduced motion, plain accent colour.
 
-Depth law 14:
-
-```css
-box-shadow:
-  0 1px 2px rgba(22, 39, 107, 0.05),          /* contact */
-  -10px 0 20px -18px rgba(47, 90, 196, 0.38), /* left */
-  10px 0 20px -18px rgba(47, 90, 196, 0.38),  /* right */
-  0 10px 24px -16px rgba(47, 90, 196, 0.3);   /* below */
-```
-
-It lifts on hover **and stays lifted while open** (`.sv-panel:hover, .sv-panel[data-open="true"]`), so the colour reports the chevron's state. Transition at 220ms, off under `prefers-reduced-motion`.
-
-### The sheen
-
-A label shimmers once as the panel opens:
-
-```css
-.sv-sheen {
-  background-image: linear-gradient(100deg,
-    var(--sv-accent) 40%, var(--sv-sheen-hi) 50%, var(--sv-accent) 60%);
-  background-size: 250% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: svSheen 700ms var(--ease-geist) both;
-}
-```
-
-The class drops on `animationend`; under reduced motion, plain accent colour.
+Code: `.sv-panel`, `.sv-sheen` in `glass/depth/assets/glass.css`; `--sv-glow` in `glass/color/assets/color-tokens.css`.
 
 ## 7. Text over glass
 

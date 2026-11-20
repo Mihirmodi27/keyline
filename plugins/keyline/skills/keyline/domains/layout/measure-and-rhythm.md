@@ -26,10 +26,6 @@ These are text widths; add two `gutter`s for the container. A longer line needs 
 
 The narrowest measure is the smallest supported viewport minus two `gutter`s — 360 − 2 × 20 = 320px, say. If the longest real `type.title` breaks into four lines there, or a long word overflows, fix the type ladder rather than shrinking the title on phones; a responsive type step usually means one size is too large for the narrowest column. The exception is an editorial article title, which takes its one phone step from the type dials. For a word that can't fit (a long compound, a URL), give prose `overflow-wrap: anywhere` rather than letting it widen the page.
 
-### Why every template shares it
-
-An index summary and its detail page are one piece of content at two lengths. With a 720px article and a 640px index, every click moves the text sideways and the reader rereads the first line to find their place — on every navigation, which is why a second measure needs a decision in `DESIGN.md`, not just a class.
-
 ## Page structure per preset
 
 ### Editorial — one column
@@ -149,8 +145,6 @@ In prose, a short closing block that reads as a coda follows on without a rule; 
 | `svh` | The height with chrome fully shown | A hero that must never be cut off |
 | `lvh` | The height with chrome fully hidden | Rarely — a background that must always cover |
 | `vh` | Equal to `lvh` on most mobile browsers | Avoid; a `100vh` element's bottom sits under the address bar |
-
-A sticky rail is capped at `calc(100dvh - top offset - bottom margin)` with `overflow-y: auto`.
 
 ## Worked example: *Manifest*
 

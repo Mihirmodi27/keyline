@@ -22,14 +22,6 @@ The lists are defaults; the choice is made per spot (domain law 5): the same 13p
 
 Not loaded. The reference implementation loaded it for a while and never used it; dropping it from the font request was a straight performance win.
 
-### Weight as an accessibility signal
-
-The active table-of-contents row takes the primary text colour *and* weight 500 (domain law 5):
-
-```tsx
-className={`… ${tone} ${state === "active" ? "font-medium" : ""}`}
-```
-
 ## Tracking
 
 The values are §4 of `glass/type/guide.md`. Only 16px and 18px are the negative-tracking-at-size rule, because the ladder tops out at 18px. The 7.5px card lettering's −0.01em doesn't contradict the lettermarks' +0.02em: it is set solid at near-caps size, so the tightening compensates for the *setting*, not the size.

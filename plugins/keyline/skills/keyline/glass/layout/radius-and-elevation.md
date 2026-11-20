@@ -31,7 +31,7 @@ Sheet:  rounded-2xl   (16px)   p-1.5 (6px)
 | 6px | `rounded-md` | Tooltips, the skip link |
 | 9px | `rounded-[9px]` | Small cards in a stack |
 | 10px | `rounded-[10px]` | Avatar inside a button; a list highlight bar |
-| 12px | `rounded-xl` / `rounded-[12px]` | Cards, hover panels, disclosures, icon buttons |
+| 12px | `rounded-xl` / `rounded-[12px]` | Cards, hover panels, disclosures, icon buttons, the dock's sliding highlight |
 | 16px | `rounded-2xl` / `rounded-[16px]` | Outer containers — a dock, a sheet, a pocket |
 
 Radius scales with size, not importance (layout law 5): a 40px icon button gets 12px; a 300px panel gets 16px.
@@ -45,7 +45,7 @@ The rule is in §4 of the guide: `superellipse(1.5)` on every element and pseudo
 | Weight | Class | For |
 |---|---|---|
 | 0.5px | `border-[0.5px]`, `h-[0.5px]` | Chrome borders, dividers, glass edges |
-| 1px | `border`, `ring-1`, `h-px` | Card borders, TOC markers |
+| 1px | `border`, `ring-1`, `h-px` | Card borders, rings, disclosure outlines, TOC markers |
 | 2px | `outline-2`, `border-l-2` | Focus rings, an imported Markdown quote's rule |
 | 3px | `w-[3px] rounded-full` | The pull-quote bar |
 
@@ -92,7 +92,6 @@ Folder cards rising out of a pocket would otherwise be clipped by the next folde
 The general techniques are in `domains/layout/radius-lines-and-layers.md`. Glass's cases:
 
 - **`isolate` plus negative z** scopes the dock's sliding highlight behind its icons but in front of the glass: the code is in `glass/depth/depth-cues.md`.
-- **The nav strip** passes clicks through and carries no transform (§8 of the guide); a transform would trap the mobile sheet's full-bleed `w-screen` overlay inside the strip.
 
 ### `transform-origin` for menus
 

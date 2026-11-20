@@ -15,8 +15,6 @@ Copy in a product is interface, not prose: it is scanned in passing, compared ac
 | A goal is reached | Warm, brief | Every task closed this week. |
 | First run | Welcoming, short, useful | Projects you create or join appear here. |
 
-**Clear beats clever.** Read the line aloud; cut every word that can go. Wit belongs, if anywhere, in a moment with nothing at stake, never on a button or an error.
-
 ## Labels
 
 | Instead of | Write | Why |
@@ -170,16 +168,8 @@ A task of several screens uses one set of words for moving through it (law 17 fo
 ## Words anyone can read
 
 - **Plain words over jargon.** "Sign in", not "Authenticate"; "Couldn't connect", not "Network error 503". A term of the trade is fine when the reader is in that trade (law 2's glossary decides).
-- **No gendered terms** where the person's gender isn't the point: "they", "everyone", "team", "staff".
-- **No idioms or wordplay in interface text**: they don't translate and don't survive a screen reader.
 - **Whole strings, ready to translate.** Never build a sentence from fragments (`"Delete " + name + "?"`); keep the sentence whole with a placeholder (`Delete "{name}"?`), leave room for text 30–40% longer, and format dates, numbers and plurals with `Intl`.
 - **Describe images by what they're for**, not what they look like: alt text on a chart says what it shows ("Sign-ups doubled in March"), and decorative images take `alt=""`.
-
-## Pronouns and device words
-
-- **"Your" and "my" sparingly**, and never both: pick the reader's perspective ("Your projects") or none, and keep it product-wide.
-- **Never "we".** The reader can't tell who it is, and in an error it shifts the subject to the company. Say what happened to the thing.
-- **Verbs match the device**: "tap" on touch layouts, "click" with a pointer, and "select", "choose" or "open" in text shared by both. A phone layout that says "click" was written for another screen.
 
 ## Calls to action, links and sign-ups
 

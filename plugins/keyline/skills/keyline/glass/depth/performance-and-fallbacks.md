@@ -18,7 +18,7 @@ The reference implementation runs three or four glass surfaces and stays smooth 
 
 **No animated blur**, and **nothing animating behind the glass**: the backdrop is text and static images.
 
-**The wrapper animates, the surface filters.** The `DropMenu` split in §3 of the guide is a double win: the wrapper animates on the compositor, and the child's filter isn't recomputed against a moving containing block every frame.
+**The wrapper animates, the surface filters** (§3 of the guide), which also pays here: the wrapper animates on the compositor, and the child's filter isn't recomputed against a moving containing block every frame.
 
 ## The fallbacks
 

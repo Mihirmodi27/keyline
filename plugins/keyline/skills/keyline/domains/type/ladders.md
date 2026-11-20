@@ -4,18 +4,6 @@ Worked ladders for the three adaptable presets, and how to extend or cut one. Th
 
 ## Against modular scales
 
-The standard advice is a base and a ratio. From 14px at 1.25×:
-
-```
-14 → 17.5 → 21.88 → 27.34 → 34.18
-```
-
-Three problems, under every preset:
-
-- **Too few sizes where the chrome lives.** Between 11 and 16px sit tooltips, tags, timestamps, labels, nav rows and paragraphs — five or six densities; the ratio offers 14 and then 17.5.
-- **Sizes nobody asked for.** 22, 27 and 34 arrive whether a role needs them or not, and one template using 27px "for variety" is how a scale stops being one.
-- **Fractions.** 17.5 and 21.88 round differently across engines, and small subpixel type shows hinting artefacts.
-
 A ratio can sanity-check *gaps* — a heading under about 1.15× the body relies on weight alone — but never produces sizes.
 
 ## Editorial
@@ -65,7 +53,7 @@ Headline figures — a stat strip's values, a plan card's price — are data, no
 
 A field's label is `type.label` at 12/500; its hint is `type.meta`, the same size in `text.tertiary` at 400. The label leads by weight and tier, not size. A row's second line may be 13px.
 
-Two product rules. A dense table (a ledger, a log) may drop `type.ui` and `type.data` to 12px together, never one alone, or row and figures stop sharing a baseline rhythm. And an app's page title labels where you are; don't raise it to announce a feature. In a header bar it is chrome — the nav's size and weight, 13/500 — while the title of the open record or pane is the heading and takes the heading weight; one page setting its header title at 14/600 reads as a bug. A page uses one or the other: a header bar holding the title at chrome size, or a page that opens with a heading in its content at `type.title` — never both.
+Two product rules. A dense table (a ledger, a log) may drop `type.ui` and `type.data` to 12px together, never one alone, or row and figures stop sharing a baseline rhythm. And an app's page title labels where you are; don't raise it to announce a feature. In a header bar it is chrome — the nav's size and weight, 13/500 (law 2) — while the title of the open record or pane is the heading and takes the heading weight. A page uses one or the other: a header bar holding the title at chrome size, or a page that opens with a heading in its content at `type.title` — never both.
 
 ### Three weights: quiet, lifted, heading
 
@@ -79,7 +67,7 @@ The recorded third weight, for a dense screen where most lines share two or thre
 | 13 | a row's second line, a card's time | nav items, header-bar page title, tabs, buttons, table header labels | — |
 | 12 | timestamps, hints, captions | field labels, a group label's count | — |
 
-Where this table is recorded it replaces the ladder's weight column: nav items, tabs and buttons sit lifted throughout, and the current one is marked by its fill (colour law 7), not by a weight. Its rules: nothing inside a row, card or folder goes above 500 but the state weight; lift by one step, never on two neighbouring lines; every title in a set takes one weight. A board's card titles sit a step lighter than a list's row titles: a board shows many titles at once, and at 500 the whole board reads heavy.
+Where this table is recorded it replaces the ladder's weight column: nav items, tabs and buttons sit lifted throughout, and the current one is marked by its fill (colour law 7), not by a weight. Beyond law 5, nothing inside a row, card or folder goes above 500 but the state weight. A board's card titles sit a step lighter than a list's row titles: a board shows many titles at once, and at 500 the whole board reads heavy.
 
 Expect the first pass to be a step too heavy everywhere. Correct it one step at a time per context, then sweep (`type-audit.md`) — a partial step-down is worse than none.
 

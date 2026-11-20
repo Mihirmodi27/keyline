@@ -45,7 +45,3 @@ const CLOSE = { duration: 0.13, ease: "easeIn" } as const;
 ```
 
 130ms, under the state tier, on `easeIn` (law 7).
-
-## Reduced-motion substitutes
-
-Every spring has a flat replacement at the state-tier duration: 150ms, default easing, no overshoot. See `reduced-motion.md` for the complete set.
