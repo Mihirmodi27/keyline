@@ -13,17 +13,22 @@
  *   keyline audit --base http://localhost:3000 [--root .]
  *   keyline audit --serve dist
  *   keyline audit --base … --quick [--routes /pricing]     one page, the quick read
+ *   keyline audit --base … --smoke                         the smoke test too, in the same report
  *
  * Exit codes: 0 done, 1 errors found, 2 a usage error.
  */
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { FIX, add, at, isOpen, readRun } from "./browse/findings.mjs";
-import { designScore, draftScore, scoreTrails } from "./browse/score.mjs";
+import { designScore, draftScore, ownerOf, scoreTrails } from "./browse/score.mjs";
 import { walk } from "./browse/walk.mjs";
 import { runWalk } from "./browse/command.mjs";
 import { parseOrExplain, splitList } from "trykeyline/check/args";
 import { auditProbe } from "./audit/probe.mjs";
 import { strayPages } from "./audit/siblings.mjs";
+import { smoke } from "./smoke.mjs";
+import { loadConfig } from "./smoke/config.mjs";
 import { check } from "trykeyline/check";
 import { DOMAINS } from "trykeyline/check/rules";
 import { readDesign } from "trykeyline/check/design";
@@ -41,6 +46,11 @@ Options:
   --limit <n>         at most this many pages (default 40)
   --title <name>      the product's name, in the report's heading
   --quick             one page (the first route, or /), desktop and phone, light only
+  --smoke             also run the smoke test over the same pages, into the same
+                      report, so the scores start from its caps too: dead clicks,
+                      broken links, stuck states. Its settings come from
+                      keyline.smoke.json; writes run only on a test host, as in
+                      keyline smoke (see keyline smoke --help)
   --no-check          skip the source detector
   --motion            leave motion on (default: reduced, so pages are shot settled)
   --headed            show the browser
@@ -86,13 +96,17 @@ export function scoreDomain(f) {
  * by each distinct rule broken (an error 1.5, a warning 0.75, a note 0.15),
  * plus up to 1 more for how many places break it. Consistency notes (`unscored`) cost nothing. The agent settles the
  * real score; the draft keeps a mechanical floor under the judgement.
+ *
+ * Only the findings polish can lift count (score.mjs's owners): a dead click
+ * or a console error is the owner's call, and holds the ship score by its cap,
+ * not the design score through a domain.
  */
 export function draftScores(findings) {
   const scores = {};
   for (const d of SCORED) {
     const rules = new Map();
     for (const f of findings) {
-      if (!isOpen(f) || unscored(f) || scoreDomain(f) !== d) continue;
+      if (!isOpen(f) || unscored(f) || ownerOf(f) !== "polish" || scoreDomain(f) !== d) continue;
       const w = f.severity === "error" ? 1.5 : f.severity === "warning" ? 0.75 : 0.15;
       const r = rules.get(f.rule) ?? { w: 0, n: 0 };
       rules.set(f.rule, { w: Math.max(r.w, w), n: r.n + 1 });
@@ -160,8 +174,30 @@ export function sourceFindings(run, root) {
 
 export const AUDIT_OPTIONS = {
   values: ["base", "serve", "root", "out", "routes", "limit", "title"],
-  switches: ["quick", "no-check", "motion", "headed"],
+  switches: ["quick", "no-check", "motion", "headed", "smoke"],
 };
+
+/**
+ * The smoke test over the pages the audit visited, its findings added to the
+ * audit's run with their steps, owned by the owner's call unless they say
+ * otherwise. Its shots go to a scratch folder, removed after: its findings are
+ * drawn on the audit's shots of the same page, viewport and theme. What it
+ * did (checks, stats, skipped, blocked, testHost, summary) is kept as
+ * `run.smoke`. `smokeRun` is smoke.mjs's entry point, a parameter for tests.
+ */
+export async function addSmoke(run, { base, root, config, headless = true, smokeRun = smoke }) {
+  const routes = run.pages.map((p) => p.route);
+  if (!routes.length) return run;
+  const scratch = mkdtempSync(join(tmpdir(), "keyline-audit-smoke-"));
+  try {
+    const found = await smokeRun({ base, root, out: scratch, config, opts: { routes: routes.join(","), limit: String(routes.length) }, headless });
+    for (const { id, ...f } of found.findings) add(run, { ...f, owner: f.owner ?? "call" });
+    run.smoke = { checks: found.checks, stats: found.stats, skipped: found.skipped, blocked: found.blocked, testHost: found.testHost, summary: found.summary };
+    return run;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
 
 export async function run(argv) {
   const opts = parseOrExplain("audit", argv, AUDIT_OPTIONS);
@@ -176,6 +212,16 @@ export async function run(argv) {
   }
   const quick = Boolean(opts.quick);
   const routes = opts.routes ? splitList(opts.routes) : quick ? ["/"] : null;
+  // The smoke test's settings, read before anything runs, so a broken file is a usage error as in keyline smoke.
+  let smokeConfig = null;
+  if (opts.smoke) {
+    try {
+      smokeConfig = loadConfig({ root: resolve(opts.root ?? opts.serve ?? "."), file: null });
+    } catch (err) {
+      console.error(`keyline audit --smoke: ${err.message}`);
+      return 2;
+    }
+  }
 
   return runWalk("audit", opts, {
     usage: USAGE,
@@ -224,6 +270,7 @@ export async function run(argv) {
       // Each page beside its siblings: measured on the first pass, compared once every page is placed in its area.
       for (const p of result.pages) if (looks.has(p.route)) p.look = looks.get(p.route);
       strayPages(result, add);
+      if (smokeConfig) await addSmoke(result, { base: t.base, root: t.root, config: smokeConfig, headless: !opts.headed });
       return result;
     },
     // Scored once the decisions are applied: what the user has decided is deliberate doesn't count against a score.

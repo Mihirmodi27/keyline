@@ -29,7 +29,10 @@
  * The smoke test adds what it did: `checks` (the passes run), `stats`
  * ({ clicks, links, forms, tabbed, shiftChecked }), `skipped` ([{ what, why }],
  * actions left out for safety or by the config), `blocked` (requests the
- * guard stopped) and `testHost` (whether writes could run).
+ * guard stopped) and `testHost` (whether writes could run). An audit run with
+ * --smoke keeps the same, with the smoke test's `summary`, as `smoke`, and
+ * its findings beside the audit's: `kind` "smoke", `owner` "call" unless
+ * they say otherwise.
  *
  * A Page:
  *
