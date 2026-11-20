@@ -1,5 +1,5 @@
 /**
- * The browser tools — audit, smoke, pages, capture, report, probe — are a
+ * The browser tools — audit, smoke, pages, capture, report, plan, probe — are a
  * second package, trykeyline-browser, so this one stays small and never
  * pulls in Playwright. `npx trykeyline audit …` runs them from, in order:
  *
@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runNpm } from "./npm.mjs";
 
-export const BROWSER_COMMANDS = ["audit", "smoke", "pages", "capture", "report", "probe"];
+export const BROWSER_COMMANDS = ["audit", "smoke", "pages", "capture", "report", "plan", "probe"];
 const PACKAGE = "trykeyline-browser";
 const BIN = "bin/trykeyline-browser.mjs";
 

@@ -5,10 +5,11 @@
  *
  *   trykeyline-browser audit (--base URL | --serve DIR) [options]
  *   trykeyline-browser smoke (--base URL | --serve DIR) [options]
- *   trykeyline-browser pages | capture | report [options]
+ *   trykeyline-browser pages | capture | report | plan [options]
  *   trykeyline-browser probe <name> [--arg JSON]
  *
- * Exit codes: 0 done, 1 errors found, 2 a usage error.
+ * Exit codes: 0 done, 1 errors found, 2 a usage error (or, for plan, a
+ * plan.json that doesn't hold).
  */
 import { readFileSync } from "node:fs";
 import { parseOrExplain } from "trykeyline/check/args";
@@ -23,6 +24,7 @@ const USAGE = `trykeyline-browser ${version} — Keyline's browser tools (also: 
   pages                              the pages it would visit
   capture (--base URL | --serve DIR) visit, screenshot and report load errors
   report [DIR] [--compare DIR]       re-render a report, or mark what changed since another
+  plan [DIR]                         check DIR/plan/plan.json and render the plan page from it
   probe <name> [--arg JSON]          print a page check to run in your own browser
 
 Each takes --help. Playwright loads from the project, or installs once into
@@ -32,7 +34,7 @@ export async function main(argv) {
   const [cmd, ...rest] = argv;
   if (cmd === "audit") return (await import("../audit.mjs")).run(rest);
   if (cmd === "smoke") return (await import("../smoke.mjs")).run(rest);
-  if (cmd === "pages" || cmd === "capture" || cmd === "report") return (await import("../browse.mjs")).run(argv);
+  if (cmd === "pages" || cmd === "capture" || cmd === "report" || cmd === "plan") return (await import("../browse.mjs")).run(argv);
   if (cmd === "probe") {
     const opts = parseOrExplain("probe", rest, { values: ["arg"] });
     if (!opts) return 2;
