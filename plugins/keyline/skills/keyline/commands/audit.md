@@ -49,7 +49,7 @@ The table and the anchors are the same for both.
 - **Needs your call** (`call`): findings in `flow` and `runtime`, such as dead clicks, broken links, stuck states and console errors, and any finding marked `"owner": "call"`. Polish didn't cause them and doesn't build features unasked, so the plan page asks (`commands/plan.md`, **What a plan holds**).
 - **Needs a running app** (`app`): any finding marked `"owner": "app"`, such as a page behind sign-in with no test account, and the code-alone cap.
 
-A finding's own `owner` always wins over its domain's. The design score is held only under caps owned `polish`; the ship score under all of them.
+A finding's own `owner` always wins over its domain's. The design score is held only under caps owned `polish`; the ship score under all of them. The domain scores count only what polish can lift too, so a page with three dead clicks can show patterns at 4 of 4: the clicks hold the ship score, as caps.
 
 **`accepted`** is how a call answered Keep it is recorded. The finding stays open, still caps the ship score, and the cap says "kept by your choice". It isn't a decision: `keep` (**Decisions already made**) records that a finding is wrong for the product and stops raising it, while `accepted` records that the user chose to ship with a real problem.
 
@@ -73,8 +73,7 @@ At 8 or above, the section is **To reach 9**, or says what keeps it from 10 when
 **Steps:**
 
 1. **Look at it.** Render it if you can — the running app, a preview, a screenshot through whatever browser tool you have — at a desktop and a phone width, in each theme. Read the code too, for what rendering hides (states, focus, reduced motion). If nothing can be rendered, say the audit is from code alone. With a headless Chrome and no other tool, `--screenshot --window-size=1440,900` shoots a page; dark mode needs the page's own theme switch (its `data-theme` or class) set in the URL or DOM, because Chrome's `--blink-settings` flag only gives light reliably. When it renders, measure it three ways, together, as evidence rather than as the read:
-   - `npx trykeyline audit --base <url> --quick --routes <path>` shoots the page at both widths and lists what it measured (contrast, names, targets, sizes, slop) in `keyline-report/`. When that folder holds another run, pass `--out keyline-report/<screen>`, and use that folder in every later step.
-   - `npx trykeyline smoke --base <url> --routes <path> --out <report dir>/smoke` tries what a reader would do there: dead clicks, broken links, stuck states. Add its findings to `<report dir>/findings.json`, each with a new `id` and its `steps`, without `shot` and `box`, which point into the smoke folder. A starting score without it misses the caps the controls hold.
+   - `npx trykeyline audit --base <url> --quick --smoke --routes <path>` shoots the page at both widths, lists what it measured (contrast, names, targets, sizes, slop), and tries what a reader would do there (dead clicks, broken links, stuck states), all in one `keyline-report/`. A starting score without the smoke test misses the caps the controls hold. When that folder holds another run, pass `--out keyline-report/<screen>`, and use that folder in every later step.
    - `node <keyline>/scripts/check.mjs --root <project root> --json <the screen's files>` adds the detector's findings with file and line.
 2. **Name what the screen is for and who reads it**, in one sentence. Everything below is measured against it.
 3. **Read it as its reader would, in order:** what the eye lands on first, second, third — and whether that order matches what matters. Then how it groups, what competes, what's missing, what's noise.
