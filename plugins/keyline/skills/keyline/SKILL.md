@@ -39,7 +39,7 @@ Users shouldn't need to know the commands. A project goes through Keyline in thr
 | 2. Set up | `init`, or `sync` when `DESIGN.md` already exists | `DESIGN.md`: the project's names, its preset, and the review's findings as `## Open issues` |
 | 3. Polish | `polish`, or one domain command when one domain holds the problem | The fixes, smoke-tested and re-scored in rounds until the screen reaches 8/10, recorded back to `DESIGN.md` |
 
-8 out of 10 is the bar a screen clears before it ships (`commands/audit.md`, **The score out of 10**). Polish runs stage 1 again on its own screen after each round, until the screen reaches it. After stage 3 the flow turns over: polish the next screen with open issues, or review a screen nobody has looked at yet. `type`, `color`, `layout`, `depth`, `motion` and `patterns` are stage 3 aimed at one domain; `polish` runs all six.
+8 out of 10 is the bar a screen clears before it ships (`commands/audit.md`, **The score out of 10**).
 
 **Where a project stands**, worked out from the files, in this order:
 
@@ -48,13 +48,15 @@ Users shouldn't need to know the commands. A project goes through Keyline in thr
 3. `## Open issues` has entries → stage 3, `polish` on the screen most of them fall on. An issue cited at a shared stylesheet's line falls on every screen that uses it; when they spread evenly, take the screen readers see most.
 4. Nothing open → stage 1 again, `audit` on a screen no report has covered.
 
-**`/keyline` alone:** show the three stages and mark the one the project is at with its evidence in a line ("no `DESIGN.md` yet", "7 open issues, 4 on `/settings`"). Its **Next** line is the offer; run nothing until the user picks.
+**`/keyline` alone:** show the three stages and mark the one the project is at with its evidence in a line ("no `DESIGN.md` yet", "7 open issues, 4 on `/settings`"). Its **Next** line is the offer.
 
 **Every report ends with the next step**, as its last line:
 
 > **Next:** `/keyline polish /settings` — stage 3: the four open issues there are layout and colour.
 
-One command with its target, and the reason in the user's terms. A second route goes on its own line as **Or:** only when it's as good a fit: the stage's other target (the whole product beside one screen), or a different stage the user has asked for — changes now, or a read before any. Each command's file says which command comes next for it. Write the command the way the user calls this skill: `/keyline:keyline` when it runs as a Claude Code plugin, `/keyline` otherwise, or the agent's own prefix if it uses another.
+One command with its target, and the reason in the user's terms, written for what this run found or changed, never a stock line. A second route goes on its own line as **Or:** only when it's as good a fit: the stage's other target (the whole product beside one screen), or a different stage the user has asked for — changes now, or a read before any. Each command's file says which command comes next for it. Write the command the way the user calls this skill: `/keyline:keyline` when it runs as a Claude Code plugin, `/keyline` otherwise, or the agent's own prefix if it uses another.
+
+Then start nothing until the user picks. Polish's rounds are the one loop that doesn't wait: the user started it, and it ends at the bar or after three rounds (`commands/polish.md`). A guard note asks nothing.
 
 ## Before any command
 
@@ -72,7 +74,6 @@ One command with its target, and the reason in the user's terms. A second route 
 - **Keep what the design already chose.** An existing interface keeps its brand colour and gradients wherever they do a job, and its corners stay at least as round. Only a law removes something, and the report names that law: a pass that leaves the screen greyer or boxier than it found it has to say why.
 - **Findings are not fixes.** `init`, `sync`, `audit` and `smoke` change no code. The refining commands change only what their domain owns, plus a fix an earlier domain owns that only their pass made visible (`commands/refine.md`, step 5), and name the owning domain for anything else they notice.
 - **Write back.** A decision that changes the system — a new role, a moved dial, a law knowingly broken, a change a law forced that a later session might undo (marked *law*) — goes into `DESIGN.md`, so the next session starts from it: roles and values in the domain's section, decisions under `## Decisions` (format: `system/design-md.md`). Open issues are one line each with evidence; fixed ones come off.
-- **End with the next step, then wait.** Every report closes with its **Next** line (`## The flow`), written for what this run found or changed, never a stock line. Then start nothing until the user picks. Polish stopping between domains when the user reviews as it goes counts as this, and the guard's notes don't ask. Polish's rounds are the one loop that doesn't wait: the user started it, and it ends at 8/10 or after three rounds (`commands/polish.md`).
 - **Look at the result.** When the project can be rendered, render it before and after a change and look at both themes, a narrow width, and reduced motion where they apply. Code that reads right can still look wrong. Check every page you touched for corners, padding and alignment: mixed corner radii on one screen fail it.
 
 **A note starting `Keyline guard:`** after an edit is Keyline's detector running as a hook, not the user. Follow `commands/guard.md` before moving on.

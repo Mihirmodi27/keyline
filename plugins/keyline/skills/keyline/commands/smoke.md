@@ -2,7 +2,7 @@
 
 Use the running product the way a tester would — click everything, follow every link, submit every form, Tab through every page, open it on a phone and on a slow connection — and report the flows that break. Every finding comes with the steps that reproduce it. Where `audit` asks whether the interface keeps the laws, `smoke` asks whether it works.
 
-Inside a polish round, smoke runs on the pages that round touched (`--routes`), and any error it leaves open holds the score out of 10 at 6 (`commands/audit.md`). The safety rules below still hold.
+Inside a polish round, smoke runs on the pages that round touched (`--routes`), and any error it leaves open caps the score (`commands/audit.md`, **Caps**).
 
 **Read:** `system/reports.md` (the target, the two ways to drive a browser, the report format). `DESIGN.md` isn't needed; the findings that a refining command fixes name it.
 
@@ -61,8 +61,8 @@ Optional: `keyline.smoke.json` at the project root, or `--config <file>`.
 
 ## Steps
 
-1. **Find the target**, as `system/reports.md` says: a URL the user named, the dev server already running, the dev server started, or `--serve` on a static build. Note whether it's a test host.
-2. **Pages behind sign-in?** With your own browser, use the user's session. With the runner, ask for a test account in environment variables and write the `login` steps into `keyline.smoke.json`. Dynamic routes with no example: ask for one.
+1. **Find the target** (`system/reports.md`, `## The target`), and note whether it's a test host.
+2. **Pages behind sign-in, and dynamic routes,** follow `system/reports.md` (`## Finding the pages`). With the runner, the `login` steps and `examples` go in `keyline.smoke.json`.
 3. **Run the checks**, by one of the two paths below.
 4. **Read the report yourself before handing it over.** Open a few findings' crops. A finding you judge wrong (an intentional no-op, a test-only spinner) gets `"status": "dismissed"` in `findings.json` and a re-render, and you say so. Don't dismiss to make the numbers look better.
 5. **Report**: the summary line, errors first (title, page, the steps), then what was skipped and why. A design-owned finding names its command in `fix` (`/keyline patterns` for validation and menus, `/keyline color` for focus rings, `/keyline layout` for overflow and shift).
@@ -79,7 +79,7 @@ It writes `smoke-report/` (findings.json, index.html, shots/) and exits 1 when i
 
 ### With your own browser
 
-When you have browser tools (Claude's browser, a Playwright or Chrome DevTools MCP), you can do the same with the user's session. Keyline's page-side functions run unchanged in any page, and printing one fetches no browser:
+The agent's own browser (`system/reports.md`, `## Two ways to drive the browser`) runs Keyline's page-side functions unchanged, and printing one fetches no browser:
 
 ```sh
 npx trykeyline probe inventory     # every control, form and link, with selectors and boxes
@@ -100,6 +100,6 @@ Each prints one expression for your JavaScript tool. Then, per page:
 npx trykeyline report smoke-report
 ```
 
-**Changes no code.** `.gitignore` follows `system/reports.md`.
+`.gitignore` follows `system/reports.md`.
 
 **Next** (format in `SKILL.md`, `## The flow`), when smoke ran on its own rather than inside a polish round: the `fix` command for the worst finding, on its page (for a bug in the code, the offer to fix it), or `polish` on the page with the most findings.

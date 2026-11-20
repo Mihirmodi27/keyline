@@ -2,14 +2,14 @@
 
 An interface inspected as a reader meets it and as its code is written: what the eye lands on first, which laws it breaks, and the evidence for each. The target sets how far it goes:
 
-- **One screen** — a route, file, component or flow is named, or the conversation is about one screen: a designer's close read, in chat. What the reader notices first, what's working, the few changes that matter most, ranked, each tied to a law, a score out of 10, and what it would take to reach 8–9. Follow **One screen** below.
-- **The whole product** — nothing is named and no screen is in view, or the user asks for the app, the site, every page: every page at desktop and phone, light and dark, every law checked with evidence, AI slop and accessibility included, scored out of 10 and per domain, and written up as one report a person can read, filter and share. Follow **The whole product** below.
+- **One screen** — a route, file, component or flow is named, or the conversation is about one screen: a designer's close read, in chat. What the reader notices first, what's working, the few changes that matter most, ranked, each tied to a law. Follow **One screen** below.
+- **The whole product** — nothing is named and no screen is in view, or the user asks for the app, the site, every page: every page at desktop and phone, light and dark, every law checked with evidence, AI slop and accessibility included, scored per domain, and written up as one report a person can read, filter and share. Follow **The whole product** below.
 
 Both end with a score out of 10 (below) and a **To reach 8–9** section: 8 is the bar a screen clears before it ships, and `polish` works towards it in rounds.
 
 Say which in your first line ("Auditing `/settings` as one screen"), so the user can widen or narrow it.
 
-**Changes no code.** It reports, and writes its findings into `DESIGN.md`.
+**Write back** at the end: every change or open finding that names a law goes under `## Open issues` in `DESIGN.md`, one line each with its evidence, replacing the entries for what it covered that are now fixed.
 
 ## Decisions already made
 
@@ -73,8 +73,6 @@ At 8 or above, the section is **To reach 9**, or says what keeps it from 10 when
 
 Don't pad to five. Don't list what's fine as a problem to fix. No HTML report for one screen: that's the whole product's.
 
-**Write back:** each change that names a law goes under `## Open issues` in `DESIGN.md`, one line with its evidence, replacing entries for this screen now fixed.
-
 ## The whole product
 
 **Read:** `DESIGN.md`; `system/reports.md` (the target, the two ways to drive a browser, the report format); the `## Auditing existing code` and `## Checklist` sections of every `domains/<domain>/guide.md` (all six unless the user narrows it), and under preset `glass` each `glass/<domain>/guide.md` checklist.
@@ -85,7 +83,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
 
 **Steps:**
 
-1. **Find the target** as `system/reports.md` says: the URL the user named, the dev server already running, or the project's own dev script started in the background. A static build is served with `--serve <dir>`. Without anything to render, say the audit is from code alone and skip to step 3.
+1. **Find the target** (`system/reports.md`, `## The target`). Without anything to render, say the audit is from code alone and skip to step 3.
 
 2. **Measure every page.** With Keyline's runner:
 
@@ -103,7 +101,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
 
    It adds the detector's findings from the source with file and line, drafts a score per domain, and writes `keyline-report/`. Pages are shot with reduced motion so they show their settled state; pass `--motion` to audit a first visit as it plays. A page behind sign-in, or a route that needs an example ID, follows `system/reports.md`.
 
-   **With the agent's own browser instead**, visit the same pages at the same widths and themes, run the same checks with the browser's JavaScript evaluation (`npx trykeyline probe audit` prints the runner's checks as one expression to paste into it; pass `--arg '{"viewport":"phone","theme":"dark","firstPass":false}'` for each later pass; it fetches no browser), and write `findings.json` by hand. Then run the detector (`node <keyline>/scripts/check.mjs --root <project root> --json`) and add its findings.
+   **With the agent's own browser instead** (`system/reports.md`), visit the same pages at the same widths and themes: `npx trykeyline probe audit` prints the runner's checks as one expression for its JavaScript evaluation (pass `--arg '{"viewport":"phone","theme":"dark","firstPass":false}'` for each later pass; it fetches no browser). Then run the detector (`node <keyline>/scripts/check.mjs --root <project root> --json`) and add its findings.
 
 3. **Read what the machine can't.** Open the screenshots in `keyline-report/shots/` and the code, and judge, domain by domain in polish order, with each guide's audit section:
    - hierarchy, and what the eye lands on first;
@@ -113,7 +111,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
    - whether the copy keeps one voice (patterns law 23);
    - whether the page looks designed for its reader or assembled from a template.
 
-   Add each as a finding in `findings.json` (format in `system/reports.md`): `kind: "audit"`, the domain, a rule id of your own (`layout/hierarchy`, `states/empty-missing`, `slop/template-feel`), the law, the page, a `selector` for the element whenever there is one, and a `shot` and `box` when you can point at it. The selector is how the next run, `--compare` and a recorded decision know it's the same finding; a title alone stops matching the moment it's worded differently. Where a UX law explains why the reader feels it, name it in `detail` (`commands/ux-laws.md`).
+   Add each as a finding in `findings.json` (format in `system/reports.md`): `kind: "audit"`, the domain, a rule id of your own (`layout/hierarchy`, `states/empty-missing`, `slop/template-feel`), the law, the page, a `selector` for the element whenever there is one (`system/reports.md` says why), and a `shot` and `box` when you can point at it. Where a UX law explains why the reader feels it, name it in `detail` (`commands/ux-laws.md`).
 
 4. **Judge the machine's findings too.** A measurement is a lead, not a verdict. A finding that is right by the numbers but wrong for this product gets `status: "dismissed"` with the reason in `detail`. Examples: an uppercase eyebrow under the `expressive` preset, which allows them; small text inside an illustration; a tap target the user has accepted. Never dismiss a contrast failure on text people read. A finding the report already marks `decided` is kept by a recorded decision: leave it as it is.
 
@@ -139,8 +137,6 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
 
    Look at `index.html` yourself before giving it to the user; publishing it and `.gitignore` follow `system/reports.md`.
 
-8. **Write back:** every open finding that names a law goes under `## Open issues` in `DESIGN.md`, one line each with its evidence, replacing entries now fixed.
-
 **Report** in chat, kept short; the detail is in the report. Give:
 - the summary paragraph;
 - the score out of 10, with the cap holding it down, and the domain table;
@@ -148,6 +144,6 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
 - **To reach 8–9**;
 - the path to (or link for) the report.
 
-**No `DESIGN.md` yet** (stage 1 of the flow in `SKILL.md`): audit from the code. Both targets run as written. Choose the preset the reader points to (`system/presets.md`) and say which you assumed and why. The detector has no preset to read, so its preset rules fall back to their neutral verdicts; judge those findings, and score the dials, against the preset you assumed. The score out of 10 is unaffected: it scores what the reader meets. Skip the write-back steps: there's no file yet, and `init` records these findings as its open issues.
+**No `DESIGN.md` yet** (stage 1 of the flow in `SKILL.md`): audit from the code. Both targets run as written. Choose the preset the reader points to (`system/presets.md`) and say which you assumed and why. The detector has no preset to read, so its preset rules fall back to their neutral verdicts; judge those findings, and score the dials, against the preset you assumed. The score out of 10 is unaffected: it scores what the reader meets. Skip the write-back: there's no file yet, and `init` records these findings as its open issues.
 
 **Next** (format in `SKILL.md`, `## The flow`): with no `DESIGN.md`, `init`, so the findings are kept and the fixes land in the project's names. With one, below 8: for one screen, `polish` on that screen, which works in rounds until it reaches 8; for the whole product, `polish --from keyline-report`. At 8 or above, the **To reach 9** change's own command, or `audit` on a screen no report has covered.

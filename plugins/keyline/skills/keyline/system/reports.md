@@ -10,7 +10,7 @@ A walk needs a running product. In order of preference:
 2. **Start the dev server** with the project's own script, in the background, and wait for it to answer.
 3. **A static folder** (plain HTML, a build output): `--serve <dir>` serves it on a free localhost port.
 
-Never walk a production site for anything that writes (forms, purchases, deletes). Reading a production page is fine; the smoke test's write steps need a local or test host.
+Reading a production page is fine; what may write, and on which hosts, is `commands/smoke.md`, `## Safety`.
 
 ## Two ways to drive the browser
 
