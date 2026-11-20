@@ -14,6 +14,6 @@ Fit Keyline to this project: find out once what it calls things, who it's for an
 
 **Report**, briefly: the preset and the evidence for it, how many roles mapped cleanly, which names you proposed, and the three open issues that matter most.
 
-**Next** (format in `SKILL.md`, `## The flow`): `polish` on the screen most open issues fall on (`SKILL.md`, flow rule 3). **Or:** `audit` on the main screen, when no review ran before this.
+**Next** (format in `SKILL.md`, `## The flow`): `polish` on the screen most open issues fall on (`SKILL.md`, flow rule 4). **Or:** `audit` on the main screen, when no review ran before this.
 
 Generating tokens is a separate request.
