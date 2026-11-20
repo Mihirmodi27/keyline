@@ -10,17 +10,8 @@
  * which on a pull request's merge commit is exactly the PR's changes.
  */
 import { execFileSync } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { relative, resolve, sep } from "node:path";
-
-/** git reports real paths; a root reached through a symlink (macOS's /var → /private/var) must be compared as one too. */
-const real = (p) => {
-  try {
-    return realpathSync(resolve(p));
-  } catch {
-    return resolve(p);
-  }
-};
+import { resolve } from "node:path";
+import { outside, posixRel, real } from "./files.mjs";
 
 function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
@@ -30,7 +21,8 @@ function git(cwd, ...args) {
 export function repoOf(root) {
   try {
     const top = git(root, "rev-parse", "--show-toplevel").trim();
-    const prefix = relative(top, real(root)).split(sep).join("/");
+    // git reports real paths, so a root reached through a symlink is compared as one too.
+    const prefix = posixRel(top, real(root));
     return { top, prefix: prefix ? `${prefix}/` : "" };
   } catch {
     return null;
@@ -42,8 +34,8 @@ const list = (out) => out.split("\0").filter(Boolean);
 /** Paths git gave (relative to the repository's top) as paths relative to `root`, minus those outside it. */
 function within(root, repo, paths) {
   return [...new Set(paths)]
-    .map((p) => relative(real(root), resolve(repo.top, p)).split(sep).join("/"))
-    .filter((p) => p && !p.startsWith("../"))
+    .map((p) => posixRel(real(root), resolve(repo.top, p)))
+    .filter((p) => p && !outside(p))
     .sort();
 }
 

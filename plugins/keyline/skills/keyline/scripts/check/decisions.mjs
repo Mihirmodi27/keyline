@@ -40,9 +40,10 @@
  * travels with the line. A recorded decision lives outside the code, so it
  * also covers what only a browser sees, and they're all in one list.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { matchKey } from "./findings.mjs";
+import { findDesign, findSection } from "./design.mjs";
+import { matchKey, split } from "./findings.mjs";
 
 export const DECISIONS_FILE = ".keyline/decisions.json";
 
@@ -109,13 +110,8 @@ export function applyDecisions(findings, list) {
  * open. `unused` are the decisions nothing matched.
  */
 export function matchDecisions(findings, list) {
-  const pool = new Map();
-  for (const d of list) {
-    if (!pool.has(d.key)) pool.set(d.key, []);
-    pool.get(d.key).push(d);
-  }
-  const pairs = findings.map((f) => [f, pool.get(keyOf(f))?.shift() ?? null]);
-  return { pairs, unused: [...pool.values()].flat() };
+  const { matched, left } = split(findings, list, keyOf, (d) => d.key);
+  return { pairs: matched, unused: left };
 }
 
 /** The key a decision stores for a finding, and matches it on. */
@@ -166,11 +162,6 @@ export function drop(root, ids) {
 
 /* ── The human record in DESIGN.md ───────────────────────────────────────── */
 
-const designFile = (root) => {
-  const name = existsSync(root) ? readdirSync(root).find((f) => f.toLowerCase() === "design.md") : null;
-  return name ? join(root, name) : null;
-};
-
 /** "at `src/a.css:12`", or "across the whole project" for a decision that isn't about one place. */
 export const placed = (d, code = (s) => s) => (/^the whole project/.test(d.where) ? `across ${d.where}` : `at ${code(d.where)}`);
 
@@ -182,19 +173,19 @@ export const designLine = (d) => `- ${d.date} — Kept \`${d.rule}\` ${placed(d,
  * agent reads every decision before it works. No DESIGN.md: nothing to do.
  */
 export function noteInDesign(root, entries) {
-  const file = designFile(root);
+  const file = findDesign(root);
   if (!file || !entries.length) return null;
   const md = readFileSync(file, "utf8");
   const lines = entries.map(designLine).join("\n");
-  const at = md.search(/^##\s+Decisions\b[^\n]*$/m);
+  const decisions = findSection(md, "Decisions");
   let out;
-  if (at < 0) {
+  if (!decisions) {
     out = `${md.replace(/\s*$/, "")}\n\n## Decisions\n\n${lines}\n`;
   } else {
-    const after = md.slice(at).search(/\n(?=##\s)/);
-    const end = after < 0 ? md.length : at + after;
-    const head = md.slice(0, end).replace(/\s*$/, "");
-    out = `${head}\n${lines}\n${after < 0 ? "" : "\n" + md.slice(end).replace(/^\s*/, "")}`;
+    // At the end of the section, before whatever heading follows it.
+    const head = md.slice(0, decisions.end).replace(/\s*$/, "");
+    const rest = md.slice(decisions.end).replace(/^\s*/, "");
+    out = `${head}\n${lines}\n${rest ? `\n${rest}` : ""}`;
   }
   writeFileSync(file, out);
   return file;
@@ -202,7 +193,7 @@ export function noteInDesign(root, entries) {
 
 /** Remove the DESIGN.md lines of dropped decisions. */
 export function unnoteInDesign(root, ids) {
-  const file = designFile(root);
+  const file = findDesign(root);
   if (!file || !ids.length) return null;
   const md = readFileSync(file, "utf8");
   const mark = new RegExp(`; (${ids.map((i) => i.replace(/[^\w]/g, "")).join("|")}) in ${DECISIONS_FILE.replace(/\./g, "\\.")}\\)\\s*$`);

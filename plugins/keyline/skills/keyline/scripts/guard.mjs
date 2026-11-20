@@ -9,20 +9,23 @@
  *
  * As a hook it reads the edited file's path from the payload (Claude Code's
  * PostToolUse, and Codex's, whose apply_patch carries paths inside the patch),
- * checks that one file against the project's DESIGN.md, and prints errors and
- * warnings as `hookSpecificOutput.additionalContext`, which the model reads
- * beside the tool result. A clean file, a file that isn't UI, or anything that
- * goes wrong prints nothing: the guard never blocks an edit.
+ * checks that one file against the project's DESIGN.md, and prints errors,
+ * warnings, and the info findings whose fix is a token or component the
+ * project already has, as `hookSpecificOutput.additionalContext`, which the
+ * model reads beside the tool result. A clean file, a file that isn't UI, or
+ * anything that goes wrong prints nothing: the guard never blocks an edit.
  *
  * Off: KEYLINE_GUARD=off in the environment, `| Guard | off |` under ## Profile
  * in DESIGN.md, or `keyline-ignore-file` in the file itself.
  */
-import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { check, run } from "./check.mjs";
-import { readDesign } from "./check/design.mjs";
-import { isInterfaceFile } from "./check/files.mjs";
+import { check, parseCheckArgs, run } from "./check.mjs";
+import { isMain } from "./check/cli.mjs";
+import { findDesign, readDesign } from "./check/design.mjs";
+import { isInterfaceFile, outside, posixRel, real } from "./check/files.mjs";
+import { bySeverity, plural } from "./check/findings.mjs";
 
 const CHECK = fileURLToPath(new URL("./check.mjs", import.meta.url));
 const MAX_SHOWN = 8;
@@ -30,7 +33,7 @@ const MAX_SHOWN = 8;
 const SCRIPT = /\.(ts|js|mjs)$/;
 const LOOKS_LIKE_UI = /<[A-Za-z][\w.-]*[\s>/]|className|class:|style=|styled[.(]|\bcss`|\bkeyframes`|\btw`|\b(cn|clsx|cva|tv|twMerge)\(|@keyframes|transition\s*:|backdrop-filter/;
 
-export const guardOff = (env = process.env) => /^(off|0|false|no|disabled?)$/i.test(String(env.KEYLINE_GUARD ?? "").trim());
+const guardOff = (env = process.env) => /^(off|0|false|no|disabled?)$/i.test(String(env.KEYLINE_GUARD ?? "").trim());
 
 /**
  * The edited files a hook payload names. Claude Code (and Codex for its own
@@ -59,11 +62,11 @@ export function editedFiles(payload) {
  * no higher than the project the agent was started in. Without one, that
  * project. A file outside the project has no root, and isn't checked.
  */
-export function projectRoot(file, base) {
+function projectRoot(file, base) {
   const top = resolve(base);
-  if (relative(top, file).startsWith("..") || isAbsolute(relative(top, file))) return null;
+  if (outside(relative(top, file))) return null;
   for (let dir = dirname(file); ; dir = dirname(dir)) {
-    if (readDesign(dir).found) return dir;
+    if (findDesign(dir)) return dir;
     if (dir === top || dirname(dir) === dir) return top;
   }
 }
@@ -72,17 +75,10 @@ export function projectRoot(file, base) {
 export function guardFile(file, { base = process.cwd(), env = process.env } = {}) {
   if (guardOff(env)) return null;
   // Compare real paths: the project and the edited file may be named through different symlinks.
-  const real = (p) => {
-    try {
-      return realpathSync(p);
-    } catch {
-      return p;
-    }
-  };
   const abs = real(resolve(base, file));
   const root = projectRoot(abs, real(base));
   if (!root) return null;
-  const rel = relative(root, abs).split(sep).join("/");
+  const rel = posixRel(root, abs);
   if (!isInterfaceFile(rel) || !existsSync(abs)) return null;
   if (SCRIPT.test(rel)) {
     let text;
@@ -110,12 +106,11 @@ export function guardFile(file, { base = process.cwd(), env = process.env } = {}
 
 /** The message the agent reads: short, worst first, each finding with its line, rule, law and fix. */
 export function format({ root, rel, design, findings }) {
-  const order = { error: 0, warning: 1, info: 2 };
-  const sorted = [...findings].sort((a, b) => order[a.severity] - order[b.severity] || a.line - b.line);
+  const sorted = [...findings].sort((a, b) => bySeverity(a, b) || a.line - b.line);
   const n = (sev) => findings.filter((f) => f.severity === sev).length;
   const counts = [
-    n("error") && `${n("error")} error${n("error") === 1 ? "" : "s"}`,
-    n("warning") && `${n("warning")} warning${n("warning") === 1 ? "" : "s"}`,
+    n("error") && plural(n("error"), "error"),
+    n("warning") && plural(n("warning"), "warning"),
     n("info") && `${n("info")} already in the system (a token or a component)`,
   ]
     .filter(Boolean)
@@ -130,12 +125,12 @@ export function format({ root, rel, design, findings }) {
 }
 
 /** The hook's stdout for a payload, or "" for silence. */
-export function respond(payload, { env = process.env, cwd = process.cwd() } = {}) {
-  if (guardOff(env)) return "";
-  const base = env.CLAUDE_PROJECT_DIR || payload?.cwd || cwd;
+function respond(payload) {
+  if (guardOff()) return "";
+  const base = process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd();
   const messages = [];
   for (const file of editedFiles(payload)) {
-    const r = guardFile(file, { base, env });
+    const r = guardFile(file, { base });
     if (r) messages.push(format(r));
   }
   if (messages.length === 0) return "";
@@ -152,9 +147,9 @@ async function readStdin() {
 export async function main(argv) {
   if (argv[0] === "--staged" || argv[0] === "--changed") {
     // The pre-commit path: the same off switches, then the detector on git's files.
-    const rootArg = argv.indexOf("--root");
-    const root = rootArg >= 0 ? argv[rootArg + 1] : ".";
-    if (guardOff() || !readDesign(resolve(root)).guard) return 0;
+    // The project is the detector's --root, in any spelling it takes; a usage error is the detector's to report.
+    const opts = parseCheckArgs(argv);
+    if (guardOff() || (!opts.error && !readDesign(resolve(opts.root)).guard)) return 0;
     return run(argv);
   }
   if (argv[0] === "-h" || argv[0] === "--help") {
@@ -173,14 +168,6 @@ export async function main(argv) {
   return 0;
 }
 
-// Run as a script — also through a symlink (node_modules/.bin, /tmp on macOS), where argv names the link.
-const invoked = (() => {
-  try {
-    return process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
-  } catch {
-    return false;
-  }
-})();
-if (invoked) {
+if (isMain(import.meta.url)) {
   process.exitCode = await main(process.argv.slice(2));
 }

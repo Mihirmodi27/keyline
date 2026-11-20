@@ -20,7 +20,9 @@
  */
 
 import { arbitrary, nameTokens, trivial } from "./tokens.mjs";
-import { ALIKE, MIN_VALUES, ROUTE_FILE, classStyles, looks, overlap, taggedAs } from "./components.mjs";
+import { ALIKE, MIN_VALUES, ROUTE_FILE, classStyles, componentName, looks, overlap, taggedAs } from "./components.mjs";
+import { durationsIn } from "./css.mjs";
+import { plural } from "./findings.mjs";
 
 const COLOR_FN = /\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(([^()]*(?:\([^()]*\)[^()]*)*)\)/gi;
 const HEX = /(^|[^\w&-])#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b/i;
@@ -71,15 +73,6 @@ function shorthandDurations(value) {
   return parts.map((p) => durationsIn(p.replace(/(?:var|calc)\((?:[^()]|\([^()]*\))*\)/g, ""))[0]).filter((n) => n !== undefined);
 }
 
-function durationsIn(value) {
-  const out = [];
-  for (const m of value.matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/g)) {
-    const ms = m[2] === "s" ? parseFloat(m[1]) * 1000 : parseFloat(m[1]);
-    out.push(Math.round(ms));
-  }
-  return out;
-}
-
 const tw = (facts, test) => facts.classes.filter((c) => test(c.base, c));
 
 /**
@@ -123,9 +116,54 @@ function tokenBypass({ id, domain, law, title, family, props, classes, whole = f
   };
 }
 
+/**
+ * A rule with one finding per use of a pattern, each with the same message:
+ * every declaration `decl` accepts and every Tailwind class whose base `cls`
+ * accepts. `when` gates it on the project's DESIGN.md.
+ */
+function usesOf({ id, domain, law, title, severity, decl, cls, message, when = null }) {
+  return {
+    id,
+    domain,
+    law,
+    title,
+    check(facts, { design } = {}) {
+      if (when && !when(design)) return [];
+      const hits = [...facts.decls.filter(decl), ...tw(facts, cls)];
+      return hits.map((h) => ({ ...where(h), severity, message }));
+    },
+  };
+}
+
+/** Every backdrop blur outside an `@supports` guard: a declaration or a Tailwind class. */
+const backdropUses = (facts) => [
+  ...facts.decls.filter((d) => /^(-webkit-)?backdrop-filter$/.test(d.prop) && !/^none$/.test(d.value.trim()) && !d.atRules.some((a) => /^@supports/i.test(a))),
+  ...tw(facts, (b) => /^backdrop-(blur|saturate|brightness|contrast)/.test(b)),
+];
+
+/**
+ * A translucency safeguard the whole project needs once: when anything blurs
+ * what's behind it and no file has `facts.project[safeguard]`, one finding at
+ * the first blur. `message` is given the number of blurs.
+ */
+function translucencyGuard({ id, law, title, safeguard, severity, message }) {
+  return {
+    id,
+    signal: "project", // its verdict reads a signal anywhere in the project (facts.project)
+    scope: "project", // one finding for the whole project, pointed at a first use
+    domain: "depth",
+    law,
+    title,
+    check(facts) {
+      const uses = backdropUses(facts);
+      if (!uses.length || facts.project[safeguard]) return [];
+      return [{ ...where(uses[0]), severity, message: message(uses.length) }];
+    },
+  };
+}
+
 const first = (arr) => arr[0];
 const where = (x) => ({ file: x.file, line: x.line });
-const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const list = (xs, n = 4) => xs.slice(0, n).join(", ") + (xs.length > n ? `, +${xs.length - n} more` : "");
 
 /* ── Type ───────────────────────────────────────────────────────────────── */
@@ -177,51 +215,38 @@ const typeRules = [
       return out;
     },
   },
-  {
+  usesOf({
     id: "type/uppercase",
     domain: "type",
     law: "type dials: uppercase labels",
     title: "Uppercase labels",
-    check(facts, { design }) {
-      // Capitals are a valid label style; the finding is a project contradicting its own record.
-      if (design.labelCase !== "sentence") return [];
-      const hits = [
-        ...tw(facts, (b) => b === "uppercase").map(where),
-        ...facts.decls.filter((d) => d.prop === "text-transform" && /uppercase/i.test(d.value)).map(where),
-      ];
-      return hits.map((h) => ({
-        ...h,
-        severity: "warning",
-        message: "Uppercase label, but DESIGN.md sets labels in sentence case — match it, or record the capitals as a label role under ## Type.",
-      }));
-    },
-  },
-  {
+    // Capitals are a valid label style; the finding is a project contradicting its own record.
+    when: (design) => design.labelCase === "sentence",
+    severity: "warning",
+    decl: (d) => d.prop === "text-transform" && /uppercase/i.test(d.value),
+    cls: (b) => b === "uppercase",
+    message: "Uppercase label, but DESIGN.md sets labels in sentence case — match it, or record the capitals as a label role under ## Type.",
+  }),
+  usesOf({
     id: "type/tracking-px",
     domain: "type",
     law: "type law 7",
     title: "Letter-spacing in px",
-    check(facts) {
-      const hits = [
-        ...facts.decls.filter((d) => d.prop === "letter-spacing" && /(?<![\w.])-?\d*\.?\d+px/.test(d.value) && !/^0(px)?$/.test(d.value.trim())),
-        ...tw(facts, (b) => /^tracking-\[-?[\d.]+px\]$/.test(b)),
-      ];
-      return hits.map((h) => ({ ...where(h), severity: "warning", message: "Letter-spacing in px. Tracking is a correction for size, so it has to scale with it: write it in em (−0.02em, not −0.32px)." }));
-    },
-  },
-  {
+    severity: "warning",
+    decl: (d) => d.prop === "letter-spacing" && /(?<![\w.])-?\d*\.?\d+px/.test(d.value) && !/^0(px)?$/.test(d.value.trim()),
+    cls: (b) => /^tracking-\[-?[\d.]+px\]$/.test(b),
+    message: "Letter-spacing in px. Tracking is a correction for size, so it has to scale with it: write it in em (−0.02em, not −0.32px).",
+  }),
+  usesOf({
     id: "type/viewport-font-size",
     domain: "type",
     law: "type dials: unit (WCAG 1.4.4)",
     title: "Text sized in viewport units alone",
-    check(facts) {
-      const hits = [
-        ...facts.decls.filter((d) => (d.prop === "font-size" || (d.prop.startsWith("--") && /text|font-size/.test(d.prop))) && /\d(vw|vi|vmin|vmax|cqw)\b/.test(d.value) && !/clamp\(|calc\([^)]*(rem|px|em)/.test(d.value)),
-        ...tw(facts, (b) => /^text-\[[\d.]+(vw|vi|vmin|vmax)\]$/.test(b)),
-      ];
-      return hits.map((h) => ({ ...where(h), severity: "error", message: "Font size in viewport units alone ignores the reader's zoom. Use clamp() with a rem intercept, e.g. clamp(2rem, 1.2rem + 3vw, 4rem)." }));
-    },
-  },
+    severity: "error",
+    decl: (d) => (d.prop === "font-size" || (d.prop.startsWith("--") && /text|font-size/.test(d.prop))) && /\d(vw|vi|vmin|vmax|cqw)\b/.test(d.value) && !/clamp\(|calc\([^)]*(rem|px|em)/.test(d.value),
+    cls: (b) => /^text-\[[\d.]+(vw|vi|vmin|vmax)\]$/.test(b),
+    message: "Font size in viewport units alone ignores the reader's zoom. Use clamp() with a rem intercept, e.g. clamp(2rem, 1.2rem + 3vw, 4rem).",
+  }),
   {
     id: "type/italic",
     domain: "type",
@@ -263,19 +288,16 @@ const typeRules = [
       return facts.zoomLocks.map((z) => ({ ...z, severity: "error", message: "The viewport stops pinch-zoom. Remove maximum-scale / user-scalable — it takes zoom from every reader. Make inputs 16px on touch widths instead, which is what stops iOS zooming on focus." }));
     },
   },
-  {
+  usesOf({
     id: "type/fractional-size",
     domain: "type",
     law: "type law 1",
     title: "Font size off any ladder",
-    check(facts) {
-      const hits = [
-        ...facts.decls.filter((d) => d.prop === "font-size" && /(?<![\w.])\d+\.\d+px\b/.test(d.value)),
-        ...tw(facts, (b) => /^text-\[\d+\.\d+px\]$/.test(b)),
-      ];
-      return hits.map((h) => ({ ...where(h), severity: "info", message: "A fractional pixel font size is a value no role claimed — it hints differently across engines. Snap it to a size on the ladder, or name the role that needs it." }));
-    },
-  },
+    severity: "info",
+    decl: (d) => d.prop === "font-size" && /(?<![\w.])\d+\.\d+px\b/.test(d.value),
+    cls: (b) => /^text-\[\d+\.\d+px\]$/.test(b),
+    message: "A fractional pixel font size is a value no role claimed — it hints differently across engines. Snap it to a size on the ladder, or name the role that needs it.",
+  }),
 ];
 
 /* ── Colour ─────────────────────────────────────────────────────────────── */
@@ -487,11 +509,6 @@ const layoutRules = [
 
 /* ── Depth ──────────────────────────────────────────────────────────────── */
 
-const backdropUses = (facts) => [
-  ...facts.decls.filter((d) => /^(-webkit-)?backdrop-filter$/.test(d.prop) && !/^none$/.test(d.value.trim()) && !d.atRules.some((a) => /^@supports/i.test(a))),
-  ...tw(facts, (b) => /^backdrop-(blur|saturate|brightness|contrast)/.test(b)),
-];
-
 const depthRules = [
   {
     id: "depth/component-copy",
@@ -548,26 +565,21 @@ const depthRules = [
         // The component library builds from raw elements: its own files, and a ui/ or primitives/ folder it lives in.
         if (tags.some((x) => x.file === e.file)) continue;
         if (folder(e.file) === folder(t.file) && /(^|\/)(ui|primitives|base|design-system|ds)\/$/.test(folder(t.file))) continue;
-        const name = t.name ?? t.file.split("/").pop().replace(/\.\w+$/, "").replace(/(^|[-_])(\w)/g, (_, __, c) => c.toUpperCase());
+        const name = t.name ?? componentName(t.file);
         out.push({ ...where(e), severity: "info", use: { name, file: t.file, role: t.role }, message: `A \`<${e.tag}>\` styled by hand. DESIGN.md gives \`${t.role}\` to \`${name}\` (${t.file}): use it, with a variant if this one differs.` });
       }
       return out;
     },
   },
   tokenBypass({ id: "depth/raw-shadow", domain: "depth", law: "depth law 4", title: "Shadow typed raw where a token has it", family: "shadow", what: "level", whole: true, props: /^box-shadow$/, classes: /^shadow-\[/ }),
-  {
+  translucencyGuard({
     id: "depth/backdrop-guard",
-    signal: "project", // its verdict reads a signal anywhere in the project (facts.project)
-    scope: "project", // one finding for the whole project, pointed at a first use
-    domain: "depth",
     law: "depth law 15",
     title: "Translucency with no fallback",
-    check(facts) {
-      const uses = backdropUses(facts);
-      if (!uses.length || facts.project.backdropSupports) return [];
-      return [{ ...where(uses[0]), severity: "warning", message: `${plural(uses.length, "backdrop blur")} and no \`@supports (backdrop-filter: …)\` guard anywhere. Where the filter is missing the tint is all that's left: start opaque, and turn the translucency on inside the guard.` }];
-    },
-  },
+    safeguard: "backdropSupports",
+    severity: "warning",
+    message: (n) => `${plural(n, "backdrop blur")} and no \`@supports (backdrop-filter: …)\` guard anywhere. Where the filter is missing the tint is all that's left: start opaque, and turn the translucency on inside the guard.`,
+  }),
   {
     id: "depth/prefix-pair",
     signal: "project", // its verdict reads a signal anywhere in the project (facts.project)
@@ -586,37 +598,29 @@ const depthRules = [
       return out;
     },
   },
-  {
+  translucencyGuard({
     id: "depth/reduced-transparency",
-    signal: "project", // its verdict reads a signal anywhere in the project (facts.project)
-    scope: "project", // one finding for the whole project, pointed at a first use
-    domain: "depth",
     law: "depth law 15",
     title: "No reduced-transparency path",
-    check(facts) {
-      const uses = backdropUses(facts);
-      if (!uses.length || facts.project.reducedTransparency) return [];
-      return [{ ...where(uses[0]), severity: "info", message: "Translucent surfaces with no `prefers-reduced-transparency` branch. Under it, make each surface opaque and drop the filter — both halves." }];
-    },
-  },
+    safeguard: "reducedTransparency",
+    severity: "info",
+    message: () => "Translucent surfaces with no `prefers-reduced-transparency` branch. Under it, make each surface opaque and drop the filter — both halves.",
+  }),
 ];
 
 /* ── Motion ─────────────────────────────────────────────────────────────── */
 
 const motionRules = [
-  {
+  usesOf({
     id: "motion/transition-all",
     domain: "motion",
     law: "motion law 13",
     title: "transition: all",
-    check(facts) {
-      const hits = [
-        ...facts.decls.filter((d) => (d.prop === "transition" && /^all\b|,\s*all\b/.test(d.value.trim())) || (d.prop === "transition-property" && /\ball\b/.test(d.value))),
-        ...tw(facts, (b) => b === "transition-all"),
-      ];
-      return hits.map((h) => ({ ...where(h), severity: "warning", message: "`all` transitions properties nobody chose, layout ones included. Name each: e.g. `color, background-color, opacity, transform`." }));
-    },
-  },
+    severity: "warning",
+    decl: (d) => (d.prop === "transition" && /^all\b|,\s*all\b/.test(d.value.trim())) || (d.prop === "transition-property" && /\ball\b/.test(d.value)),
+    cls: (b) => b === "transition-all",
+    message: "`all` transitions properties nobody chose, layout ones included. Name each: e.g. `color, background-color, opacity, transform`.",
+  }),
   {
     id: "motion/layout-property",
     domain: "motion",

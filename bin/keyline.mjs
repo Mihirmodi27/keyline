@@ -6,62 +6,28 @@
  *   npx trykeyline install --tool codex,cursor  answers up front
  *   npx trykeyline install --user               for every project on this machine
  *   npx trykeyline update                       refresh every copy already installed
+ *   npx trykeyline update --tool codex --user   only Codex's, only for this machine
  *   npx trykeyline check                        the detector (see scripts/check.mjs)
  *   npx trykeyline audit | smoke | pages | capture | report | probe
  *                                               the browser tools, from the trykeyline-browser
  *                                               package at this version (see browser.mjs)
  *   npx trykeyline guard --install              check each UI file as the agent writes it
  *
- * Keyline is one skill folder. Each coding agent reads skills from its own
- * folder: Claude Code and Windsurf have their own; Codex, Cursor, Gemini CLI,
- * GitHub Copilot, OpenCode and most others share `.agents/skills` in a project.
- * The folder is always copied, never symlinked, so an agent reads real files,
- * and agents that share a folder share one copy.
+ * Keyline is one skill folder, copied into the folder each coding agent reads
+ * skills from (agents.mjs); agents that share a folder share one copy.
  *
  * The skill ships inside this package, so installing copies rather than
  * downloads: it works offline and installs exactly the version npx resolved.
  */
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { existsSync, lstatSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { parseArgs } from "../plugins/keyline/skills/keyline/scripts/check/args.mjs";
+import { plural } from "../plugins/keyline/skills/keyline/scripts/check/findings.mjs";
+import { NAME, SOURCE, TOOL_IDS, TOOLS, copySkill, parseTools } from "./agents.mjs";
 
-const SOURCE = fileURLToPath(new URL("../plugins/keyline/skills/keyline/", import.meta.url));
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-const NAME = "keyline";
-
-/**
- * Where each agent reads skills from — in a project, and for the whole machine.
- * The ids and folders match the `skills` CLI (vercel-labs/skills), so a skill
- * installed either way lands in the same place.
- */
-const home = homedir();
-const configHome = process.env.XDG_CONFIG_HOME?.trim() || join(home, ".config");
-const TOOLS = {
-  "claude-code": {
-    title: "Claude Code",
-    project: ".claude/skills",
-    global: join(process.env.CLAUDE_CONFIG_DIR?.trim() || join(home, ".claude"), "skills"),
-  },
-  codex: {
-    title: "Codex",
-    project: ".agents/skills",
-    global: join(process.env.CODEX_HOME?.trim() || join(home, ".codex"), "skills"),
-  },
-  cursor: { title: "Cursor", project: ".agents/skills", global: join(home, ".cursor", "skills") },
-  "gemini-cli": { title: "Gemini CLI", project: ".agents/skills", global: join(home, ".gemini", "skills") },
-  "github-copilot": { title: "GitHub Copilot", project: ".agents/skills", global: join(home, ".copilot", "skills") },
-  opencode: { title: "OpenCode", project: ".agents/skills", global: join(configHome, "opencode", "skills") },
-  windsurf: { title: "Windsurf", project: ".windsurf/skills", global: join(home, ".codeium", "windsurf", "skills") },
-  agents: {
-    title: "Any other agent that reads .agents/skills",
-    project: ".agents/skills",
-    global: join(home, ".agents", "skills"),
-  },
-};
-const ALIASES = { claude: "claude-code", gemini: "gemini-cli", copilot: "github-copilot", other: "agents" };
-const TOOL_IDS = Object.keys(TOOLS);
 
 /**
  * Keyline replaces the interface-skills packages. Left installed beside it,
@@ -86,7 +52,8 @@ const SUPERSEDED = [
 const USAGE = `Keyline ${version} — interface design laws for coding agents.
 
   npx trykeyline install [options]   install the skill
-  npx trykeyline update  [options]   refresh every copy already installed
+  npx trykeyline update  [options]   refresh the copies already installed: every one,
+                                     or only --tool's, or only --user's
   npx trykeyline check  [paths…]     the laws that can be checked without a model
                                      (--json, --strict, --baseline; see npx trykeyline check --help)
   npx trykeyline keep <finding> --reason "…"
@@ -125,12 +92,6 @@ function die(message) {
   process.exit(1);
 }
 
-function toolId(name) {
-  const id = ALIASES[name] ?? name;
-  if (!TOOLS[id]) die(`no agent called '${name}' — use one of: ${TOOL_IDS.join(", ")}`);
-  return id;
-}
-
 /* ── Arguments ──────────────────────────────────────────────────────────── */
 
 const argv = process.argv.slice(2);
@@ -153,32 +114,29 @@ if (argv[0] === "guard") {
   const { guardCommand } = await import("./guard.mjs");
   process.exit(await guardCommand(argv.slice(1)));
 }
-const command = argv[0] && !argv[0].startsWith("-") ? argv.shift() : null;
-let dir = null;
-let user = false;
-let force = false;
+const args = parseArgs(argv, {
+  values: ["dir"],
+  lists: ["tool"],
+  switches: ["user", "force", "version"],
+  aliases: { t: "tool", agent: "tool", f: "force", v: "version" },
+});
+if (args.error) die(`${args.error} (try --help)`);
+if (args.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
+if (args.version) {
+  console.log(version);
+  process.exit(0);
+}
+const [command = null, extra] = args._;
+if (extra !== undefined) die(`unexpected argument: ${extra} (try --help)`);
+const dir = args.dir === undefined ? null : resolve(args.dir);
+const { user = false, force = false } = args;
 const tools = [];
-
-for (let i = 0; i < argv.length; i++) {
-  const arg = argv[i];
-  const value = () => (arg.includes("=") ? arg.slice(arg.indexOf("=") + 1) : argv[++i]);
-  if (arg === "--user") user = true;
-  else if (arg === "--dir" || arg.startsWith("--dir=")) {
-    const path = value();
-    if (!path) die("--dir needs a path");
-    dir = resolve(path);
-  } else if (["-t", "--tool", "--agent"].includes(arg) || arg.startsWith("--tool=") || arg.startsWith("--agent=")) {
-    const v = value();
-    if (!v) die("--tool needs an agent name");
-    for (const name of v.split(",").map((s) => s.trim()).filter(Boolean)) tools.push(toolId(name));
-  } else if (arg === "-f" || arg === "--force") force = true;
-  else if (arg === "-h" || arg === "--help") {
-    console.log(USAGE);
-    process.exit(0);
-  } else if (arg === "-v" || arg === "--version") {
-    console.log(version);
-    process.exit(0);
-  } else die(`unknown option: ${arg} (try --help)`);
+for (const { name, id } of parseTools(args.tool)) {
+  if (!TOOLS[id]) die(`no agent called '${name}' — use one of: ${TOOL_IDS.join(", ")}`);
+  tools.push(id);
 }
 
 if (!command) {
@@ -227,7 +185,7 @@ async function askTools() {
   }
 }
 
-const shown = (path) => (path.startsWith(process.cwd()) ? `./${relative(process.cwd(), path)}` : path.replace(home, "~"));
+const shown = (path) => (path.startsWith(process.cwd()) ? `./${relative(process.cwd(), path)}` : path.replace(homedir(), "~"));
 
 /** The folders to install into, each with the agents that read it. */
 function destinations(ids, global) {
@@ -247,12 +205,7 @@ function destinations(ids, global) {
 const installedAt = (path) => existsSync(join(path, NAME, "SKILL.md"));
 const supersededAt = (path) => SUPERSEDED.filter((s) => existsSync(join(path, s)));
 
-function copyTo(path) {
-  const target = join(path, NAME);
-  mkdirSync(path, { recursive: true });
-  rmSync(target, { recursive: true, force: true });
-  cpSync(SOURCE, target, { recursive: true });
-}
+const copyTo = (path) => copySkill(join(path, NAME));
 
 async function retire(path) {
   const old = supersededAt(path);
@@ -275,18 +228,22 @@ if (!existsSync(join(SOURCE, "SKILL.md"))) die("the package is missing its SKILL
 /* ── update ─────────────────────────────────────────────────────────────── */
 
 if (command === "update") {
-  // Every place Keyline is already installed — in this project and on this machine.
-  const scopes = dir ? [{ path: dir, label: shown(dir) }] : [...destinations(TOOL_IDS, false), ...destinations(TOOL_IDS, true)];
+  // Every place Keyline is already installed for the agents named (all of them, unless --tool
+  // says), in this project and for this user (only for this user, with --user). An update
+  // always overwrites, so --force changes nothing here.
+  const ids = tools.length ? tools : TOOL_IDS;
+  const scopes = dir ? [{ path: dir, label: shown(dir) }] : [...(user ? [] : destinations(ids, false)), ...destinations(ids, true)];
   const found = scopes.filter((d) => installedAt(d.path));
   if (found.length === 0) {
-    console.log("Keyline isn't installed here or for this user — run `npx trykeyline install`.");
+    const agents = tools.length ? ` for ${tools.map((id) => TOOLS[id].title).join(", ")}` : "";
+    console.log(`Keyline isn't installed${agents} ${user ? "for this user" : "here or for this user"} — run \`npx trykeyline install\`.`);
     process.exit(0);
   }
   for (const d of found) {
     copyTo(d.path);
     console.log(`✓ ${d.label} → ${shown(join(d.path, NAME))}`);
   }
-  console.log(`\nKeyline ${version}, ${found.length} ${found.length === 1 ? "copy" : "copies"} updated.`);
+  console.log(`\nKeyline ${version}, ${plural(found.length, "copy", "copies")} updated.`);
   process.exit(0);
 }
 
