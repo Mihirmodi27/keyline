@@ -35,8 +35,8 @@ You don't need to learn the commands. A project goes through four stages, and ev
 |---|---|---|
 | 1. Review | `/keyline audit` on one screen or the whole product | What's wrong with the interface as it is. No setup needed, and nothing changes |
 | 2. Set up | `/keyline init` (`/keyline sync` later on) | `DESIGN.md`: your token names, a preset for your reader, and the review's findings as open issues |
-| 3. Plan | `/keyline polish` | A critique and two scores, then a plan page: the changes that reach 8/10, ranked, with before and after screens, and the calls only you can make |
-| 4. Change | The same command, once you approve | Only the changes you approved, one domain at a time, smoke-tested and scored again. Below 8 with work left, a new plan page |
+| 3. Plan | `/keyline polish`, or `/keyline polish --deep` | A critique and two scores, then a plan: the changes ranked, and the calls only you can make. Fast polish puts it in chat; `--deep` shows a plan page with before and after screens |
+| 4. Change | The same command, once you approve | Only the changes you approved, smoke-tested and scored again. Fast polish makes them in one pass. `--deep` reaches 8 with a worker and a ledger per domain, and below 8 with work left it comes back with a new plan page |
 
 Then it starts over: polish the next screen with open issues, or review one nobody has looked at yet.
 
@@ -48,18 +48,18 @@ Then it starts over: polish the next screen with open issues, or review one nobo
 | `/keyline sync` | Reconciles `DESIGN.md` with code that has moved since |
 | `/keyline audit` | Name a screen for a designer's read: what the reader feels first, what's working, the few changes that matter. Name nothing for the whole product: every page at desktop and phone, light and dark, plus the code; accessibility, contrast, AI slop and every law checked with evidence, scored 0–4, in one HTML report. Both score it out of 10, where 8 is ready to ship, and say what would take it to 8–9 |
 | `/keyline smoke` | Uses your running app like a tester and reports what's broken, with the steps to reproduce each |
-| `/keyline plan` | The page you approve before anything changes: ranked changes with before and after sample screens, and your calls on what only you can decide |
+| `/keyline plan` | The plan page `--deep` polish shows you: ranked changes with before and after sample screens, and your calls on what only you can decide |
 | `/keyline type` | Type scale, weights, leading, tracking, emphasis, numerals, font loading |
 | `/keyline color` | Tokens by intent, text tiers by measured contrast, status colours, themes |
 | `/keyline layout` | Measure, spacing that groups, radii, line weights, z-index, breakpoints, empty states |
 | `/keyline depth` | Elevation, shadows, edges, scrims, translucent surfaces and their fallbacks |
 | `/keyline motion` | Durations, curves, springs, open and close, reduced motion, scroll |
 | `/keyline patterns` | Labels, buttons, destructive actions, forms, agent UIs, dashboards |
-| `/keyline polish` | A critique, a plan page you approve, then only the approved changes, all six domains in order, a smoke test of what changed and a fresh score. Below 8/10 with work left, it comes back with a new plan page, never another round on its own |
+| `/keyline polish` | Two modes. By default, fast: a critique, a short plan in chat, then the changes you approve in one pass through all six domains, a smoke test and a fresh score, in minutes. `--deep`, before a launch: a plan page with before and after screens, then a worker and a ledger per domain, round after round until 8/10, each round after a new plan page you approve |
 
 You don't have to name a command: ask for "tighter spacing" or "a review of the settings page" and the agent picks one.
 
-`audit`, `smoke`, `plan`, `init` and `sync` change no code. Nothing else changes your project until you approve a plan page, and then only what you approved. The refining commands change only what their domain owns, in your token names, and write decisions back to `DESIGN.md` so the next session starts from them.
+`audit`, `smoke`, `plan`, `init` and `sync` change no code. Nothing else changes your project until you approve a plan, in chat or on the plan page, and then only what you approved. The refining commands change only what their domain owns, in your token names, and write decisions back to `DESIGN.md` so the next session starts from them.
 
 ## The smoke test
 
@@ -83,7 +83,7 @@ keyline-report/
   shots/
 ```
 
-`/keyline polish --from keyline-report` then turns what's open into a plan page, makes the changes you approve a domain at a time, marks what it fixed, and re-audits; the report shows the trail (`6 → 7.5 → 8.5`). The measuring half runs on its own too:
+`/keyline polish --from keyline-report` then turns what's open into a plan, in chat or with `--deep` on a plan page, makes the changes you approve a domain at a time, marks what it fixed, and re-audits; the report shows the trail (`6 → 7.5 → 8.5`). The measuring half runs on its own too:
 
 ```sh
 npx trykeyline audit --base http://localhost:3000       # a running app
