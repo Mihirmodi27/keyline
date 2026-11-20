@@ -11,6 +11,7 @@
  */
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { HELPERS } from "./inpage.mjs";
 import { linkPath } from "./routes.mjs";
 import { firstLine, goto } from "./util.mjs";
 
@@ -142,38 +143,12 @@ export async function visit(context, { base, route, out, viewport = "desktop", t
   return { route, url, finalUrl, title, status, navError, links, log, results, shot, viewport, theme };
 }
 
-/** Selector for an element, short enough to read and stable enough to find again. Runs in the page. */
-export const SELECTOR_HELPER = `
-window.__keylineSelector = function (el) {
-  if (!(el instanceof Element)) return null;
-  if (el.id && /^[A-Za-z][\\w-]*$/.test(el.id)) return '#' + el.id;
-  const parts = [];
-  while (el && el.nodeType === 1 && parts.length < 5) {
-    let part = el.localName;
-    const testId = el.getAttribute('data-testid');
-    if (testId) { parts.unshift(part + '[data-testid="' + testId + '"]'); break; }
-    const cls = [...el.classList].filter((c) => /^[A-Za-z][\\w-]*$/.test(c) && c.length < 30).slice(0, 2);
-    if (cls.length) part += '.' + cls.join('.');
-    const parent = el.parentElement;
-    if (parent) {
-      const same = [...parent.children].filter((c) => c.localName === el.localName);
-      if (same.length > 1) part += ':nth-of-type(' + (same.indexOf(el) + 1) + ')';
-    }
-    parts.unshift(part);
-    if (el.id) break;
-    el = parent;
-  }
-  return parts.join(' > ');
-};
-window.__keylineBox = function (el) {
-  const r = el.getBoundingClientRect();
-  return { x: Math.round(r.left + window.scrollX), y: Math.round(r.top + window.scrollY), w: Math.round(r.width), h: Math.round(r.height) };
-};
-`;
+/** The page helpers (inpage.mjs), under the name this module first gave them. */
+export const SELECTOR_HELPER = HELPERS;
 
 /** Install the helpers on every page of a context, before any probe runs. */
 export async function withHelpers(context) {
-  await context.addInitScript(SELECTOR_HELPER);
+  await context.addInitScript(HELPERS);
   return context;
 }
 

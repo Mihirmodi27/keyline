@@ -28,7 +28,7 @@ function recordShifts() {
 function readShifts() {
   const list = window.__klShifts;
   if (!list) return null;
-  const sel = window.__keylineSelector || ((n) => n?.localName ?? null);
+  const sel = window.__kl.sel;
   return list.map((e) => ({
     value: e.value,
     t: Math.round(e.t),

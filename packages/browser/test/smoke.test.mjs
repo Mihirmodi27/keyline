@@ -15,6 +15,9 @@ import { follow } from "../smoke/links.mjs";
 import { PAGE, expression, similarity } from "../smoke/page.mjs";
 import { cls } from "../smoke/shift.mjs";
 import { browserOrSkip } from "./helpers.mjs";
+import { auditProbe } from "../audit/probe.mjs";
+import { openPass } from "../browse/capture.mjs";
+import { probeExpression } from "../probe.mjs";
 
 const SITE = fileURLToPath(new URL("./fixtures/smoke-site/", import.meta.url));
 
@@ -150,7 +153,7 @@ test("similarity and layout-shift scoring", () => {
 test("page functions print as one pasteable expression", () => {
   const src = expression("inventory");
   assert.match(src, /^\(function anonymous\(arg/);
-  assert.match(src, /installHelpers/);
+  assert.match(src, /keylineHelpers/);
   assert.throws(() => expression("nope"));
 });
 
@@ -271,5 +274,28 @@ test("watching a page again stops the watcher before it", async (t) => {
     assert.equal(await page.evaluate(() => window.__firstWatch.count), 0);
   } finally {
     await browser.close();
+  }
+});
+
+test("a probe printed for an agent's own browser names elements as the runner does", { timeout: 60000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  const s = await serve(SITE);
+  try {
+    const look = async (context, run) => {
+      const page = await context.newPage();
+      await page.goto(`${s.url}/`);
+      const result = await run(page);
+      await context.close();
+      return result;
+    };
+    const selectors = (inventory, audit) => [...inventory.clickables.map((c) => c.sel), ...inventory.links.map((l) => l.sel), ...audit.filter((f) => f.selector).map((f) => f.selector)];
+    const runner = await look(await openPass(browser, {}), async (page) => selectors(await page.evaluate(PAGE.inventory), await page.evaluate(auditProbe, { viewport: "desktop", theme: "light", firstPass: true })));
+    const agent = await look(await browser.newContext(), async (page) => selectors(await page.evaluate(probeExpression("inventory")), await page.evaluate(probeExpression("audit"))));
+    assert.ok(runner.length > 10);
+    assert.deepEqual(agent, runner);
+  } finally {
+    await browser.close();
+    await s.close();
   }
 });

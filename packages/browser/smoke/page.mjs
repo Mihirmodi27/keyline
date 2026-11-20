@@ -2,93 +2,17 @@
  * What the smoke test runs inside a page. Each export is a function Playwright
  * serialises into the page (`page.evaluate(fn, arg)`), so none of them may
  * close over anything here: they share helpers through `window.__kl`, which
- * `HELPERS` installs and every exported function installs first.
+ * `HELPERS` (browse/inpage.mjs) installs and every exported function installs
+ * first.
  *
  * The same source works in an agent's own browser: `keyline probe <name>`
  * prints any of them as one expression to paste into its JavaScript tool.
  */
+import { HELPERS } from "../browse/inpage.mjs";
 import { DEFAULTS } from "./config.mjs";
 
-/** Installs window.__kl: visibility, accessible-ish names, selectors and boxes. Runs in the page. */
-function installHelpers() {
-  if (window.__kl) return;
-  const sel =
-    window.__keylineSelector ||
-    function (el) {
-      const parts = [];
-      while (el && el.nodeType === 1 && parts.length < 4) {
-        if (el.id) {
-          parts.unshift("#" + CSS.escape(el.id));
-          break;
-        }
-        parts.unshift(el.localName);
-        el = el.parentElement;
-      }
-      return parts.join(" > ");
-    };
-  const box = (el) => {
-    const r = el.getBoundingClientRect();
-    return { x: Math.round(r.left + window.scrollX), y: Math.round(r.top + window.scrollY), w: Math.round(r.width), h: Math.round(r.height) };
-  };
-  const visible = (el) => {
-    if (!el || !el.isConnected || el.nodeType !== 1) return false;
-    const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return false;
-    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) return false;
-    const cs = getComputedStyle(el);
-    if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
-    const vw = document.documentElement.clientWidth;
-    if (r.right <= 0 || r.left >= vw || r.bottom + window.scrollY <= 0) return false;
-    // Clipped to nothing (the "visually hidden" pattern).
-    if (cs.clip === "rect(0px, 0px, 0px, 0px)" || cs.clipPath === "inset(50%)") return false;
-    return true;
-  };
-  const clean = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 80);
-  const name = (el) => {
-    const labelled = el.getAttribute("aria-labelledby");
-    if (labelled) {
-      const t = labelled.split(/\s+/).map((id) => document.getElementById(id)?.innerText || "").join(" ");
-      if (clean(t)) return clean(t);
-    }
-    return clean(
-      el.getAttribute("aria-label") ||
-        el.innerText ||
-        (el.localName === "input" ? el.value : "") ||
-        el.getAttribute("title") ||
-        el.getAttribute("alt") ||
-        el.querySelector?.("img[alt]")?.getAttribute("alt") ||
-        el.querySelector?.("svg title")?.textContent ||
-        "",
-    );
-  };
-  const abs = (href) => {
-    try {
-      return new URL(href, location.href).href;
-    } catch {
-      return null;
-    }
-  };
-  const noHash = (u) => (u ? u.replace(/#.*$/, "") : u);
-  /** Text a reader can see on the page, as a set of words: what "the same content" is compared by. */
-  const words = () => {
-    const root = document.querySelector("main, [role=main]") || document.body;
-    const text = (root?.innerText || "").toLowerCase();
-    return [...new Set(text.match(/[\p{L}\p{N}]{2,}/gu) || [])].slice(0, 1500);
-  };
-  const OVERLAY = 'dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"], [role="listbox"], [popover]:popover-open';
-  const overlays = () => {
-    let list = [];
-    try {
-      list = [...document.querySelectorAll(OVERLAY)];
-    } catch {
-      list = [...document.querySelectorAll(OVERLAY.replace(", [popover]:popover-open", ""))];
-    }
-    return list.filter(visible);
-  };
-  window.__kl = { sel, box, visible, name, clean, abs, noHash, words, overlays };
-}
-
-export const HELPERS = `(${installHelpers.toString()})();`;
+/** The page helpers every function here installs first (browse/inpage.mjs). */
+export { HELPERS };
 
 /**
  * Make a function that installs the helpers, then runs `fn(arg)`: what's
@@ -105,7 +29,6 @@ function withKl(fn, defaults) {
 function inventoryFn() {
   const kl = window.__kl;
   const origin = location.origin;
-  const doc = document.documentElement;
   const CONTROL = [
     "a[href]",
     "a[onclick]",
@@ -152,8 +75,7 @@ function inventoryFn() {
   const clickables = [];
   for (const el of all) {
     if (disabled(el)) continue;
-    const visible = kl.visible(el);
-    if (!visible) continue;
+    if (!kl.shown(el)) continue;
     const hrefRaw = el.localName === "a" ? el.getAttribute("href") : null;
     const href = hrefRaw != null ? kl.abs(hrefRaw) : null;
     const form = el.form || el.closest("form");
@@ -207,16 +129,16 @@ function inventoryFn() {
           minLength: f.minLength > 0 ? f.minLength : null,
           min: f.getAttribute("min"),
           max: f.getAttribute("max"),
-          visible: kl.visible(f),
+          visible: kl.shown(f),
         };
       });
-    const submit = [...form.querySelectorAll('button:not([type]), button[type=submit], input[type=submit], input[type=image]')].find(kl.visible) ||
-      (form.id ? [...document.querySelectorAll(`[form="${CSS.escape(form.id)}"]`)].find((b) => b.type === "submit" && kl.visible(b)) : null);
+    const submit = [...form.querySelectorAll('button:not([type]), button[type=submit], input[type=submit], input[type=image]')].find(kl.shown) ||
+      (form.id ? [...document.querySelectorAll(`[form="${CSS.escape(form.id)}"]`)].find((b) => b.type === "submit" && kl.shown(b)) : null);
     return {
       i,
       sel: kl.sel(form),
       box: kl.box(form),
-      visible: kl.visible(form),
+      visible: kl.shown(form),
       method: (form.getAttribute("method") || "get").toLowerCase(),
       action: form.getAttribute("action") ? kl.abs(form.getAttribute("action")) : location.href,
       novalidate: form.noValidate,
@@ -238,40 +160,17 @@ function inventoryFn() {
     const key = href + "|" + kl.name(a);
     if (byKey.has(key)) continue;
     byKey.add(key);
-    const vis = kl.visible(a);
+    const vis = kl.shown(a);
     links.push({ key, href, sameOrigin: href.startsWith(origin + "/") || href === origin, text: kl.name(a), sel: kl.sel(a), box: vis ? kl.box(a) : null, visible: vis, inNav: Boolean(a.closest("nav, header, [role=navigation], [role=banner]")) });
   }
 
-  // Wider than the screen: the widest element that pokes out, outside any scroller.
-  let overflow = null;
-  const vw = doc.clientWidth;
-  if (doc.scrollWidth > vw + 1) {
-    let worst = null;
-    for (const el of document.body.querySelectorAll("*")) {
-      const r = el.getBoundingClientRect();
-      if (r.right <= vw + 1 || r.width === 0) continue;
-      let clipped = false;
-      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-        const ox = getComputedStyle(p).overflowX;
-        if (ox !== "visible") {
-          clipped = true;
-          break;
-        }
-      }
-      if (clipped) continue;
-      const pr = el.parentElement?.getBoundingClientRect();
-      if (pr && pr.right > vw + 1 && el.parentElement !== document.body) continue; // report the outermost
-      if (!worst || r.right > worst.r.right) worst = { el, r };
-    }
-    // Outline something that's at least partly on screen: the off-screen element's nearest visible ancestor.
-    let shown = worst?.el;
-    while (shown && shown.parentElement && shown.parentElement !== document.body && shown.getBoundingClientRect().left >= vw) shown = shown.parentElement;
-    overflow = {
-      scrollWidth: doc.scrollWidth,
-      width: vw,
-      culprit: worst ? { sel: kl.sel(shown), box: kl.box(shown), text: kl.name(shown), past: kl.sel(worst.el), pastName: kl.name(worst.el), offscreen: worst.r.left >= vw } : null,
-    };
-  }
+  // Wider than the screen: what reaches furthest past the edge, outlined where it can be seen.
+  const o = kl.overflow();
+  const overflow = o && {
+    scrollWidth: o.scrollWidth,
+    width: o.width,
+    culprit: o.worst ? { sel: kl.sel(o.culprit), box: kl.box(o.culprit), text: kl.name(o.culprit), past: kl.sel(o.worst), pastName: kl.name(o.worst), offscreen: o.offscreen } : null,
+  };
 
   return { url: location.href, clickables, forms: formList, links, overflow };
 }
@@ -289,7 +188,7 @@ function markFn({ match }) {
   }
   if (!el && match.text) {
     const tags = document.querySelectorAll(match.tag || "*");
-    el = [...tags].find((c) => kl.name(c) === match.text && kl.visible(c)) || null;
+    el = [...tags].find((c) => kl.name(c) === match.text && kl.shown(c)) || null;
   }
   if (!el) return null;
   el.setAttribute("data-keyline-target", "");
@@ -307,7 +206,7 @@ async function stuckFn({ after }) {
     (el.localName === "progress" && !el.hasAttribute("value")) ||
     (typeof el.className === "string" && LOADER.test(el.className));
   const find = () => {
-    const hits = [...document.body.querySelectorAll("*")].filter((el) => isLoader(el) && kl.visible(el));
+    const hits = [...document.body.querySelectorAll("*")].filter((el) => isLoader(el) && kl.shown(el));
     return hits.filter((el) => !hits.some((o) => o !== el && o.contains(el)));
   };
   if (!find().length) return [];
@@ -463,7 +362,7 @@ function keyboardPrepFn() {
     if (el.parentElement) before.set(el.parentElement, sig(el.parentElement));
   }
   window.__klKb = { before, sig, ids: new WeakMap(), next: 1 };
-  return { tabbable: all.filter((el) => kl.visible(el) || el.getBoundingClientRect().width > 0).length, total: all.length };
+  return { tabbable: all.filter((el) => kl.shown(el) || el.getBoundingClientRect().width > 0).length, total: all.length };
 }
 
 function keyboardReadFn() {
@@ -483,7 +382,7 @@ function keyboardReadFn() {
   const changed = before === undefined ? null : kb.sig(el) !== before || (parent && kb.before.has(parent) && kb.sig(parent) !== kb.before.get(parent));
   const modal = el.closest('dialog[open], [aria-modal="true"]');
   const r = el.getBoundingClientRect();
-  const onScreen = r.width >= 1 && r.height >= 1 && r.bottom > 0 && r.right > 0 && r.left < document.documentElement.clientWidth && kl.visible(el);
+  const onScreen = r.width >= 1 && r.height >= 1 && r.bottom > 0 && r.right > 0 && r.left < document.documentElement.clientWidth && kl.shown(el);
   return {
     body: false,
     id,
@@ -493,7 +392,7 @@ function keyboardReadFn() {
     iframe,
     ring: changed,
     onScreen,
-    inModal: Boolean(modal && kl.visible(modal)),
+    inModal: Boolean(modal && kl.shown(modal)),
   };
 }
 
@@ -504,16 +403,16 @@ function textSnapshotFn({ formSel }) {
   const kl = window.__kl;
   const form = formSel ? document.querySelector(formSel) : null;
   const fields = form ? [...form.elements].filter((f) => /^(input|select|textarea)$/.test(f.localName) && f.type !== "hidden") : [];
-  const fieldBoxes = fields.filter(kl.visible).map((f) => kl.box(f));
+  const fieldBoxes = fields.filter(kl.shown).map((f) => kl.box(f));
   const items = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const t = n.textContent.replace(/\s+/g, " ").trim();
     if (!t || !n.parentElement || /^(script|style|noscript|template)$/i.test(n.parentElement.localName)) continue;
-    if (!kl.visible(n.parentElement)) continue;
+    if (!kl.shown(n.parentElement)) continue;
     items.push({ text: t.slice(0, 120), box: kl.box(n.parentElement), sel: kl.sel(n.parentElement) });
   }
-  const invalid = fields.filter((f) => f.getAttribute("aria-invalid") === "true" && kl.visible(f)).map((f) => kl.sel(f));
+  const invalid = fields.filter((f) => f.getAttribute("aria-invalid") === "true" && kl.shown(f)).map((f) => kl.sel(f));
   const values = fields.map((f) => (f.type === "checkbox" || f.type === "radio" ? String(f.checked) : f.value)).join("\u0001");
   return { items, fieldBoxes, invalid, values, url: location.href, formConnected: Boolean(form?.isConnected) };
 }
@@ -542,7 +441,7 @@ function requestSubmitFn({ formSel }) {
 /** Which of these links (keyed "url|words", as the inventory keys them) are on screen right now. */
 function visibleHrefsFn({ keys }) {
   const kl = window.__kl;
-  const shown = new Set([...document.querySelectorAll("a[href]")].filter(kl.visible).map((a) => kl.noHash(a.href) + "|" + kl.name(a)));
+  const shown = new Set([...document.querySelectorAll("a[href]")].filter(kl.shown).map((a) => kl.noHash(a.href) + "|" + kl.name(a)));
   return keys.filter((k) => shown.has(k));
 }
 
