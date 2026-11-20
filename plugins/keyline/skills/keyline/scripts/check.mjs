@@ -25,15 +25,16 @@
  * run, 2 a usage error. Against a baseline, only new findings fail it.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
-import { collect, isInterfaceFile, STYLE } from "./check/files.mjs";
+import { join, resolve } from "node:path";
+import { collect, isInterfaceFile, posixRel, readDeps, STYLE } from "./check/files.mjs";
 import { indexTokens } from "./check/tokens.mjs";
-import { lineIndex, parseCss } from "./check/css.mjs";
+import { lineIndex, parseCss, toMs } from "./check/css.mjs";
 import { readMarkup } from "./check/markup.mjs";
-import { readDesign } from "./check/design.mjs";
+import { findDesign, readDesign } from "./check/design.mjs";
+import { componentName } from "./check/components.mjs";
 import { DOMAINS, RULES } from "./check/rules.mjs";
 import { BASELINE_FILE, compare, fingerprint, readBaseline, writeBaseline } from "./check/baseline.mjs";
-import { bySeverity, tally } from "./check/findings.mjs";
+import { byPlace, bySeverity, countsLine, plural, tally } from "./check/findings.mjs";
 import { changedFiles, repoOf, stagedFiles } from "./check/git.mjs";
 import { annotations } from "./check/github.mjs";
 import { DECISIONS_FILE, applyDecisions, readDecisions } from "./check/decisions.mjs";
@@ -106,8 +107,7 @@ function readFile(f) {
     }
     x.labels.push(...m.labels.map((l) => ({ ...l, file: f.rel })));
     x.navs.push(...m.navs.map((n) => ({ ...n, file: f.rel })));
-    const base = f.rel.split("/").pop().replace(/\.\w+$/, "");
-    x.components.push(...m.components.map((c) => ({ ...c, name: c.name ?? base.replace(/(^|[-_])(\w)/g, (_, __, ch) => ch.toUpperCase()), file: f.rel })));
+    x.components.push(...m.components.map((c) => ({ ...c, name: c.name ?? componentName(f.rel), file: f.rel })));
     x.elements.push(...m.elements.map((e) => ({ ...e, file: f.rel })));
     const at = lineIndex(m.text);
     // A zoom lock lives in a viewport value: a <meta name="viewport"> tag, a string
@@ -126,7 +126,7 @@ function readFile(f) {
         const close = m.text.indexOf("}", d.index);
         if (/type\s*:\s*["']spring|\bbounce\s*:|\bstiffness\s*:/.test(m.text.slice(open, close))) continue;
         const v = parseFloat(d[1]);
-        x.jsDurations.push({ file: f.rel, line: at(d.index), ms: Math.round(v < 20 ? v * 1000 : v) });
+        x.jsDurations.push({ file: f.rel, line: at(d.index), ms: toMs(v, v < 20 ? "s" : "ms") });
       }
     }
     if (/next\/font\/local|@fontsource/.test(m.text)) x.selfHostedFonts ??= { file: f.rel, line: 1 };
@@ -188,11 +188,8 @@ export function gather(root, files, cache = new Map()) {
   }
 
   // Tailwind v4 compiles through Lightning CSS; so does anything that depends on it directly.
-  try {
-    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-    if (deps.lightningcss || /^[\^~]?4/.test(deps.tailwindcss ?? "") || deps["@tailwindcss/postcss"] || deps["@tailwindcss/vite"]) p.lightningCss = true;
-  } catch {}
+  const deps = readDeps(root) ?? {};
+  if (deps.lightningcss || /^[\^~]?4/.test(deps.tailwindcss ?? "") || deps["@tailwindcss/postcss"] || deps["@tailwindcss/vite"]) p.lightningCss = true;
   p.rootLayout = ROOT_LAYOUTS.find((l) => existsSync(join(root, l))) ?? null;
   return facts;
 }
@@ -269,7 +266,7 @@ export function check({ root = ".", paths = ["."], ignores = [], rules = null, o
   const absRoot = resolve(root);
   // DESIGN.md lives at the project root. Checking one folder with no --root, look in it too.
   let design = readDesign(absRoot);
-  if (!design.found && !only && paths.length === 1 && existsSync(resolve(absRoot, paths[0], "DESIGN.md"))) design = readDesign(resolve(absRoot, paths[0]));
+  if (!design.found && !only && paths.length === 1 && findDesign(resolve(absRoot, paths[0]))) design = readDesign(resolve(absRoot, paths[0]));
 
   let files;
   let findings;
@@ -282,7 +279,7 @@ export function check({ root = ".", paths = ["."], ignores = [], rules = null, o
       return indexTokens([...gather(absRoot, sheets, cache).decls, ...gather(absRoot, checked, cache).decls]);
     });
   if (only) {
-    const rels = [...new Set([...only].map((p) => relative(absRoot, resolve(absRoot, p)).split(sep).join("/")))];
+    const rels = [...new Set([...only].map((p) => posixRel(absRoot, resolve(absRoot, p))))];
     const picked = rels.filter((rel) => isInterfaceFile(rel) && existsSync(join(absRoot, rel)));
     files = collect(absRoot, picked.map((rel) => join(absRoot, rel)), ignores);
     const mine = new Set(files.map((f) => f.rel));
@@ -312,7 +309,7 @@ export function check({ root = ".", paths = ["."], ignores = [], rules = null, o
     const all = atRoot ? () => facts : once(() => gather(absRoot, collect(absRoot, [absRoot], ignores), cache));
     findings = runRules(facts, design, rules, tokens(files), all, !atRoot);
   }
-  findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || bySeverity(a, b));
+  findings.sort((a, b) => byPlace(a, b) || bySeverity(a, b));
   const checked = files.map((f) => f.rel);
   let kept = [];
   let stale = [];
@@ -331,8 +328,6 @@ export function check({ root = ".", paths = ["."], ignores = [], rules = null, o
 /* ── Report ─────────────────────────────────────────────────────────────── */
 
 const summarise = (findings) => tally(findings, { domains: DOMAINS });
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function human(result, { all, color, baseline, changed }) {
   const paint = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
@@ -402,11 +397,10 @@ function human(result, { all, color, baseline, changed }) {
     const n = summarise(result.findings.filter((f) => f.change === "new"));
     const created = baseline.created ? new Date(baseline.created).toLocaleDateString("en-GB", { dateStyle: "medium" }) : "an earlier run";
     out.push(dim(`Against ${baseline.file}, saved ${created}:`));
-    const head = n.error ? sev.error(`✖ ${plural(n.error, "new error")}`) : paint("32", "✓ no new errors");
-    out.push(`${head}, ${plural(n.warning, "new warning")}, ${n.info} new info · ${baseline.counts.still} still · ${paint("32", `${baseline.counts.fixed} fixed`)}`);
+    out.push(`${countsLine(n, { adjective: "new", marked: (c) => sev.error(`✖ ${c}`), none: paint("32", "✓ no new errors") })} · ${baseline.counts.still} still · ${paint("32", `${baseline.counts.fixed} fixed`)}`);
     if (baseline.counts.still && !all) out.push(dim(`The ${baseline.counts.still} still there are listed with --all, or without --baseline.`));
   } else {
-    out.push(total === 0 ? paint("32", `✓ nothing the detector can see${scope} — run /keyline audit for what it can't`) : `${s.error ? sev.error(`✖ ${plural(s.error, "error")}`) : "✓ no errors"}, ${plural(s.warning, "warning")}, ${s.info} info`);
+    out.push(total === 0 ? paint("32", `✓ nothing the detector can see${scope} — run /keyline audit for what it can't`) : countsLine(s, { marked: (c) => sev.error(`✖ ${c}`), none: "✓ no errors" }));
   }
   // What a decision keeps is never hidden: a count, and with --all, each one and why.
   const kept = result.kept ?? [];
@@ -547,7 +541,7 @@ export function run(argv) {
   let only = changed ? changed.files : null;
   // Paths, when given, narrow git's list to those folders.
   if (only && opts.paths.length) {
-    const within = opts.paths.map((p) => relative(resolve(opts.root), resolve(opts.root, p)).split(sep).join("/"));
+    const within = opts.paths.map((p) => posixRel(resolve(opts.root), resolve(opts.root, p)));
     only = only.filter((rel) => within.some((w) => w === "" || rel === w || rel.startsWith(w + "/")));
   }
   let result;
@@ -563,7 +557,7 @@ export function run(argv) {
   if (opts.baseline === "save") {
     writeBaseline(baselinePath, result.findings);
     const s = summarise(result.findings);
-    const line = `Saved ${plural(result.findings.length, "finding")} (${plural(s.error, "error")}, ${plural(s.warning, "warning")}, ${s.info} info) to ${baselineName}. From now on, \`keyline check --baseline\` fails only on new ones. Commit the file.`;
+    const line = `Saved ${plural(result.findings.length, "finding")} (${countsLine(s)}) to ${baselineName}. From now on, \`keyline check --baseline\` fails only on new ones. Commit the file.`;
     if (opts.json) console.log(JSON.stringify({ baseline: { file: baselineName, saved: result.findings.length }, summary: s }, null, 2));
     else console.log(line);
     return 0;
@@ -610,7 +604,7 @@ export function run(argv) {
     // Annotations go to stdout, where the runner reads them; a closing line says what was checked.
     for (const line of annotations(result.findings, { prefix })) console.log(line);
     const scope = changed ? `${plural(result.files, "changed file")} since ${changed.base}` : plural(result.files, "file");
-    const counted = baseline ? `${plural(failing.error, "new error")}, ${plural(failing.warning, "new warning")}, ${failing.info} new info · ${baseline.counts.still} still · ${baseline.counts.fixed} fixed` : `${plural(s.error, "error")}, ${plural(s.warning, "warning")}, ${s.info} info`;
+    const counted = baseline ? `${countsLine(failing, { adjective: "new" })} · ${baseline.counts.still} still · ${baseline.counts.fixed} fixed` : countsLine(s);
     console.log(`Keyline: ${counted} in ${scope}.${result.kept.length ? ` ${plural(result.kept.length, "finding")} kept by a decision in ${DECISIONS_FILE}.` : ""}`);
   } else {
     if (changed && result.files === 0) console.log(`No changed files to check since ${changed.base}.`);

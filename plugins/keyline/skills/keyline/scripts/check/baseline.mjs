@@ -30,7 +30,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { split } from "./findings.mjs";
+import { byPlace, split } from "./findings.mjs";
 
 export const BASELINE_FILE = ".keyline/baseline.json";
 
@@ -68,7 +68,7 @@ export function readBaseline(file) {
 }
 
 export function writeBaseline(file, findings) {
-  const sorted = [...findings].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.rule.localeCompare(b.rule));
+  const sorted = [...findings].sort((a, b) => byPlace(a, b) || a.rule.localeCompare(b.rule));
   const baseline = {
     version: 1,
     tool: "keyline check",
@@ -95,7 +95,7 @@ export function compare(findings, baseline, { files = null, rules = null, partia
   const ran = (b) => !rules || rules.some((r) => r === b.rule || r === b.rule.split("/")[0]);
   const visible = (b) => (b.scope === "project" ? !partial : !seen || seen.has(b.file));
   const fixed = left.filter((b) => visible(b) && ran(b));
-  fixed.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  fixed.sort(byPlace);
   const count = (change) => marked.filter((f) => f.change === change).length;
   return { findings: marked, fixed, counts: { new: count("new"), still: count("still"), fixed: fixed.length } };
 }

@@ -20,6 +20,15 @@ export const ALIKE = 0.8;
 
 export const ROUTE_FILE = /(^|\/)(page|layout|template|loading|error|not-found|default|route|global-error)\.(tsx|jsx|ts|js)$|(^|\/)pages\//;
 
+/** The component a file is named for, as a component is named: `cta-button.tsx` → `CtaButton`. */
+export function componentName(file) {
+  return file
+    .split("/")
+    .pop()
+    .replace(/\.\w+$/, "")
+    .replace(/(^|[-_])(\w)/g, (_, __, c) => c.toUpperCase());
+}
+
 /** class name → the declarations stylesheets give it, from simple `.name` and `.name:hover` selectors. */
 export function classStyles(decls) {
   const map = new Map();

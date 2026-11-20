@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "../plugins/keyline/skills/keyline/scripts/check/args.mjs";
 import { isMain } from "../plugins/keyline/skills/keyline/scripts/check/cli.mjs";
+import { countsLine, plural } from "../plugins/keyline/skills/keyline/scripts/check/findings.mjs";
 import { toAnnotate } from "../plugins/keyline/skills/keyline/scripts/check/github.mjs";
 
 export const MARKER = "<!-- keyline-check -->";
@@ -30,7 +31,7 @@ export const MARKER = "<!-- keyline-check -->";
 /** How many findings the summary lists; the rest are a count and the command that shows them. */
 const TOP = 10;
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const bold = (s) => `**${s}**`;
 const escMd = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 /**
@@ -44,10 +45,10 @@ export function summary(report, { repo = null, sha = null, server = "https://git
   const s = report.summary;
   if (against) {
     const n = s.new;
-    out.push(`${n.error ? `**${plural(n.error, "new error")}**` : "No new errors"}, ${plural(n.warning, "new warning")}, ${n.info} new info${scope} · ${against.still} still · ${against.fixed} fixed, against \`${against.file}\`.`);
+    out.push(`${countsLine(n, { adjective: "new", marked: bold, none: "No new errors" })}${scope} · ${against.still} still · ${against.fixed} fixed, against \`${against.file}\`.`);
   } else {
     const total = s.error + s.warning + s.info;
-    out.push(total ? `${s.error ? `**${plural(s.error, "error")}**` : "No errors"}, ${plural(s.warning, "warning")}, ${s.info} info${scope}.` : `Nothing the detector can see${scope}.`);
+    out.push(total ? `${countsLine(s, { marked: bold, none: "No errors" })}${scope}.` : `Nothing the detector can see${scope}.`);
   }
 
   const shown = toAnnotate(report.findings);

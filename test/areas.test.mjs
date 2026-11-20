@@ -1,26 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { check } from "../plugins/keyline/skills/keyline/scripts/check.mjs";
 import { guardFile, format } from "../plugins/keyline/skills/keyline/scripts/guard.mjs";
 import { parseAreas, readDesign } from "../plugins/keyline/skills/keyline/scripts/check/design.mjs";
 import { fingerprint } from "../plugins/keyline/skills/keyline/scripts/check/baseline.mjs";
+import { byRule, designMd, project } from "./helpers.mjs";
 
 function mixed({ areas = "`app/(marketing)/** → expressive` · `app/blog/** → editorial`" } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "keyline-areas-"));
-  writeFileSync(join(root, "DESIGN.md"), `# Design system\n\n## Profile\n\n| | |\n|---|---|\n| Preset | \`product\` |\n| Areas | ${areas} |\n`);
-  const put = (rel, css) => {
-    mkdirSync(join(root, rel, ".."), { recursive: true });
-    writeFileSync(join(root, rel), css);
-  };
-  put("app/(marketing)/page.css", ".a{font-weight:400}.b{font-weight:500}.c{font-weight:600}.d{font-weight:700}\n.e{font-style:italic}\n");
-  put("app/blog/post.css", ".a{font-weight:400}.b{font-weight:500}.c{font-weight:600}\n.q{font-style:italic}\n");
-  put("app/dashboard/page.css", ".a{font-weight:400}.b{font-weight:500}\n.e{font-style:italic}\n");
-  return root;
+  return project({
+    "DESIGN.md": designMd({ profile: { Areas: areas } }),
+    "app/(marketing)/page.css": ".a{font-weight:400}.b{font-weight:500}.c{font-weight:600}.d{font-weight:700}\n.e{font-style:italic}\n",
+    "app/blog/post.css": ".a{font-weight:400}.b{font-weight:500}.c{font-weight:600}\n.q{font-style:italic}\n",
+    "app/dashboard/page.css": ".a{font-weight:400}.b{font-weight:500}\n.e{font-style:italic}\n",
+  });
 }
-const seen = (r, rule) => r.findings.filter((f) => f.rule === rule).map((f) => f.file);
+const seen = (r, rule) => byRule(r, rule).map((f) => f.file);
 
 test("parseAreas reads pattern → preset pairs in the forms people write them, and not the template's example", () => {
   const pairs = (c) => parseAreas(c).map((a) => `${a.pattern}=${a.preset}`);

@@ -1,10 +1,11 @@
 /**
  * Which files Keyline reads. One walker for the detector (check.mjs) and the
  * inventory (scan.mjs), so the two skip the same folders and match ignores the
- * same way; each passes only the extensions and filters its job needs.
+ * same way; each passes only the extensions and filters its job needs. And
+ * the path helpers every reader of a project shares.
  */
-import { readdirSync, statSync } from "node:fs";
-import { basename, extname, join, relative, sep } from "node:path";
+import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 /** Dependencies, build output, served assets and reports. Dot-folders are skipped wholesale, bar `.storybook`. */
 export const SKIP_DIRS = new Set([
@@ -17,6 +18,47 @@ export const MARKUP = new Set([".tsx", ".jsx", ".ts", ".js", ".mjs", ".vue", ".s
 export const GENERATED = /\.(min|test|spec|stories)\.|\.d\.[a-z]+$/;
 /** Tool configs. Not the interface, though a Tailwind config holds theme values. */
 export const CONFIG = /\.config\.[a-z]+$|^(eslint|postcss|tailwind|next|vite|vitest|jest|playwright)\.config\./;
+
+/** Whether the walk passes over a folder of this name: SKIP_DIRS, and dot-folders bar `.storybook`. */
+export const skippedDir = (name) => SKIP_DIRS.has(name) || (name.startsWith(".") && name !== ".storybook");
+
+/** `to` relative to `from`, written with `/` on every platform. */
+export const posixRel = (from, to) => relative(from, to).split(sep).join("/");
+
+/** Whether a relative path leads out of the folder it's relative to (`../a`, or another drive). */
+export const outside = (rel) => rel === ".." || rel.startsWith("../") || rel.startsWith(`..${sep}`) || isAbsolute(rel);
+
+/**
+ * A path with its symlinks resolved, as git and a hook payload report paths
+ * (macOS's /var is /private/var); resolved as given when it doesn't exist.
+ */
+export function real(path) {
+  try {
+    return realpathSync(resolve(path));
+  } catch {
+    return resolve(path);
+  }
+}
+
+/**
+ * The project's dependencies and dev dependencies, by name. Empty when there's
+ * no package.json; null when there is one that can't be read.
+ * @returns {Record<string, string> | null}
+ */
+export function readDeps(root) {
+  let text;
+  try {
+    text = readFileSync(join(root, "package.json"), "utf8");
+  } catch {
+    return {};
+  }
+  try {
+    const pkg = JSON.parse(text);
+    return { ...pkg.dependencies, ...pkg.devDependencies };
+  } catch {
+    return null;
+  }
+}
 
 const clean = (ig) => ig.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
 
@@ -36,7 +78,7 @@ export function ignoredBy(ignores = []) {
 export function walk(root, { paths = [root], accept, skip = GENERATED, maxSize = 400_000, ignores = [] }) {
   const out = [];
   const ignored = ignoredBy(ignores);
-  const rel = (abs) => relative(root, abs).split(sep).join("/");
+  const rel = (abs) => posixRel(root, abs);
   const file = (abs, name, size) => {
     const ext = extname(name);
     if (!accept.has(ext) || skip?.test(name)) return;
@@ -54,7 +96,7 @@ export function walk(root, { paths = [root], accept, skip = GENERATED, maxSize =
       const child = join(abs, e.name);
       if (ignored(rel(child))) continue;
       if (e.isDirectory()) {
-        if (!SKIP_DIRS.has(e.name) && (!e.name.startsWith(".") || e.name === ".storybook")) dir(child);
+        if (!skippedDir(e.name)) dir(child);
       } else {
         try {
           file(child, e.name);
@@ -94,10 +136,10 @@ export function collect(root, paths, ignores) {
  * staged or changed ones, or the one an agent just edited) without walking.
  */
 export function isInterfaceFile(rel) {
+  if (outside(rel)) return false;
   const parts = rel.split("/");
   const name = parts.pop();
-  if (parts[0] === "..") return false;
-  if (parts.some((d) => SKIP_DIRS.has(d) || (d.startsWith(".") && d !== ".storybook"))) return false;
+  if (parts.some(skippedDir)) return false;
   const ext = extname(name);
   return (STYLE.has(ext) || MARKUP.has(ext)) && !DETECTOR_SKIP.test(name);
 }

@@ -24,6 +24,7 @@ import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "../plugins/keyline/skills/keyline/scripts/check/args.mjs";
+import { plural } from "../plugins/keyline/skills/keyline/scripts/check/findings.mjs";
 import { NAME, SOURCE, TOOL_IDS, TOOLS, copySkill, parseTools } from "./agents.mjs";
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -242,7 +243,7 @@ if (command === "update") {
     copyTo(d.path);
     console.log(`✓ ${d.label} → ${shown(join(d.path, NAME))}`);
   }
-  console.log(`\nKeyline ${version}, ${found.length} ${found.length === 1 ? "copy" : "copies"} updated.`);
+  console.log(`\nKeyline ${version}, ${plural(found.length, "copy", "copies")} updated.`);
   process.exit(0);
 }
 

@@ -7,7 +7,7 @@
  * ten errors and ten warnings per step, so they're printed errors first. The
  * step summary and the PR comment are the Action's (ci/github.mjs in the repo).
  */
-import { bySeverity } from "./findings.mjs";
+import { byPlace, bySeverity } from "./findings.mjs";
 
 const LEVEL = { error: "error", warning: "warning", info: "notice" };
 
@@ -26,7 +26,7 @@ export function annotation(f, { prefix = "" } = {}) {
 /** The findings worth a line on the PR: against a baseline, only new ones. Errors first. */
 export function toAnnotate(findings) {
   const list = findings.some((f) => f.change) ? findings.filter((f) => f.change === "new") : findings;
-  return [...list].sort((a, b) => bySeverity(a, b) || a.file.localeCompare(b.file) || a.line - b.line);
+  return [...list].sort((a, b) => bySeverity(a, b) || byPlace(a, b));
 }
 
 export function annotations(findings, opts) {

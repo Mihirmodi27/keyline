@@ -19,7 +19,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
 import { parseArgs } from "./check/args.mjs";
-import { walk, STYLE as CHECKED_STYLE, MARKUP as CHECKED_MARKUP } from "./check/files.mjs";
+import { readDeps, walk, STYLE as CHECKED_STYLE, MARKUP as CHECKED_MARKUP } from "./check/files.mjs";
 import { FOCUS_VISIBLE, REDUCED_MOTION, REDUCED_TRANSPARENCY } from "./check/signals.mjs";
 
 const USAGE = `scan.mjs [root] [--json] [--ignore <path>]…   the design values a codebase uses, top first`;
@@ -200,24 +200,20 @@ const uses = (prop) => (propUses.get(prop) ?? 0) + utilityUses(prop);
 
 /* ── Stack ────────────────────────────────────────────────────────────────── */
 
+/** The packages that say how a project is built and styled. */
+const KNOWN = [
+  "next", "react", "vue", "nuxt", "svelte", "@sveltejs/kit", "astro", "solid-js", "@angular/core",
+  "tailwindcss", "sass", "styled-components", "@emotion/react", "@vanilla-extract/css", "@stitches/react",
+  "@pandacss/dev", "@mui/material", "@chakra-ui/react", "@mantine/core", "@radix-ui/themes",
+  "motion", "framer-motion", "gsap", "@react-spring/web", "react-aria-components", "@headlessui/react",
+  "bootstrap", "class-variance-authority", "tailwind-merge",
+];
 const stack = {};
-const pkgPath = join(root, "package.json");
-if (existsSync(pkgPath)) {
-  try {
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-    const KNOWN = [
-      "next", "react", "vue", "nuxt", "svelte", "@sveltejs/kit", "astro", "solid-js", "@angular/core",
-      "tailwindcss", "sass", "styled-components", "@emotion/react", "@vanilla-extract/css", "@stitches/react",
-      "@pandacss/dev", "@mui/material", "@chakra-ui/react", "@mantine/core", "@radix-ui/themes",
-      "motion", "framer-motion", "gsap", "@react-spring/web", "react-aria-components", "@headlessui/react",
-      "bootstrap", "class-variance-authority", "tailwind-merge",
-    ];
-    for (const name of KNOWN) if (deps[name]) stack[name] = deps[name];
-    if (Object.keys(deps).some((d) => d.startsWith("@radix-ui/react-"))) stack["@radix-ui primitives"] = "yes";
-  } catch {
-    stack["package.json"] = "unreadable";
-  }
+const deps = readDeps(root);
+if (deps === null) stack["package.json"] = "unreadable";
+else {
+  for (const name of KNOWN) if (deps[name]) stack[name] = deps[name];
+  if (Object.keys(deps).some((d) => d.startsWith("@radix-ui/react-"))) stack["@radix-ui primitives"] = "yes";
 }
 for (const f of ["components.json", "tailwind.config.js", "tailwind.config.ts", "tailwind.config.mjs", "tailwind.config.cjs", "theme.json", "tokens.json"]) {
   if (existsSync(join(root, f))) stack[f] = "present";

@@ -18,13 +18,14 @@
  * Off: KEYLINE_GUARD=off in the environment, `| Guard | off |` under ## Profile
  * in DESIGN.md, or `keyline-ignore-file` in the file itself.
  */
-import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check, parseCheckArgs, run } from "./check.mjs";
 import { isMain } from "./check/cli.mjs";
-import { readDesign } from "./check/design.mjs";
-import { isInterfaceFile } from "./check/files.mjs";
+import { findDesign, readDesign } from "./check/design.mjs";
+import { isInterfaceFile, outside, posixRel, real } from "./check/files.mjs";
+import { bySeverity, plural } from "./check/findings.mjs";
 
 const CHECK = fileURLToPath(new URL("./check.mjs", import.meta.url));
 const MAX_SHOWN = 8;
@@ -63,9 +64,9 @@ export function editedFiles(payload) {
  */
 function projectRoot(file, base) {
   const top = resolve(base);
-  if (relative(top, file).startsWith("..") || isAbsolute(relative(top, file))) return null;
+  if (outside(relative(top, file))) return null;
   for (let dir = dirname(file); ; dir = dirname(dir)) {
-    if (readDesign(dir).found) return dir;
+    if (findDesign(dir)) return dir;
     if (dir === top || dirname(dir) === dir) return top;
   }
 }
@@ -74,17 +75,10 @@ function projectRoot(file, base) {
 export function guardFile(file, { base = process.cwd(), env = process.env } = {}) {
   if (guardOff(env)) return null;
   // Compare real paths: the project and the edited file may be named through different symlinks.
-  const real = (p) => {
-    try {
-      return realpathSync(p);
-    } catch {
-      return p;
-    }
-  };
   const abs = real(resolve(base, file));
   const root = projectRoot(abs, real(base));
   if (!root) return null;
-  const rel = relative(root, abs).split(sep).join("/");
+  const rel = posixRel(root, abs);
   if (!isInterfaceFile(rel) || !existsSync(abs)) return null;
   if (SCRIPT.test(rel)) {
     let text;
@@ -112,12 +106,11 @@ export function guardFile(file, { base = process.cwd(), env = process.env } = {}
 
 /** The message the agent reads: short, worst first, each finding with its line, rule, law and fix. */
 export function format({ root, rel, design, findings }) {
-  const order = { error: 0, warning: 1, info: 2 };
-  const sorted = [...findings].sort((a, b) => order[a.severity] - order[b.severity] || a.line - b.line);
+  const sorted = [...findings].sort((a, b) => bySeverity(a, b) || a.line - b.line);
   const n = (sev) => findings.filter((f) => f.severity === sev).length;
   const counts = [
-    n("error") && `${n("error")} error${n("error") === 1 ? "" : "s"}`,
-    n("warning") && `${n("warning")} warning${n("warning") === 1 ? "" : "s"}`,
+    n("error") && plural(n("error"), "error"),
+    n("warning") && plural(n("warning"), "warning"),
     n("info") && `${n("info")} already in the system (a token or a component)`,
   ]
     .filter(Boolean)

@@ -15,9 +15,10 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { check } from "./check.mjs";
 import { isMain } from "./check/cli.mjs";
+import { outside, posixRel } from "./check/files.mjs";
 import { parseArgs, splitList } from "./check/args.mjs";
 import { DECISIONS_FILE, decide, drop, keyOf, noteInDesign, placed, projectWide, readDecisions, unnoteInDesign } from "./check/decisions.mjs";
 
@@ -71,8 +72,8 @@ const whoAmI = (root) => {
 /** The detector's findings on one source line. */
 function onLine(root, file, line, rule) {
   const abs = isAbsolute(file) ? file : resolve(root, file);
-  const rel = relative(root, abs).split(sep).join("/");
-  if (rel.startsWith("..") || !existsSync(abs)) throw new Error(`no such file in the project: ${file}`);
+  const rel = posixRel(root, abs);
+  if (outside(rel) || !existsSync(abs)) throw new Error(`no such file in the project: ${file}`);
   const result = check({ root, only: [rel] });
   const at = (list) => list.filter((f) => f.file === rel && f.line === line && (!rule || f.rule === rule));
   const open = at(result.findings);

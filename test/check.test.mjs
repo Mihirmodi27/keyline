@@ -1,15 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { check } from "../plugins/keyline/skills/keyline/scripts/check.mjs";
 import { RULES } from "../plugins/keyline/skills/keyline/scripts/check/rules.mjs";
+import { ROOT, byRule, cli, fixture, project } from "./helpers.mjs";
 
-const fixture = (name) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
-const CLI = fileURLToPath(new URL("../bin/keyline.mjs", import.meta.url));
 const ids = (r) => new Set(r.findings.map((f) => f.rule));
 
 test("a sloppy project trips every rule that applies without a DESIGN.md", () => {
@@ -38,7 +34,7 @@ test("DESIGN.md decides the verdicts: preset, ladders, suppressions", () => {
   const r = check({ root: fixture("decided") });
   assert.equal(r.design.preset, "product");
   assert.deepEqual([...r.design.durations].sort(), [150, 200]);
-  const by = (rule) => r.findings.filter((f) => f.rule === rule);
+  const by = (rule) => byRule(r, rule);
 
   assert.equal(by("type/italic").length, 1, "product has no italic");
   assert.equal(by("type/uppercase")[0].severity, "warning", "this DESIGN.md records labels in sentence case");
@@ -54,7 +50,7 @@ test("capitals recorded as a label role are not a finding", () => {
 
 test("regressions from the launch smoke test stay fixed", () => {
   const r = check({ root: fixture("regressions") });
-  const at = (rule) => r.findings.filter((f) => f.rule === rule).map((f) => `${f.file}:${f.line}`);
+  const at = (rule) => byRule(r, rule).map((f) => `${f.file}:${f.line}`);
   assert.deepEqual(at("layout/target-size"), ["src/styles.css:3"], "a dot inside a button isn't a target; a 16px button is");
   assert.deepEqual(at("type/zoom-disabled"), ["index.html:2"], "a viewport tag locks zoom; prose that names maximum-scale=1 doesn't");
   assert.deepEqual(at("motion/reduced-motion"), ["src/styles.css:6"], "zeroing every duration on * is a kill switch");
@@ -75,7 +71,7 @@ test("--rule narrows to a rule or a domain", () => {
 });
 
 test("the CLI exits 1 on errors, 0 when clean, 2 on bad usage", () => {
-  const run = (...args) => spawnSync(process.execPath, [CLI, "check", ...args], { encoding: "utf8" });
+  const run = (...args) => cli(["check", ...args]);
   assert.equal(run("--root", fixture("sloppy")).status, 1);
   assert.equal(run("--root", fixture("clean")).status, 0);
   assert.equal(run("--root", fixture("decided")).status, 0, "warnings alone pass");
@@ -89,13 +85,13 @@ test("the CLI exits 1 on errors, 0 when clean, 2 on bad usage", () => {
 });
 
 test("the scripts run when reached through a symlink, as from node_modules/.bin", () => {
-  const dir = mkdtempSync(join(tmpdir(), "keyline-link-"));
+  const dir = project();
   const link = (rel, name) => {
     const path = join(dir, name);
-    symlinkSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), path);
+    symlinkSync(join(ROOT, rel), path);
     return path;
   };
-  const run = (path, ...args) => spawnSync(process.execPath, [path, ...args], { encoding: "utf8" });
+  const run = (script, ...args) => cli(args, { script });
 
   const check = run(link("plugins/keyline/skills/keyline/scripts/check.mjs", "check.mjs"), "--root", fixture("sloppy"), "--json");
   assert.equal(check.status, 1);
@@ -104,4 +100,9 @@ test("the scripts run when reached through a symlink, as from node_modules/.bin"
   const ci = run(link("ci/github.mjs", "github.mjs"));
   assert.equal(ci.status, 2);
   assert.match(ci.stderr, /usage: ci\/github\.mjs/);
+});
+
+test("a DESIGN.md in the folder checked is read in any case", () => {
+  const root = project({ "web/design.md": "## Profile\n\n| | |\n|---|---|\n| Preset | `editorial` |\n", "web/a.css": ".a { color: var(--ink); }\n" });
+  assert.equal(check({ root, paths: ["web"] }).design.preset, "editorial");
 });

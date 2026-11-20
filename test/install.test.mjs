@@ -1,20 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const CLI = fileURLToPath(new URL("../bin/keyline.mjs", import.meta.url));
+import { cli, isolated, project } from "./helpers.mjs";
 
 /** A project and a home of its own, so installing never touches this machine's agents. */
 function machine() {
-  const home = mkdtempSync(join(tmpdir(), "keyline-home-"));
-  const cwd = mkdtempSync(join(tmpdir(), "keyline-install-"));
-  const env = { ...process.env, HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, ".config"), CLAUDE_CONFIG_DIR: join(home, ".claude"), CODEX_HOME: join(home, ".codex") };
-  const keyline = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, env, encoding: "utf8" });
-  return { home, cwd, keyline };
+  const env = isolated();
+  const cwd = project();
+  return { home: env.HOME, cwd, keyline: (...args) => cli(args, { cwd, env }) };
 }
 
 test("update refreshes every copy, or only --tool's, or only --user's", () => {
