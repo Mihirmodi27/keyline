@@ -119,8 +119,6 @@ Hiding action items behind tabs to keep the page short moves the cost to the rea
 
 **A chart earns its place at a glance.** One whose purpose isn't clear without studying it is replaced by something legible: progress steps, a figure, a list.
 
-**A state column never shows a bare status word.** It uses the product's one status marker (`status.*`, chosen in `DESIGN.md` `## Colour`), so state reads the same in the table as everywhere else.
-
 **A scoped overview reuses the global pipeline**:
 
 ```ts

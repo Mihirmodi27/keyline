@@ -74,8 +74,7 @@ A suggestion (law 5) lands in the field, the row or the draft. Accepting it is t
 - **No avatar per message.** Two speakers don't need faces to be told apart.
 - **The reader's turns** sit right-aligned, on a light tint, at most about two-thirds of the panel's width.
 - **The agent's turns** run full width with no fill — they are the content, and they hold tables, cards and code that need the width.
-- **AI-made content elsewhere** in the product — a summary on a record, a suggested title — carries one small mark in brand beside it, not a robot face or a coloured block (the colour guide). The mark appears once per AI-made block and only there — never on chrome or controls, and never inside a surface already wearing the agent material, which says it already.
-- **One agent material**: every agent surface — card, drawer, chat — rests on the same material, used nowhere else; the live "AI working now" stroke sits on top of it while the agent works (both dials: the depth and colour guides).
+- **One AI mark, one agent material** (law 5): AI-made content elsewhere in the product, such as a summary on a record or a suggested title, takes the mark; every agent surface takes the material.
 - **The panel is non-modal**: a side panel or sheet the reader can work beside, keyboard-reachable, closed by Escape when focus is inside it.
 - **The composer**: Enter sends, Shift+Enter adds a line; the send button is disabled while empty and becomes Stop while the agent is working.
 

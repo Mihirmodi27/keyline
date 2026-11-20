@@ -101,54 +101,18 @@ export function setGalleryLayout(layout: GalleryLayout) {
 
 ## 7. Content gating: no empty states
 
-One flag, three places (layout law 10):
-
-```ts
-// content/index.ts — one derivation, everything else reads it.
-export const has = { writing: posts.length > 0, /* … */ };
-
-export const sectionHasContent = { /* home-page sections */ };
-/** Route path → whether it should exist. Unlisted paths always exist. */
-export const routeEnabled: Record<string, boolean> = { "/writing": has.writing, /* … */ };
-```
-
-```ts
-const PAGES = [
-  has.experience && { to: "/experience", … },
-  has.playground && { to: "/playground", … },
-  has.writing    && { to: "/writing", … },
-].filter(Boolean);
-```
-
-An empty collection loses its **nav icon**, **route** and **home-page entry** from one flag. On the file-based router the gate is in the page, and a catch-all sends the rest, old links included, somewhere real:
+One flag, three places (layout law 10). An empty collection — experience, playground, writing — loses its **nav icon**, **route** and **home-page entry** from one flag. On the file-based router the gate is in the page, and a catch-all sends the rest, old links included, somewhere real:
 
 ```tsx
-// app/writing/page.tsx
-export default function Page() {
-  if (!has.writing) redirect("/");
-  return <Writing />;
-}
-
 // app/[...rest]/page.tsx — anything that isn't a real route lands somewhere real.
 export default function CatchAll() {
   redirect("/");
 }
 ```
 
-**`routeEnabled` outlived the client router**: the sitemap, metadata and nav still read it. Sections drop out *before* dividers are placed:
+**`routeEnabled` outlived the client router**: the sitemap, metadata and nav still read it. One or two folders stay folder-sized rather than stretching: (640px column − gaps) ÷ 3 ≈ 200px each.
 
-```tsx
-const shown = site.sections.filter((name) => SECTIONS[name] && sectionHasContent[name]);
-```
-
-```tsx
-// One or two folders stay folder-sized and centred rather than stretching
-// across a three-up grid. (640px column − gaps) ÷ 3 ≈ 200px each.
-const COLS  = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3"];
-const WIDTH = ["", "max-w-[200px]", "max-w-[420px]", ""];
-```
-
-Asked to shrink the folders by a quarter, shrink them and keep three to a row (layout law 8).
+Mechanism and code: `domains/layout/forks-gating-and-disclosures.md`, Content gating.
 
 ## 8. The z-index ladder
 
@@ -202,8 +166,6 @@ Where a custom animation rules out `<details>`, glass collapses height to zero (
   className="overflow-hidden"
 >
 ```
-
-The content stays in the served HTML, for crawlers, `llms.txt` and find-in-page.
 
 Print: `glass/layout/assets/layout-tokens.css`, with the `.reveal` reset in `glass/motion/assets/motion-tokens.css`.
 

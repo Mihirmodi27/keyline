@@ -35,7 +35,7 @@ Each block at body size needs a signal the others don't use (law 4). A typical s
 
 **Two indented rules on one page must be unmistakable.** If quote and note both carry a left rule, the rules differ in weight (a heavy bar against a hairline) *and* their type in size and tier. The Glass quote's bar is three times the note's rule; the note is a step smaller and two tiers quieter.
 
-**Heading space is asymmetric, and the ratio is the type signal**: about 3:1 above to below, so a heading belongs to what it introduces; equal space floats it between sections. The keyline is the deliberate exception, symmetric because it belongs to neither neighbour.
+Heading space is asymmetric (layout law 2); the keyline is the deliberate exception, symmetric because it belongs to neither neighbour.
 
 ## Two block types worth having
 

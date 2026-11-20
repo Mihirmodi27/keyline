@@ -42,8 +42,6 @@ function useNavPrefs() {
 }
 ```
 
-The collapse-on-scroll effect bails out entirely unless `(hover: hover) and (pointer: fine)` matches, so touch never attaches the listener (layout law 8).
-
 ### The `sync` subtlety
 
 Both docks are always mounted (hidden by CSS), each with its own copy of the preferences, so a change in the desktop settings box before the viewport crossed the breakpoint would leave the mobile sheet showing a stale toggle.

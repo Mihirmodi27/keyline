@@ -33,7 +33,7 @@ Each role gets a size in steps of 1–2px, as densely as the roles demand (domai
 
 Text tiers (`primary` → `quiet`) come from the Glass colour guide (`glass/color/guide.md`). Only the top two are grey-ramp steps (`gray-1000`, `gray-900`); `muted` / `quiet` / `faint` are separate tokens picked for contrast (colour law 2).
 
-**Eighteen is the ceiling, and it's lower than you think.** The site runs on **two sizes**, 16 for headings and 14 for everything read; the detail templates that once opened two steps above every other page came down to those (domain law 2; the deleted sizes are in `glass/type/scale.md`). One element likewise takes one role on every page, and sibling controls match (domain law 2).
+**Eighteen is the ceiling, and it's lower than you think.** The site runs on **two sizes**, 16 for headings and 14 for everything read; the detail templates that once opened two steps above every other page came down to those (domain law 2; the deleted sizes are in `glass/type/scale.md`).
 
 ### When size stops doing the work
 
@@ -52,7 +52,7 @@ Load 400 and 500. That is the system.
 - **400** — all body copy, all reading copy, all quiet UI.
 - **500** — headings at every level, active states, `<strong>`, lettermarks.
 
-Quiet or lifted is set by what the line is doing there, one lift per group, one weight per set of titles; no 600, no 700 (domain law 5).
+No 600, no 700 (domain law 5).
 
 **The one exception** is a single `font-semibold`, on 7.5px folder-card lettering. Below about 8px a 500 doesn't survive rasterisation as a weight — too few pixels across a stem — so it's 600 or nothing. It's below the readable floor, on something recognised rather than read: the only kind of exception to accept, and one is the right number.
 
@@ -70,7 +70,7 @@ Glass's values on the three curves (domain law 6):
 | **Reading** — paragraphs, prose | 1.55 – 1.9 | Longer passages, more open: prose body 14/1.75 against a UI paragraph's 14/1.55. |
 | **UI** — rows, tooltips, labels | 1 – 1.4 | Single-line text in a fixed-height box takes `leading-none`. |
 
-**Two headings at one size can still differ**: a detail-page title is 16/1.3 and a section heading 16/1.2, because titles wrap and section headings are one word. In prose the 0.15 step between lead (1.9) and body (1.75) is the whole signal, so it must be exact.
+**Two headings at one size can still differ**: a detail-page title is 16/1.3 and a section heading 16/1.2, because titles wrap and section headings are one word.
 
 ## 4. Tracking is negative and scales with size
 
@@ -123,8 +123,6 @@ One family, plus the one second register that passes domain law 5:
 --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 ```
 
-A few `<code>` spans and two code blocks don't justify a request. *A second family earns a download only if it's carrying reading copy.*
-
 ### Self-host, and let the loader generate the fallback
 
 ```tsx
@@ -133,8 +131,6 @@ const archivo = Archivo({ subsets: ["latin"], display: "swap", variable: "--font
 ```
 
 Google's CDN cost the site three round trips over two third-party hosts before the font was requested; self-hosted, it rides the existing connection with a `<link rel="preload">` alongside the HTML (domain law 12). `display: swap` stays, and `next/font` synthesises the metric-matched fallback, a local face scaled to Archivo's metrics, so a swap that *does* happen doesn't move the line.
-
-**Where a swap costs most here** is the opening screen, one line alone on the page; tune loading for that frame.
 
 ```css
 body {
@@ -173,9 +169,7 @@ Glass's two systems (domain law 8):
 | Optimised for | scanning, glancing | sustained reading |
 | Colour | often secondary/quiet | primary |
 
-The ranges overlap, so leading and measure carry the distinction. Reading leading on a UI row is the usual symptom here: it grows, and the dock loses its rhythm.
-
-**Labels are sentence case, generated ones included** (patterns law 1), and **icons beside text** follow domain law 13: 13px text, a 13–14px icon, a 4–6px gap.
+Reading leading on a UI row is the usual symptom here: it grows, and the dock loses its rhythm.
 
 → How prose blocks are set — headings, quotes, lists, spacing: `glass/type/long-form-prose.md`
 
@@ -204,8 +198,6 @@ The domain checklist, plus Glass's values:
 - [ ] The 14px roles separate as `glass/type/long-form-prose.md` says.
 - [ ] Tracking: −0.015em at 16px, −0.02em at 18px, +0.02em on lettermarks and initials, −0.01em on card lettering; nothing else.
 - [ ] No `font-style: italic` in output; `em` maps to muted; `<strong>` is 500 + primary.
-- [ ] `tabular-nums` global; live-updating numbers verified stable.
+- [ ] `tabular-nums` global.
 - [ ] Archivo self-hosted through the loader, `display: swap`, generated fallback; mono a system stack.
 - [ ] Imported prose under one scoped class, with the §8 additions.
-- [ ] Sentence case on every label, generated ones included.
-- [ ] Icons beside text sized to it: 13px text, 13–14px icon, 4–6px gap.

@@ -32,7 +32,7 @@ Boundaries: how a label or figure is set is the type guide's; what colour danger
 
 **A confirmation states in plain words what will be lost, uses the product's standard dialog, and asks for proof of intent in proportion to the loss.** The dialog is the system's own (depth law 1). Proof runs from none for the reversible, which gets Undo, to a typed word for a project, an account or a workspace (→ `domains/patterns/actions-and-forms.md`).
 
-**One pattern everywhere**: deleting a project and deleting an account read the same. On close, focus goes back to what opened it (depth law 12).
+**One pattern everywhere**: deleting a project and deleting an account read the same.
 
 ### 5. An agent's work is shown step by step, and approved where it happens
 
@@ -40,7 +40,7 @@ Boundaries: how a label or figure is set is the type guide's; what colour danger
 
 **Every AI statement opens one level down** to its reasoning, its sources, what would change it, and a way to ask about it — laid out as the evidence thread, never a paragraph. Confidence is phrased as how well the evidence supports the claim, never as a probability of an outcome. A suggestion arrives pre-filled where the work happens, with a one-line reason, editable before it runs; it never runs on its own.
 
-The conversation carries no avatar per message: the reader's turns sit right-aligned on a tint, the agent's run full width with no fill, because the agent's output is the content. Mark AI output with one small mark in brand, not a robot face or a coloured bubble (the colour guide) — once per AI-made block and only there, never on chrome, on controls, or inside a surface already wearing the agent material. **The agent has one resting material**, shared by every agent surface — card, drawer, chat — and used nowhere else; the live "AI working now" stroke is separate and sits on top of it while the agent works (the material's dial is the depth guide's). The panel is non-modal, so the reader keeps working beside it.
+The conversation carries no avatar per message: the reader's turns sit right-aligned on a tint, the agent's run full width with no fill, because the agent's output is the content. AI output takes the colour guide's one AI mark, and every agent surface rests on the depth guide's one agent material. The panel is non-modal, so the reader keeps working beside it.
 
 ### 6. Live output separates the settled from the forming
 
@@ -62,7 +62,7 @@ The conversation carries no avatar per message: the reader's turns sit right-ali
 
 ### 9. An empty state offers the first action
 
-**Where the user's own data is empty, say in one line what goes here and offer the one action that creates the first item — never "No items found."** "No … found" reports a failure and sends the reader looking for the create button elsewhere. Empty because filtered is a different state: name the filter and offer to clear it. Owner-curated collections don't get an empty state at all; they disappear (layout law 10).
+**Where the user's own data is empty, say in one line what goes here and offer the one action that creates the first item — never "No items found."** "No … found" reports a failure and sends the reader looking for the create button elsewhere. Empty because filtered is a different state: name the filter and offer to clear it. Owner-curated collections don't get an empty state at all; they disappear (layout law 10). → Empty-state copy: `domains/patterns/copy.md`
 
 ### 10. Work is shown the way it moves
 
@@ -202,7 +202,7 @@ Click through every flow once with the keyboard alone, and once with the network
 
 ## Checklist
 
-- [ ] Large deletes show "Deleting…" and hold the dialog open until done; focus returns to the opener.
+- [ ] Large deletes show "Deleting…" and hold the dialog open until done.
 - [ ] Filtered-empty names the filter and offers to clear it.
 - [ ] Sends, payments and deletes are never optimistic.
 - [ ] A sign-in route whose art moves is listed as an `expressive` area.

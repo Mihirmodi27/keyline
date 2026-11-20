@@ -156,7 +156,7 @@ If a product has one gradient, it means one thing. A thin conic stroke in the ac
 
 ### Marking AI output
 
-A small sparkle glyph in the accent beside what the AI wrote: not a robot avatar, not a coloured bubble. A bubble colours the content, which the reader judges in ink like any other, and an avatar gives a tool a face. Only the mark takes the colour, and a mark, never a fill, doesn't compete with the one action the accent marks. It appears once per AI-made block and only there: never on chrome or controls, and never inside a surface already wearing the agent material, which says it already (patterns law 5).
+A small sparkle glyph in the accent beside what the AI wrote: not a robot avatar, not a coloured bubble. A bubble colours the content, which the reader judges in ink like any other, and an avatar gives a tool a face. Only the mark takes the colour, and a mark, never a fill, doesn't compete with the one action the accent marks. It appears once per AI-made block and only there: never on chrome or controls, and never inside a surface already wearing the agent material, which says it already.
 
 ### When the brand hue is also a status hue
 

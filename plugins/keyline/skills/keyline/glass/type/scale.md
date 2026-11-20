@@ -4,7 +4,7 @@ Why the ladder in `glass/type/guide.md` looks the way it does, and how to extend
 
 ## Role-first
 
-A modular scale gives too few sizes in the 11–16px band, where Glass needs 11, 12, 13, 14 and 16 — tooltip, tag, timestamp, nav row and paragraph are five jobs at five densities — and hands out 22, 27 and 34 above an 18px ceiling. Every size here exists because a specific piece of the interface needs it. Grouped by where they appear:
+Every size here exists because a specific piece of the interface needs it. Grouped by where they appear:
 
 **Content — one measure, top to bottom**
 - 18px index-page title, the largest role: `/writing`, `/work`, `/experience`, `/resume`, `/skills`, a skill's own page. It labels a collection, and it's the only place tracking goes to −0.02em.

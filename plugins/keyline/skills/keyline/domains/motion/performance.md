@@ -51,10 +51,6 @@ const update = () => {
 
 The end zones come first, or a small upward scroll near the foot leaves a collapsed bar over the footer. The `- 2` absorbs sub-pixel rounding on fractional device pixel ratios.
 
-## Never hide an affordance where it can't come back
-
-Gate the effect before attaching anything — layout law 8, with the code in `domains/layout/forks-gating-and-disclosures.md`.
-
 ## Scroll spies
 
 Tracking the section being read, for a contents rail:

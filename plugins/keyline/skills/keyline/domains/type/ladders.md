@@ -133,16 +133,9 @@ Record the answer as a project role under its canonical parent, with its separat
 
 ## Cutting a ladder
 
-Cut from the top down, asking after each cut what the next rung was holding up. An old Glass preset ladder:
+Cut from the top down, asking after each cut what the next rung was holding up. A worked cut, and why each size went: `glass/type/scale.md`, What was deleted.
 
-| Size | Was | Why it went |
-|---|---|---|
-| 30 | Article title | One template opening above every other page |
-| 19 | Prose heading, pull quote | Came down with the title — an in-body heading can't outrank the page's own |
-| 17 | Dek | Existed only to sit between 30 and 16 |
-| 15 | `body` base | A default no role claimed |
-
-Three of the four served the size above them — the usual shape.
+Three of its four cut sizes served the size above them, the usual shape.
 
 ## Small steps are not small
 

@@ -105,7 +105,7 @@ So reveals are one-shot, with a zero threshold and a root margin, re-observed on
 
 ### 12. Scroll work runs once a frame, and never hides what it can't bring back
 
-**Each scroll-driven behaviour is one passive listener collapsed to one `requestAnimationFrame`, with a dead zone on anything that toggles on direction — and nothing collapses on a device that can't expand it again.** A rAF flag gives one measurement per painted frame, which no time-based throttle can. A dead zone of a few pixels stops trackpad jitter toggling a collapsing header forever. Whether it may collapse at all on touch is layout law 8.
+**Each scroll-driven behaviour is one passive listener collapsed to one `requestAnimationFrame`, with a dead zone on anything that toggles on direction.** A rAF flag gives one measurement per painted frame, which no time-based throttle can. A dead zone of a few pixels stops trackpad jitter toggling a collapsing header forever. Whether it may collapse at all on touch is layout law 8.
 
 ### 13. Animate what the compositor can; escalate one element, never a view
 
@@ -195,5 +195,5 @@ Under `## Decisions`, besides moved dials: a set piece added, sound turned on.
 - [ ] Live indicators morph in place to their action on hover and focus.
 - [ ] `duration.theme` runs only under the page's own switch class; everyday colour transitions leave out the page background.
 - [ ] Shared elements skip their mount animation; layout switches keep the reading position.
-- [ ] Set pieces record "seen" on completion and never block the skip link.
+- [ ] Set pieces record "seen" on completion.
 - [ ] Sound only if the preset allows it, off by default behind a visible, persisted toggle.

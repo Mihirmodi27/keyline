@@ -108,7 +108,7 @@ A card animating by transform, as in a reordering stack, can't change its border
 }
 ```
 
-Half a pixel is one device pixel on a 2x screen; a shadow's spread doesn't snap to the pixel the way a border does, so on 1x it antialiases to a faint line, which is the point — quieter than any border — and why the contrast preference gets a real one. Forced colours paints the transparent border.
+How the half-pixel ring renders, and why the contrast preference swaps it for a real border: `domains/layout/radius-lines-and-layers.md`, Half a pixel, drawn as a border. Forced colours paints the transparent border.
 
 ## Moving between levels
 

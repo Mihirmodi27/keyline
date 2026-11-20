@@ -58,7 +58,7 @@ Code: `.sv-panel`, `.sv-sheen` in `glass/depth/assets/glass.css`; `--sv-glow` in
 
 ## 7. Text over glass
 
-**Contrast on a translucent surface can't be computed**: the effective background is whatever is behind it. Glass's answers to depth law 10, in order:
+Glass's answers to depth law 10, in order:
 
 1. **Raise the tint until it's effectively opaque behind text.** Hence `glass-panel` at 97%, where contrast against the tint *is* computable.
 2. **Only high-contrast text on glass:** icons at `quiet`→`gray-1000` (not `gray-600`, 2.38:1 on white) and 13–14px rows at `gray-900`/`gray-1000`. Nothing muted, nothing small.
@@ -91,12 +91,12 @@ The domain checklist applies in full; these are glass's values for it.
 
 - [ ] Three tiers only: `folder-glass` 8px / 1.4, `glass-nav` 20px / 1.8 / 72%, `glass-panel` 24px / 1.8 / 97%.
 - [ ] Glass in the four places only: dock, settings drop-up, mobile sheet, pocket.
-- [ ] Anything that animates or opens over glass is `glass-panel`, its wrapper apart from the surface.
+- [ ] Anything that animates or opens over glass is `glass-panel`.
 - [ ] Edges `border-[0.5px] border-gray-alpha-400`; the pocket alone takes `border-white/60`.
 - [ ] `.dock-shadow` as one class with its dark twin beside it.
 - [ ] Gradient strokes stopped at `0px / 120px / 240px`; the glow holds while open; the sheen runs once.
-- [ ] Icons at `quiet`→`gray-1000` and rows at `gray-900`/`gray-1000` on glass; no reading copy.
+- [ ] Icons at `quiet`→`gray-1000` and rows at `gray-900`/`gray-1000` on glass.
 - [ ] Reduced transparency swaps the tints to `gray-100` / `background-100` and drops the filter, after both theme blocks.
 - [ ] `prefers-contrast: more` turns the edge `gray-1000`.
-- [ ] `@supports` guard with the `gray-100` baseline; source has only `backdrop-filter`, compiled CSS both.
-- [ ] Destructive confirmations take `glass-panel`; focus returns to the opener.
+- [ ] `@supports` guard with the `gray-100` baseline; source has only `backdrop-filter`.
+- [ ] Destructive confirmations take `glass-panel`.

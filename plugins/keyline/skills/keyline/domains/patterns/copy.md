@@ -131,6 +131,10 @@ Field errors replace the field's hint (`domains/patterns/actions-and-forms.md`).
 | New, nothing yet | Tasks from your notes and meetings land here. | New task |
 | Filtered to nothing | No tasks match "Overdue" and "Assigned to me". | Clear filters |
 | Search with no results | Nothing matches "riverbank". | Search all projects |
+| Failed to load | Couldn't load tasks. | Retry, and where to get help if it fails again |
+| Loading | Nothing, or a skeleton shaped like the content; never an empty-state line, which flashes before the data | — |
+
+An illustration is optional; the action is not: a friendly drawing above "Nothing here yet" teaches nothing.
 
 **Confirmations** — the title asks with the thing's name; the body says what is lost in plain words; the button repeats the verb:
 

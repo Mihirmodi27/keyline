@@ -55,15 +55,15 @@ Top to bottom, every page in the shell has the same parts, so a reader learns on
 | Part | Shape |
 |---|---|
 | Header bar | About 44px; breadcrumb at the start, the page's own actions at the end as quiet ghost buttons, related ones together (search beside upload); the page title at the nav's size, not a display heading. Tabs take their own row under it |
-| Stat strip | The figures under the header (patterns law 12 picks which), parted by hairlines, at the type guide's figure size; each filters the table below to what it counts, and shows when it's the active filter |
-| Toolbar | Search, then filters as icons with tooltips — a text label on every filter crowds the bar — then the view switch; on touch the filters open as a labelled sheet |
+| Stat strip | The figures patterns law 12 picks, parted by hairlines, at the type guide's figure size; each a filter on the table below (law 3), showing when it's active |
+| Toolbar | Search, then filters as icons (patterns law 8), then the view switch; on touch the filters open as a labelled sheet |
 | Content | The table, board or list, at the panel's full width |
 
 **The table.** One shared component on every page, in the style the product chose from layout law 3 (`table.style`): rows around 44px at one height, hairlines between rows only (no column rules), a plain-fill hover, `text.primary` header labels. A table that doesn't use it is a second table style.
 
 **The group bar.** One shared component: a tinted band about 36px tall holding a chevron, the group's name, its count and an add action, sticky under the header row while its group scrolls. How long lists open, summarise and search is patterns law 8.
 
-**Forms.** A form or settings page caps at `measure.form`, left-aligned in the panel: at the panel's full width a switch ends up a screen's width from its label. The field that decides the rest goes first, at the form's full width — a category before the free text that depends on it.
+**Forms.** A form or settings page caps at `measure.form`, left-aligned in the panel: at the panel's full width a switch ends up a screen's width from its label. The field that decides the rest goes first (patterns law 13).
 
 **Overviews and dashboards.** What a dashboard holds and in what order is patterns law 12; on the page, each of its sections is parted from the next by a full-bleed hairline (layout law 3).
 
