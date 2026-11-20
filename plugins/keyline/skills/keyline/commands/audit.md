@@ -75,7 +75,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
 
 ## The whole product
 
-**Read:** `DESIGN.md`; `system/reports.md` (the target, the two ways to drive a browser, the report format); the `## Auditing existing code` and `## Checklist` sections of every `domains/<domain>/guide.md` (all six unless the user narrows it), and under preset `glass` each `glass/<domain>/guide.md` checklist.
+**Read:** `DESIGN.md`; `system/reports.md` (the target, the two ways to drive a browser, the report format); `system/workers.md`. The domain guides are read by the step 3 judges, one domain each, not by you.
 
 **Areas.** When `## Profile` lists areas, judge each page by its own: the runner writes each page's `preset` (and `area`) into `findings.json`, from its source file or its route. A marketing page on `expressive` is held to that preset's dials, not the product's.
 
@@ -103,7 +103,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
 
    **With the agent's own browser instead** (`system/reports.md`), visit the same pages at the same widths and themes: `npx trykeyline probe audit` prints the runner's checks as one expression for its JavaScript evaluation (pass `--arg '{"viewport":"phone","theme":"dark","firstPass":false}'` for each later pass; it fetches no browser). Then run the detector (`node <keyline>/scripts/check.mjs --root <project root> --json`) and add its findings.
 
-3. **Read what the machine can't.** Open the screenshots in `keyline-report/shots/` and the code, and judge, domain by domain in polish order, with each guide's audit section:
+3. **Read what the machine can't.** One judge per domain (all six unless the user narrows it), each with an audit ledger (`system/workers.md`, **In the whole-product audit**). With sub-agents they run at the same time. Without them, run them one after another, re-reading each domain's guide sections. Each judge reads its guide's `## Auditing existing code` and `## Checklist`, and the Glass guide's under preset `glass`. It opens the screenshots in `keyline-report/shots/` and the code, and judges:
    - hierarchy, and what the eye lands on first;
    - grouping, and whether a box should exist at all;
    - one style per kind of thing (one table style, one chip shape);
@@ -111,7 +111,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
    - whether the copy keeps one voice (patterns law 23);
    - whether the page looks designed for its reader or assembled from a template.
 
-   Add each as a finding in `findings.json` (format in `system/reports.md`): `kind: "audit"`, the domain, a rule id of your own (`layout/hierarchy`, `states/empty-missing`, `slop/template-feel`), the law, the page, a `selector` for the element whenever there is one (`system/reports.md` says why), and a `shot` and `box` when you can point at it. Where a UX law explains why the reader feels it, name it in `detail` (`commands/ux-laws.md`).
+   Each judge answers every rule in its ledger and adds each problem to the ledger's `findings` (format in `system/reports.md`). When all six pass `ledger.mjs check`, `ledger.mjs merge` adds them to `findings.json`, as `system/workers.md` says. A finding has `kind: "audit"`, the domain, a rule id of your own (`layout/hierarchy`, `states/empty-missing`, `slop/template-feel`), the law, the page, a `selector` for the element whenever there is one (`system/reports.md` says why), and a `shot` and `box` when you can point at it. Where a UX law explains why the reader feels it, name it in `detail` (`commands/ux-laws.md`).
 
 4. **Judge the machine's findings too.** A measurement is a lead, not a verdict. A finding that is right by the numbers but wrong for this product gets `status: "dismissed"` with the reason in `detail`. Examples: an uppercase eyebrow under the `expressive` preset, which allows them; small text inside an illustration; a tap target the user has accepted. Never dismiss a contrast failure on text people read. A finding the report already marks `decided` is kept by a recorded decision: leave it as it is.
 

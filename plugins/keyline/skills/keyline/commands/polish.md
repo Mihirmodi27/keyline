@@ -14,8 +14,8 @@ Each round is the passes, then a smoke test of what they touched, then a fresh s
 
 ### One round
 
-4. Run `commands/refine.md` once per domain, in order, reading each domain's guide when its turn comes. Keep each pass to its domain.
-5. **Settle.** Later passes create and change elements the earlier ones never saw — the depth pass turns a callout into a note, and nothing has given the note its type role. Re-run each earlier domain's checklist (`commands/refine.md` step 8) on the elements later passes created or changed, and fix within that domain.
+4. Run `commands/refine.md` once per domain, in order. Each pass is a worker with its own ledger, briefed as `system/workers.md` says. With sub-agents, start a fresh one per pass. Without them, run the brief yourself and re-read its files first. You keep the score, the rounds and the user's questions. Read each pass's `check` summary, not its guides, and send back a pass whose ledger isn't complete.
+5. **Settle.** Later passes create and change elements the earlier ones never saw — the depth pass turns a callout into a note, and nothing has given the note its type role. Each earlier domain gets a settling pass on just the elements later ledgers list under `touched`, plus the `outside` notes left for it, and fixes within that domain (`system/workers.md`, **In polish**).
 6. Render the result beside the starting point.
 7. **Smoke the pages you touched.** Run `npx trykeyline smoke --base <url> --routes <the pages>`, or the same checks with your own browser (`commands/smoke.md`). Fix what it finds before scoring: anything this round broke, and design findings with the command in their `fix`. A bug that was there before the round is outside polish's limits: report it as what's holding the score, with its steps.
 8. **Score again**, the same way as the first time: the same pages, widths and themes, rendered and measured fresh (`commands/audit.md`, **A re-score is a fresh look**). Write the new **To reach 8–9**.
