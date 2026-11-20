@@ -165,17 +165,6 @@ const WIDTH = ["", "max-w-[200px]", "max-w-[420px]", ""];
 
 Where the styling system scans source for class names, write literal strings; an interpolated `grid-cols-${n}` never reaches the stylesheet.
 
-### User data: an empty state that teaches
-
-| State | What it says | What it offers |
-|---|---|---|
-| Empty because new | What goes here and why it's worth having — one or two sentences at `measure.reading` | The one action that creates the first item; optionally an import or a sample |
-| Empty because filtered | "No shipments match *Delayed, this week*" — naming the filter | Clear the filter; never implies the data is gone |
-| Empty because failed | What failed, in plain words | Retry, and where to get help if it fails again |
-| Loading | Nothing, or a skeleton shaped like the content | — never an empty-state message, which flashes before the data |
-
-An illustration is optional; the action is not — a friendly drawing above "Nothing here yet" teaches nothing.
-
 ## Disclosures
 
 Prefer `<details>`/`<summary>`: keyboard behaviour, expanded state, find-in-page (browsers open a closed `<details>` to reveal a match) and no-JS support come free. Hide the default marker and drive a chevron from the parent's `open` attribute. Where a custom animation rules it out, collapse without unmounting:
@@ -194,7 +183,7 @@ Animate `block-size` to the content's height on open and remove `inert` and `ari
 :where(h2, h3, h4)[id] { scroll-margin-top: var(--reading-line); }
 
 @media print {
-  nav, footer, .skip { display: none; }   /* reveals: motion/guards.md */
+  nav, footer, .skip { display: none; }   /* reveals: domains/motion/guards.md */
 }
 ```
 

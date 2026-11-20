@@ -1,10 +1,10 @@
 # Scroll and performance
 
-Glass's values for the scroll and compositor rules. The scroll shape, hysteresis, the touch gate, scroll spies and what to animate are laws 12 and 13 and `domains/motion/performance.md`; the React hooks are in `glass/motion/assets/useScrollTick.ts`.
+Glass's values for the scroll and compositor rules. The scroll shape, hysteresis, scroll spies and what to animate are laws 12 and 13 and `domains/motion/performance.md`, the touch gate layout law 8; the React hooks are in `glass/motion/assets/useScrollTick.ts`.
 
 ## The dock
 
-The dock (`useCollapseOnScroll`) collapses on scroll-down with the domain's dead zone — 6px of intent either way, always expanded within 24px of the top and at `scrollHeight - 2`. It collapses only where `(hover: hover) and (pointer: fine)` matches; touch gets its own presentation (the Glass layout guide, `glass/layout/guide.md`, on adaptive presentations).
+The dock (`useCollapseOnScroll`) collapses on scroll-down with the domain's dead zone — 6px of intent either way, always expanded within 24px of the top and at `scrollHeight - 2`.
 
 ## Scroll spy
 

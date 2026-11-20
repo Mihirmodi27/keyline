@@ -6,16 +6,6 @@ The numbers behind the `## Dials` table, the reasoning that sets them, and how t
 
 The eye needs time in proportion to the distance it travels and the area it re-reads: a background colour changing under a 40px button is one fixation, a panel sliding in is a new region to parse, and the whole page changing colour is a re-read of everything.
 
-| Area changing | Role | editorial | product | expressive |
-|---|---|---|---|---|
-| A pressed element's own fill or scale | `duration.instant` | 0 | 0 | 0 |
-| One property, no position | `duration.micro` | 100ms | 80ms | 120ms |
-| One small element | `duration.state` | 150ms | 100ms | 200ms |
-| A small element and its surroundings | `duration.popover` | 200ms | 150ms | 280ms |
-| A large region entering or collapsing | `duration.overlay` | 300ms | 200ms | 450ms |
-| The viewport, on the critical path | `duration.route` | 250ms | — | 400ms |
-| Everything, at once | `duration.theme` | 400ms | 250ms | 600ms |
-
 `duration.route` sits below `duration.overlay` because law 3 caps it: a page transition is latency the user blames on the product. Below ~200ms a full-viewport fade looks like a rendering glitch, so `product` drops it rather than shortening it.
 
 **If unsure which tier, it's `duration.state`**, which does most of the work in every preset. `product` is shortest because its user is fluent and repeats everything; `expressive` is longest on entrances because they are usually seen once.
@@ -35,17 +25,9 @@ An exit runs at about two-thirds of its entrance, on `ease.exit` (an `ease-in`, 
 
 ## Curves
 
-| Role | editorial | product | expressive |
-|---|---|---|---|
-| `ease.standard` | `cubic-bezier(0.22, 1, 0.36, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.34, 1.2, 0.64, 1)` |
-| `ease.colour` | `ease` | `ease-out` | `ease` |
-| `ease.exit` | `ease-in` | `ease-in` | `ease-in` |
-
 `editorial`'s curve decelerates hard and never leaves [0, 1], so it is legal on every property. `product`'s front-loads even more, so a 100ms transition has visibly arrived by 50ms, and doesn't overshoot either. `expressive`'s end control point above 1 overshoots slightly — physical on a transform, never a bounce — which costs law 5's floor check on every track.
 
 **Where `ease.standard` overshoots, find every track carrying a floored property** — `blur()`, `brightness()`, `saturate()` toward 0, a radius toward 0, a scale that must not invert — and give it a monotone curve. `cubic-bezier(0.16, 1, 0.3, 1)` arrives as decisively without passing its target: the same intent, legal for the property, not a second character. Record it in `DESIGN.md` as a proposed role, `ease.floor`, if needed.
-
-A theme cross-fade is always monotone too: it is the largest change available, and overshoot on colour is a wobble in the light.
 
 ### Library equivalents
 
@@ -135,5 +117,5 @@ A worked case: a codebase with 31 distinct durations.
 2. **Name each cluster's role** by the area it changes, not its name in code: a `--slow` token on every tooltip is `duration.popover`.
 3. **Compare with the preset.** A consistent cluster within ~20ms of the dial keeps its value, recorded, because users already know its rhythm; a scattered one snaps to the dial.
 4. **Check the ordering.** Tooltips (popover) that outrun drawers (overlay) put the ladder upside down: an open issue whatever the numbers.
-5. **Class what's left** under law 4 or list it as a stray; nothing remains unclassed. One component can hold both: in a Glass preset gallery, a photograph dissolving to the next is the subject, but the same photograph moving between layouts is state, in the overlay tier.
+5. **Class what's left** under law 4 or list it as a stray; nothing remains unclassed.
 6. **Write it to `DESIGN.md`** with the counts: *"`duration.state` → `--dur-fast` 150ms; 42 uses; 9 strays at 160–180ms snapped."*

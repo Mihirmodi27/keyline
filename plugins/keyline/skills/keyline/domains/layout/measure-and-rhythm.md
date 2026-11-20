@@ -26,10 +26,6 @@ These are text widths; add two `gutter`s for the container. A longer line needs 
 
 The narrowest measure is the smallest supported viewport minus two `gutter`s — 360 − 2 × 20 = 320px, say. If the longest real `type.title` breaks into four lines there, or a long word overflows, fix the type ladder rather than shrinking the title on phones; a responsive type step usually means one size is too large for the narrowest column. The exception is an editorial article title, which takes its one phone step from the type dials. For a word that can't fit (a long compound, a URL), give prose `overflow-wrap: anywhere` rather than letting it widen the page.
 
-### Why every template shares it
-
-An index summary and its detail page are one piece of content at two lengths. With a 720px article and a 640px index, every click moves the text sideways and the reader rereads the first line to find their place — on every navigation, which is why a second measure needs a decision in `DESIGN.md`, not just a class.
-
 ## Page structure per preset
 
 ### Editorial — one column
@@ -59,15 +55,15 @@ Top to bottom, every page in the shell has the same parts, so a reader learns on
 | Part | Shape |
 |---|---|
 | Header bar | About 44px; breadcrumb at the start, the page's own actions at the end as quiet ghost buttons, related ones together (search beside upload); the page title at the nav's size, not a display heading. Tabs take their own row under it |
-| Stat strip | The figures under the header (patterns law 12 picks which), parted by hairlines, at the type guide's figure size; each filters the table below to what it counts, and shows when it's the active filter |
-| Toolbar | Search, then filters as icons with tooltips — a text label on every filter crowds the bar — then the view switch; on touch the filters open as a labelled sheet |
+| Stat strip | The figures patterns law 12 picks, parted by hairlines, at the type guide's figure size; each a filter on the table below (law 3), showing when it's active |
+| Toolbar | Search, then filters as icons (patterns law 8), then the view switch; on touch the filters open as a labelled sheet |
 | Content | The table, board or list, at the panel's full width |
 
 **The table.** One shared component on every page, in the style the product chose from layout law 3 (`table.style`): rows around 44px at one height, hairlines between rows only (no column rules), a plain-fill hover, `text.primary` header labels. A table that doesn't use it is a second table style.
 
 **The group bar.** One shared component: a tinted band about 36px tall holding a chevron, the group's name, its count and an add action, sticky under the header row while its group scrolls. How long lists open, summarise and search is patterns law 8.
 
-**Forms.** A form or settings page caps at `measure.form`, left-aligned in the panel: at the panel's full width a switch ends up a screen's width from its label. The field that decides the rest goes first, at the form's full width — a category before the free text that depends on it.
+**Forms.** A form or settings page caps at `measure.form`, left-aligned in the panel: at the panel's full width a switch ends up a screen's width from its label. The field that decides the rest goes first (patterns law 13).
 
 **Overviews and dashboards.** What a dashboard holds and in what order is patterns law 12; on the page, each of its sections is parted from the next by a full-bleed hairline (layout law 3).
 
@@ -95,13 +91,9 @@ Half-steps (6px, 10px, 14px, 44px) are legitimate when a ratio lands between who
 
 | Relationship | Inner | Outer | Ratio |
 |---|---|---|---|
-| Prose heading → its paragraph | 12px | 44px above | ≈ 3.7:1 |
-| List items → the next block | 8px | 24px | 3:1 |
-| Card title → its body, cards in a stack | 6px | 20px between cards | ≈ 3.3:1 |
 | Inside a dense card: meta line → title, title → details | 6px | 12px | 2:1 |
 | Board cards → the next lane | 8px between cards | 12px between lanes | 1.5:1, held by the lane's own edge |
 | Field label → its input, fields in a form | 4–6px | 16px | ≈ 3:1 |
-| Role title → its dates | 2px | 6px | 3:1 |
 
 Ratios cluster between 2:1 and 4:1. A form with `gap: 16px` on everything puts each label as far from its input as from the one above, and on a long form readers attach labels to the wrong field. A border round every field only adds noise over the spacing bug; tighten label-to-input to 4–6px and the form groups itself. The same goes for a screen called cluttered: check its gaps against this table — padding inside a card (12px on a dense board), tiers within it, gaps between peers — before reaching for colour, weight or another rule.
 
@@ -153,8 +145,6 @@ In prose, a short closing block that reads as a coda follows on without a rule; 
 | `svh` | The height with chrome fully shown | A hero that must never be cut off |
 | `lvh` | The height with chrome fully hidden | Rarely — a background that must always cover |
 | `vh` | Equal to `lvh` on most mobile browsers | Avoid; a `100vh` element's bottom sits under the address bar |
-
-A sticky rail is capped at `calc(100dvh - top offset - bottom margin)` with `overflow-y: auto`.
 
 ## Worked example: *Manifest*
 

@@ -26,7 +26,7 @@ Three numbers carry almost everything: **150 / 200 / 300**. **Route is 260ms**, 
 
 Glass uses two of law 4's classes:
 
-**The subject of the moment.** Stepping between gallery photographs dissolves over **620ms**: the photograph *is* the content, and a noise-thresholded dissolve needs time to read as a dissolve rather than a cut. The same photo's flight between two layouts stays at 420ms, in the overlay tier, because that *is* a state change with the photo on screen at both ends. **Same component, two durations, decided by whether the motion is the subject or the report.**
+**The subject of the moment.** Stepping between gallery photographs dissolves over **620ms**: the photograph *is* the content, and a noise-thresholded dissolve needs time to read as a dissolve rather than a cut. The same photo's flight between two layouts stays at 420ms, in the overlay tier, because that *is* a state change with the photo on screen at both ends.
 
 **A once-a-session set piece.** The opening screen runs 560ms in, holds 1400ms, about 2.5 seconds in all, defensible only because it plays once per tab (§14).
 
@@ -41,7 +41,7 @@ One curve for the whole site. The `1.1` end control point overshoots slightly an
 - **100ms opacity hovers and icon fills** (§13): `ease-out`. Opacity entrances (`.reveal`, the route fade) keep the house curve on purpose: on opacity the overshoot clamps at 1.
 - **The theme crossfade**: plain `ease`.
 - **Anything spring-driven**: no bezier at all.
-- **Any track that also drives a filter**, or any property floored at zero (law 5): expo-out, `cubic-bezier(0.16, 1, 0.3, 1)`, which never exceeds 1. It is the same intent in a curve legal for the property, not a second character.
+- **Any track that also drives a filter**, or any property floored at zero (law 5): expo-out, `cubic-bezier(0.16, 1, 0.3, 1)`, which never exceeds 1.
 
 → The tiers in code, the theme crossfade, and the overshoot: `glass/motion/easing-and-duration.md`
 
@@ -64,8 +64,6 @@ const CROSS = { type: "spring", stiffness: 380, damping: 30 } as const;
 // Closing: flat and quick.
 const CLOSE = { duration: 0.13, ease: "easeIn" } as const;
 ```
-
-Opacity is split out of every spring, as `SLIDE` does (law 6).
 
 → How these numbers were arrived at: `glass/motion/springs.md`
 
@@ -230,8 +228,6 @@ variants={{
 
 "Seen" is recorded in `onAnimationComplete`, which also makes a second open in one visit as quiet as a second visit. The gate, the hydration rule and the "seen" bookkeeping are in `domains/motion/guards.md`.
 
-Collapsibles animate height and stay mounted (law 11), so the content stays in the served HTML for a crawler or an `llms.txt`.
-
 ## Assets
 
 - `glass/motion/assets/motion-tokens.css` — easing curve, state durations, `.reveal`, route fade, theme crossfade.
@@ -245,11 +241,10 @@ Collapsibles animate height and stay mounted (law 11), so the content stays in t
 The domain checklist first; then glass's values:
 
 - [ ] Every duration on the ladder: no 250ms, 500ms or 1s.
-- [ ] Off-ladder timing is the subject of the moment (the 620ms dissolve) or a once-a-session set piece, and says which.
-- [ ] `--ease-geist` everywhere, opacity entrances included, plus `ease-out` for 100ms opacity hovers and icon fills, plain `ease` for the theme fade, and expo-out on any track driving a filter.
+- [ ] Off-ladder timing is the subject of the moment (the 620ms dissolve) or a once-a-session set piece.
+- [ ] `--ease-geist` everywhere, opacity entrances included, plus `ease-out` for 100ms opacity hovers and 200ms icon fills, plain `ease` for the theme fade, and expo-out on any track driving a filter.
 - [ ] Menus open on the `GROW`/`CROSS` pair and close on `CLOSE`.
 - [ ] Hover timed by area: a link 100ms, a card-sized wash 200ms.
 - [ ] No translate on hover, bar the folder's rising cards.
-- [ ] Icon fills cross-fade at 200ms `ease-out`.
 - [ ] `LazyMotion` + `m` + `strict`; no bare `motion.*`.
 - [ ] Dense hover surfaces carry `data-quiet-hover`.

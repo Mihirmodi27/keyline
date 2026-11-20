@@ -86,15 +86,15 @@ window.addEventListener("keydown", (e) => {
 });
 ```
 
-**Every drag has a keyboard path**: the row menu's "Move to…" opens a list of columns or dates; on a focused card, a shortcut can open it directly. **Shortcuts are shown where the action lives** — beside the menu item, in the tooltip, in the palette — from the one map in `DESIGN.md`, so the three never disagree.
+A drag's keyboard path (law 7) is the row menu's "Move to…", opening a list of columns or dates; on a focused card, a shortcut can open it directly.
 
 ## Launchers and toolbars
 
-**A launcher asks the fewest questions the task has.** A record button that opens a form of six fields makes the most frequent action the slowest. Ask the one question that routes the result — which project, or a personal note — and default everything else, editable afterwards.
+A record button that opens a form of six fields makes the most frequent action the slowest (law 8): ask the one question that routes the result and default everything else, editable afterwards.
 
-**Toolbar filters are icons with tooltips**, each with its active state shown on the icon and a count when it holds several values. Text on every filter crowds the bar and pushes the page's own actions off narrow screens. The active filters show as removable chips under the bar, where they also explain an empty result.
+Each filter icon (law 8) shows its active state, and a count when it holds several values; text on every filter pushes the page's own actions off narrow screens. The active filters show as removable chips under the bar, where they also explain an empty result.
 
-**Long admin lists** group into collapsible bars, closed by default:
+**Long admin lists** (law 8), each bar's summary in this form:
 
 ```
 ▸ Admins        3 of 12 with access
@@ -102,24 +102,22 @@ window.addEventListener("keydown", (e) => {
 ▸ Guests        0 of 4
 ```
 
-Each bar's summary answers what the reader would open it to check. A search opens every group it matches and highlights the match; clearing the search restores what was open before.
+A search highlights the match, and clearing it restores what was open before.
 
 ## Dashboards
 
-**The order**: first the one item waiting on the reader, with the action that moves it (law 12); then overview (where things stand: a few figures), trends (which way they're moving: one or two charts over a sensible window), action items (what needs the reader: a short list, each item one click from done). Anything that answers none of the three goes — a recent-activity feed is the usual casualty, unless the product or its brief requires it; then it stays, built to earn its place (`commands/refine.md`).
+**The order** is law 12's: overview is a few figures, trends one or two charts over a sensible window, action items a short list with each item one click from done. A recent-activity feed is the usual casualty.
 
-**Wireframe first**, in boxes and words, and share it before building. Questions to settle on the wireframe:
+Settle these on the wireframe, in boxes and words (law 12):
 
 - Which three to five figures, and what each one counts — its label names the noun.
 - Which figures report a problem (and so take a status colour while they do) and which are plain counts.
 - What the reader does next from each action item.
 - What the page shows on a new account with no data — usually the action items section offering the first action.
 
-**A long page is fine.** Hiding action items behind tabs to keep the page short moves the cost to the reader. The essentials and action items sit above the fold; what scrolls is detail.
+Hiding action items behind tabs to keep the page short moves the cost to the reader (law 12).
 
 **A chart earns its place at a glance.** One whose purpose isn't clear without studying it is replaced by something legible: progress steps, a figure, a list.
-
-**A state column never shows a bare status word.** It uses the product's one status marker (`status.*`, chosen in `DESIGN.md` `## Colour`), so state reads the same in the table as everywhere else.
 
 **A scoped overview reuses the global pipeline**:
 

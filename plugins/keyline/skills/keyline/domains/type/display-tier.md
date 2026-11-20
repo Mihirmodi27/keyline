@@ -96,13 +96,7 @@ A display swap is the most visible there is: a two-line headline can become thre
 - Metric-match its fallback on `size-adjust` **and** the vertical overrides; a width-only match still changes line height.
 - Subset it. A dozen words need Latin at most, often less.
 
-## One display moment
-
-Law 3: there is one loudest thing. Every section opener at display size flattens the hierarchy — all shout, none is heard. Openers are `type.heading`; for presence, give them space, not size.
-
 ## Failures worth recognising
 
-- **The big title.** Display at 1.2 × title: hero and page heading blur, and the page looks under-designed, not restrained.
 - **The phone wall.** Derived at desktop only, clamped at 64px minimum: a 40-character headline fills a phone with five lines.
-- **The zoom fail.** `font-size: 7vw`. Right at every width, unchanged at 200% zoom.
 - **The reflow.** No metric-matched fallback: the headline swaps, gains a line, and the call to action jumps 90px as the visitor reaches for it.

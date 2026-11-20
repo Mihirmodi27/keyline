@@ -126,10 +126,6 @@ The re-render failure hides well: a utility applied during a hover can outrank t
 
 **Any CSS that hides content pending JavaScript needs a `<noscript>` reset**, whether a reveal, a hydration class or a skeleton.
 
-### Collapsibles
-
-Animate the height (`grid-template-rows: 0fr` ↔ `1fr`) and keep the content mounted, `inert` and `aria-hidden` while shut, so a tab press or screen reader meets the trigger, not hidden prose, and search still finds the content in the served HTML.
-
 ## Set pieces
 
 Decide before the first pixel, in a blocking inline script in the document head:

@@ -41,8 +41,6 @@ Every block's classes â€” lead, body, keyline, note, h2, quote, figure, lists â€
 | Figure | `my-9` (36px) | |
 | List | `mb-6`, items `space-y-2` | Matches paragraph spacing so a list reads as one block. |
 
-The heading's 40 above and 12 below, ~3.3:1, is the domain's asymmetric heading space; the keyline is its symmetric exception.
-
 ## What the code doesn't say
 
 - **Prose headings** match a page-level section heading and the detail page's own `<h1>`: three levels at 16px, separated by position and spacing. The alternative was an in-body heading larger than the page title.

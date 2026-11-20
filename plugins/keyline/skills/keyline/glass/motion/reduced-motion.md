@@ -10,11 +10,9 @@ The rows where glass sets a value or has a component the domain table doesn't na
 |---|---|---|
 | Spring slide (highlight, tooltip) | 150ms tween | The state change is the message; physics is decoration. |
 | Squash-and-stretch open | Plain 150ms fade | Presence still communicated, no scaling. |
-| Card lift on hover | No hover variant at all | Motion is the whole interaction; static is correct. |
 | Press scale | **Keep it** | 8% on a 40px button, 0ms: below any threshold of concern. |
 | First-open theatre (staggered lines) | Same open, zero-length transitions | The disclosure opens; the choreography doesn't run. |
 | A GPU dissolve between images | Fall back to the plain `<img>` | The no-WebGL path, already built. |
-| Icon fill crossfade | Instant swap (`motion-reduce:transition-none`) | The state is the message; the 200ms fade isn't. |
 
 ## In JavaScript
 

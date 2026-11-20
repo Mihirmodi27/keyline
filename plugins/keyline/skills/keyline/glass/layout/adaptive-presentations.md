@@ -42,8 +42,6 @@ function useNavPrefs() {
 }
 ```
 
-The collapse-on-scroll effect bails out entirely unless `(hover: hover) and (pointer: fine)` matches, so touch never attaches the listener (layout law 8).
-
 ### The `sync` subtlety
 
 Both docks are always mounted (hidden by CSS), each with its own copy of the preferences, so a change in the desktop settings box before the viewport crossed the breakpoint would leave the mobile sheet showing a stale toggle.
@@ -93,10 +91,6 @@ export function useGalleryLayout() {
 ### The choice doesn't persist
 
 The theme persists to `localStorage` forever; the gallery layout lives in module memory, so a fresh load, a reload and a move between galleries all open on the wall (layout law 9; the reason is in §6 of the guide).
-
-### The switch carries the position
-
-Find the item nearest the viewport's centre before the outgoing layout unmounts and open the incoming one there — the measurement is `centreFrame` in `glass/motion/shared-element.md`.
 
 ### Each tile declares its own aspect ratio
 
