@@ -16,7 +16,7 @@
  */
 export function auditProbe({ viewport, theme, firstPass, limit = 12 }) {
   const out = [];
-  const { sel, box, visible, label: accessibleName, overflow } = window.__kl;
+  const { sel, box, measurable: visible, label: accessibleName, overflow } = window.__kl;
   const push = (f) => out.push(f);
   // The layout width: a phone browser widens innerWidth to fit content that overflows, which would hide the overflow.
   const vw = document.documentElement.clientWidth || window.innerWidth;

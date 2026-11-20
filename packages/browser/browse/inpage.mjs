@@ -1,6 +1,6 @@
 /**
  * The helpers every piece of Keyline's page code shares, written once: what
- * counts as visible, an element's box on the full-page shot, a selector for
+ * the audit measures and what the smoke test sees, an element's box on the full-page shot, a selector for
  * it, its accessible name, and where a page is wider than its screen.
  *
  * They run in the page, so they're one function serialised as source,
@@ -47,17 +47,24 @@ function keylineHelpers() {
     return { x: Math.round(r.left + window.scrollX), y: Math.round(r.top + window.scrollY), w: Math.round(r.width), h: Math.round(r.height) };
   };
 
-  /**
-   * Whether an element is rendered for a reader to see: bigger than a hairline,
-   * not hidden, transparent or clipped to nothing (the .sr-only pattern), and
-   * not inside something hidden from everyone but the eye or set aside
-   * (aria-hidden, hidden, inert).
+  /*
+   * Two tests of whether an element can be seen, one per job. They differ on
+   * purpose: each is what its checks have always used, and the visibility
+   * test (test/visibility.test.mjs) holds each to it.
    */
-  const visible = (el) => {
-    if (!el || el.nodeType !== 1 || !el.isConnected) return false;
+
+  /**
+   * What the audit measures: text and boxes a reader is shown and a screen
+   * reader reads. Bigger than a hairline, not hidden or transparent, not
+   * clipped to nothing (the .sr-only pattern), and not inside aria-hidden,
+   * hidden or inert. Off-page elements count (a carousel's later slides are
+   * read), and so does a content-visibility:auto section the browser is
+   * skipping, since its styles are still there to measure.
+   */
+  const measurable = (el) => {
+    if (!(el instanceof Element)) return false;
     const r = el.getBoundingClientRect();
     if (r.width <= 2 || r.height <= 2) return false;
-    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) return false;
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
     if ((cs.clip && cs.clip !== "auto") || /inset\(50%\)/.test(cs.clipPath)) return false;
@@ -66,15 +73,23 @@ function keylineHelpers() {
   };
 
   /**
-   * Visible and on the page: not pushed off its left or right edge or above
-   * its top, as a closed drawer or an off-canvas menu is. What a person
-   * clicking through can reach; the audit measures the wider `visible`, so
-   * a carousel's later slides are still read.
+   * What the smoke test sees, as a person clicking through does: something on
+   * the page now (not pushed off its left or right edge or above its top),
+   * rendered, not faded out with an ancestor and not clipped to nothing.
+   * aria-hidden doesn't hide anything from the eye, so a control or a spinner
+   * inside it still counts; a 2px loading bar does too.
    */
   const shown = (el) => {
-    if (!visible(el)) return false;
+    if (!el || !el.isConnected || el.nodeType !== 1) return false;
     const r = el.getBoundingClientRect();
-    return !(r.right <= 0 || r.left >= document.documentElement.clientWidth || r.bottom + window.scrollY <= 0);
+    if (r.width < 2 || r.height < 2) return false;
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) return false;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
+    const vw = document.documentElement.clientWidth;
+    if (r.right <= 0 || r.left >= vw || r.bottom + window.scrollY <= 0) return false;
+    if (cs.clip === "rect(0px, 0px, 0px, 0px)" || cs.clipPath === "inset(50%)") return false;
+    return true;
   };
 
   /**
@@ -172,7 +187,7 @@ function keylineHelpers() {
     return list.filter(shown);
   };
 
-  window.__kl = { sel, box, visible, shown, label, name, clean, overflow, abs, noHash, words, overlays };
+  window.__kl = { sel, box, measurable, shown, label, name, clean, overflow, abs, noHash, words, overlays };
   // The names the first helpers went by, for page code written against them.
   window.__keylineSelector = function (el) {
     return sel(el);
