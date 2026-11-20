@@ -23,7 +23,7 @@ const GUARD = "scripts/guard.mjs";
 const BEGIN = "# >>> keyline guard";
 const END = "# <<< keyline guard";
 
-export const GUARD_USAGE = `keyline guard — check each UI file as the agent writes it.
+const GUARD_USAGE = `keyline guard — check each UI file as the agent writes it.
 
   npx trykeyline guard --install [--tool claude-code|codex]
                        add a post-edit hook: every UI file the agent edits is
@@ -124,12 +124,12 @@ function pluginEnabled(root) {
   return null;
 }
 
-function installHook(id, root, { force, log }) {
+function installHook(id, root, { force }) {
   const a = AGENTS[id];
   if (id === "claude-code" && !force) {
     const where = pluginEnabled(root);
     if (where) {
-      log(`The Keyline plugin is on (${where.replace(home, "~")}), and it runs the guard already. Nothing added; --force adds it anyway.`);
+      console.log(`The Keyline plugin is on (${where.replace(home, "~")}), and it runs the guard already. Nothing added; --force adds it anyway.`);
       return;
     }
   }
@@ -139,7 +139,7 @@ function installHook(id, root, { force, log }) {
     mkdirSync(dirname(skill), { recursive: true });
     rmSync(skill, { recursive: true, force: true });
     cpSync(SOURCE, skill, { recursive: true });
-    log(`✓ installed the skill for ${a.title} → ./${relative(root, skill)} (the guard runs from it)`);
+    console.log(`✓ installed the skill for ${a.title} → ./${relative(root, skill)} (the guard runs from it)`);
   }
   const path = a.settings(root);
   const settings = readJson(path);
@@ -148,19 +148,19 @@ function installHook(id, root, { force, log }) {
   settings.hooks[a.event] ??= [];
   settings.hooks[a.event].push({ matcher: a.matcher, hooks: [{ type: "command", command: a.command(skill, root), timeout: 10 }] });
   writeJson(path, settings);
-  log(`✓ ${a.title}: guard added to ./${relative(root, path)}`);
-  if (id === "codex") log("  Codex runs project hooks once you trust the project's .codex/ folder — it asks the first time.");
+  console.log(`✓ ${a.title}: guard added to ./${relative(root, path)}`);
+  if (id === "codex") console.log("  Codex runs project hooks once you trust the project's .codex/ folder — it asks the first time.");
 }
 
-function uninstallHook(id, root, { log }) {
+function uninstallHook(id, root) {
   const a = AGENTS[id];
   const path = a.settings(root);
-  if (!existsSync(path)) return log(`· ${a.title}: no guard in ./${relative(root, path)}`);
+  if (!existsSync(path)) return console.log(`· ${a.title}: no guard in ./${relative(root, path)}`);
   const settings = readJson(path);
-  if (!strip(settings, a.event)) return log(`· ${a.title}: no guard in ./${relative(root, path)}`);
+  if (!strip(settings, a.event)) return console.log(`· ${a.title}: no guard in ./${relative(root, path)}`);
   if (Object.keys(settings).length === 0 && id === "codex") rmSync(path);
   else writeJson(path, settings);
-  log(`✓ ${a.title}: guard removed from ./${relative(root, path)}`);
+  console.log(`✓ ${a.title}: guard removed from ./${relative(root, path)}`);
 }
 
 /* ── git pre-commit ─────────────────────────────────────────────────────── */
@@ -175,7 +175,7 @@ function hooksDir(root) {
  * installer puts it, then in node_modules, then asks npx, so it keeps working
  * whichever way the project installed Keyline.
  */
-export const PRE_COMMIT_BLOCK = `${BEGIN} — checks staged UI files; \`npx trykeyline guard --pre-commit --uninstall\` removes this
+const PRE_COMMIT_BLOCK = `${BEGIN} — checks staged UI files; \`npx trykeyline guard --pre-commit --uninstall\` removes this
 keyline_guard=
 for keyline_dir in .claude/skills/keyline .agents/skills/keyline .windsurf/skills/keyline node_modules/trykeyline/plugins/keyline/skills/keyline; do
   if [ -f "$keyline_dir/${GUARD}" ]; then keyline_guard="$keyline_dir/${GUARD}"; break; fi
@@ -187,36 +187,36 @@ else
 fi
 ${END}`;
 
-export function withoutBlock(text) {
+function withoutBlock(text) {
   return text.replace(new RegExp(`\\n?${BEGIN}[\\s\\S]*?${END}\\n?`, "g"), "\n").replace(/\n{3,}/g, "\n\n");
 }
 
-function installPreCommit(root, { log }) {
+function installPreCommit(root) {
   const dir = hooksDir(root);
   if (!dir) throw new Error("--pre-commit needs a git repository");
   const path = join(dir, "pre-commit");
   const existing = existsSync(path) ? readFileSync(path, "utf8") : "";
   const base = withoutBlock(existing).trimEnd() || "#!/bin/sh";
-  if (existing && !existing.includes(BEGIN) && /^\s*exec\b/m.test(existing)) log("  Your pre-commit hook has an `exec` line, so a block after it never runs — move the Keyline block above it.");
+  if (existing && !existing.includes(BEGIN) && /^\s*exec\b/m.test(existing)) console.log("  Your pre-commit hook has an `exec` line, so a block after it never runs — move the Keyline block above it.");
   mkdirSync(dir, { recursive: true });
   writeFileSync(path, `${base}\n\n${PRE_COMMIT_BLOCK}\n`);
   chmodSync(path, 0o755);
-  log(`✓ pre-commit: staged UI files are checked before each commit (${path.replace(root + "/", "./").replace(home, "~")})`);
+  console.log(`✓ pre-commit: staged UI files are checked before each commit (${path.replace(root + "/", "./").replace(home, "~")})`);
 }
 
-function uninstallPreCommit(root, { log }) {
+function uninstallPreCommit(root) {
   const dir = hooksDir(root);
   const path = dir && join(dir, "pre-commit");
-  if (!path || !existsSync(path) || !readFileSync(path, "utf8").includes(BEGIN)) return log("· pre-commit: no guard to remove");
+  if (!path || !existsSync(path) || !readFileSync(path, "utf8").includes(BEGIN)) return console.log("· pre-commit: no guard to remove");
   const rest = withoutBlock(readFileSync(path, "utf8")).trim();
   if (!rest || rest === "#!/bin/sh") rmSync(path);
   else writeFileSync(path, rest + "\n");
-  log("✓ pre-commit: guard removed");
+  console.log("✓ pre-commit: guard removed");
 }
 
 /* ── The command ────────────────────────────────────────────────────────── */
 
-export async function guardCommand(argv, { cwd = process.cwd(), log = console.log } = {}) {
+export async function guardCommand(argv) {
   const opts = { install: false, uninstall: false, preCommit: false, force: false, tools: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -239,7 +239,7 @@ export async function guardCommand(argv, { cwd = process.cwd(), log = console.lo
         opts.tools.push(id);
       }
     } else if (a === "-h" || a === "--help") {
-      log(GUARD_USAGE);
+      console.log(GUARD_USAGE);
       return 0;
     } else {
       console.error(`keyline guard: unknown option ${a} (try --help)`);
@@ -247,19 +247,19 @@ export async function guardCommand(argv, { cwd = process.cwd(), log = console.lo
     }
   }
   if (!opts.install && !opts.uninstall && !opts.preCommit) {
-    log(GUARD_USAGE);
+    console.log(GUARD_USAGE);
     return 0;
   }
-  const root = resolve(cwd);
+  const root = process.cwd();
   try {
     if (opts.uninstall) {
-      if (opts.preCommit) uninstallPreCommit(root, { log });
+      if (opts.preCommit) uninstallPreCommit(root);
       // Uninstall with no --tool takes the guard out of every agent's settings.
-      if (!opts.preCommit || opts.tools.length) for (const id of opts.tools.length ? opts.tools : Object.keys(AGENTS)) uninstallHook(id, root, { log });
+      if (!opts.preCommit || opts.tools.length) for (const id of opts.tools.length ? opts.tools : Object.keys(AGENTS)) uninstallHook(id, root);
       return 0;
     }
-    if (opts.preCommit) installPreCommit(root, { log });
-    if (opts.install) for (const id of opts.tools.length ? opts.tools : ["claude-code"]) installHook(id, root, { force: opts.force, log });
+    if (opts.preCommit) installPreCommit(root);
+    if (opts.install) for (const id of opts.tools.length ? opts.tools : ["claude-code"]) installHook(id, root, { force: opts.force });
     return 0;
   } catch (e) {
     console.error(`keyline guard: ${e.message}`);

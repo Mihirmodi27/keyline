@@ -21,11 +21,11 @@ const PACKAGE = "trykeyline-browser";
 const BIN = "bin/trykeyline-browser.mjs";
 
 /** The bin of a local trykeyline-browser at `version`, or null. */
-export function localBrowser(version, { cwd = process.cwd() } = {}) {
+function localBrowser(version) {
   const checkout = fileURLToPath(new URL(`../packages/browser/${BIN}`, import.meta.url));
   if (existsSync(checkout)) return checkout;
   try {
-    const pkg = createRequire(join(cwd, "noop.js")).resolve(`${PACKAGE}/package.json`);
+    const pkg = createRequire(join(process.cwd(), "noop.js")).resolve(`${PACKAGE}/package.json`);
     if (JSON.parse(readFileSync(pkg, "utf8")).version === version) return join(dirname(pkg), BIN);
   } catch {
     // Not installed in the project.

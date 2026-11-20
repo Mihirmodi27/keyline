@@ -6,7 +6,7 @@
  *   keyline check --changed origin/main --format github     annotations on the PR's lines
  *                                                           (scripts/check/github.mjs, in the skill)
  *   node ci/github.mjs summary keyline.json                 the run as Markdown, for $GITHUB_STEP_SUMMARY
- *   node ci/github.mjs comment keyline.json [--pr N] [--repo owner/name]
+ *   node ci/github.mjs comment keyline.json [--pr N] [--repo owner/name] [--sha SHA]
  *                                                           post or update ONE summary comment on the PR
  *
  * GitHub shows at most ten errors and ten warnings per step as annotations;
@@ -26,6 +26,9 @@ import { toAnnotate } from "../plugins/keyline/skills/keyline/scripts/check/gith
 
 export const MARKER = "<!-- keyline-check -->";
 
+/** How many findings the summary lists; the rest are a count and the command that shows them. */
+const TOP = 10;
+
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const escMd = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
 
@@ -33,7 +36,7 @@ const escMd = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
  * The run as Markdown: the counts, then the findings that matter most. With
  * `repo` and `sha`, each location links to its line.
  */
-export function summary(report, { repo = null, sha = null, server = "https://github.com", top = 10, prefix = report.prefix ?? "" } = {}) {
+export function summary(report, { repo = null, sha = null, server = "https://github.com", prefix = report.prefix ?? "" } = {}) {
   const out = [MARKER, "### Keyline"];
   const against = report.baseline;
   const scope = report.changed ? ` in ${plural(report.changed.files, "changed file")} since \`${report.changed.base}\`` : ` in ${plural(report.files, "file")}`;
@@ -54,8 +57,8 @@ export function summary(report, { repo = null, sha = null, server = "https://git
       return repo && sha ? `[${escMd(text)}](${server}/${repo}/blob/${sha}/${path.split("/").map(encodeURIComponent).join("/")}${f.line ? `#L${f.line}` : ""})` : `\`${escMd(text)}\``;
     };
     out.push("", "| | Rule | Where | |", "|---|---|---|---|");
-    for (const f of shown.slice(0, top)) out.push(`| ${f.severity} | \`${f.rule}\` | ${link(f)} | ${escMd(f.message)} |`);
-    if (shown.length > top) out.push("", `…and ${shown.length - top} more. Run \`npx trykeyline check${report.changed ? ` --changed ${report.changed.base}` : ""}${against ? " --baseline" : ""}\` to see them all.`);
+    for (const f of shown.slice(0, TOP)) out.push(`| ${f.severity} | \`${f.rule}\` | ${link(f)} | ${escMd(f.message)} |`);
+    if (shown.length > TOP) out.push("", `…and ${shown.length - TOP} more. Run \`npx trykeyline check${report.changed ? ` --changed ${report.changed.base}` : ""}${against ? " --baseline" : ""}\` to see them all.`);
   }
   if (against && report.fixed?.length) {
     out.push("", `<details><summary>Fixed since the baseline (${report.fixed.length})</summary>`, "");
@@ -74,7 +77,7 @@ function gh(args, { input } = {}) {
 }
 
 /** The PR number from the event that started the workflow, when there is one. */
-export function prFromEvent(path = process.env.GITHUB_EVENT_PATH) {
+function prFromEvent(path = process.env.GITHUB_EVENT_PATH) {
   try {
     const event = JSON.parse(readFileSync(path, "utf8"));
     return event.pull_request?.number ?? (event.issue?.pull_request ? event.issue.number : null);
@@ -113,7 +116,7 @@ export function comment(report, { repo, pr, sha, server, run = gh, log = (m) => 
   }
 }
 
-export function main(argv) {
+function main(argv) {
   const [cmd, file, ...rest] = argv;
   const opt = (name) => {
     const i = rest.indexOf(`--${name}`);

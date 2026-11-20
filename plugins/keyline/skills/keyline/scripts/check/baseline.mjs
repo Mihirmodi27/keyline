@@ -10,8 +10,9 @@
  * A finding is matched by a fingerprint of its rule, its file and the text of
  * its line (trimmed, whitespace collapsed), never its line number, so code
  * inserted above it doesn't make it new. A project-wide finding is matched on
- * its rule alone. Identical lines with the same finding
- * are counted: two today against one in the baseline is one new finding.
+ * its rule alone, or on its rule and area when it's counted per area of
+ * DESIGN.md. Identical lines with the same finding are counted: two today
+ * against one in the baseline is one new finding.
  *
  * .keyline/baseline.json:
  *
@@ -19,7 +20,8 @@
  *     "version": 1,
  *     "tool": "keyline check",
  *     "created": ISO,
- *     "findings": [ { "fingerprint": "9f2c…", "rule", "severity", "file", "line", "message" } ]
+ *     "findings": [ { "fingerprint": "9f2c…", "rule", "severity", "file", "line", "message",
+ *                     "scope": "project" (a project-wide finding only) } ]
  *   }
  *
  * Commit it. Re-save it when findings are fixed, so a fixed finding that comes

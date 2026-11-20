@@ -9,16 +9,17 @@
  *
  * As a hook it reads the edited file's path from the payload (Claude Code's
  * PostToolUse, and Codex's, whose apply_patch carries paths inside the patch),
- * checks that one file against the project's DESIGN.md, and prints errors and
- * warnings as `hookSpecificOutput.additionalContext`, which the model reads
- * beside the tool result. A clean file, a file that isn't UI, or anything that
- * goes wrong prints nothing: the guard never blocks an edit.
+ * checks that one file against the project's DESIGN.md, and prints errors,
+ * warnings, and the info findings whose fix is a token or component the
+ * project already has, as `hookSpecificOutput.additionalContext`, which the
+ * model reads beside the tool result. A clean file, a file that isn't UI, or
+ * anything that goes wrong prints nothing: the guard never blocks an edit.
  *
  * Off: KEYLINE_GUARD=off in the environment, `| Guard | off |` under ## Profile
  * in DESIGN.md, or `keyline-ignore-file` in the file itself.
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check, parseCheckArgs, run } from "./check.mjs";
 import { isMain } from "./check/cli.mjs";
@@ -31,7 +32,7 @@ const MAX_SHOWN = 8;
 const SCRIPT = /\.(ts|js|mjs)$/;
 const LOOKS_LIKE_UI = /<[A-Za-z][\w.-]*[\s>/]|className|class:|style=|styled[.(]|\bcss`|\bkeyframes`|\btw`|\b(cn|clsx|cva|tv|twMerge)\(|@keyframes|transition\s*:|backdrop-filter/;
 
-export const guardOff = (env = process.env) => /^(off|0|false|no|disabled?)$/i.test(String(env.KEYLINE_GUARD ?? "").trim());
+const guardOff = (env = process.env) => /^(off|0|false|no|disabled?)$/i.test(String(env.KEYLINE_GUARD ?? "").trim());
 
 /**
  * The edited files a hook payload names. Claude Code (and Codex for its own
@@ -60,7 +61,7 @@ export function editedFiles(payload) {
  * no higher than the project the agent was started in. Without one, that
  * project. A file outside the project has no root, and isn't checked.
  */
-export function projectRoot(file, base) {
+function projectRoot(file, base) {
   const top = resolve(base);
   if (relative(top, file).startsWith("..") || isAbsolute(relative(top, file))) return null;
   for (let dir = dirname(file); ; dir = dirname(dir)) {
@@ -131,12 +132,12 @@ export function format({ root, rel, design, findings }) {
 }
 
 /** The hook's stdout for a payload, or "" for silence. */
-export function respond(payload, { env = process.env, cwd = process.cwd() } = {}) {
-  if (guardOff(env)) return "";
-  const base = env.CLAUDE_PROJECT_DIR || payload?.cwd || cwd;
+function respond(payload) {
+  if (guardOff()) return "";
+  const base = process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd();
   const messages = [];
   for (const file of editedFiles(payload)) {
-    const r = guardFile(file, { base, env });
+    const r = guardFile(file, { base });
     if (r) messages.push(format(r));
   }
   if (messages.length === 0) return "";

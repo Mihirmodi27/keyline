@@ -88,7 +88,7 @@ function readFile(f) {
     return null;
   }
   if (/keyline-ignore-file/.test(source)) return null;
-  const x = { source, lines: null, decls: [], atRules: [], classLists: [], classes: [], labels: [], navs: [], components: [], elements: [], zoomLocks: [], jsDurations: [], animation: null, selfHostedFonts: null, signals: {} };
+  const x = { source, lines: null, decls: [], classLists: [], classes: [], labels: [], navs: [], components: [], elements: [], zoomLocks: [], jsDurations: [], animation: null, selfHostedFonts: null, signals: {} };
   const sig = x.signals;
   const noteAnimation = (loc) => (x.animation ??= loc);
   const sheets = [];
@@ -134,7 +134,6 @@ function readFile(f) {
 
   for (const s of sheets) {
     x.decls.push(...s.decls.map((d) => ({ ...d, file: f.rel })));
-    x.atRules.push(...s.atRules.map((a) => ({ ...a, file: f.rel })));
     for (const a of s.atRules) {
       if (/^@supports.*backdrop-filter/i.test(a.prelude)) sig.backdropSupports = true;
       if (/^@(-webkit-)?keyframes/i.test(a.prelude)) noteAnimation({ file: f.rel, line: a.line });
@@ -163,7 +162,7 @@ function readFile(f) {
  */
 export function gather(root, files, cache = new Map()) {
   const facts = {
-    decls: [], atRules: [], classLists: [], classes: [], labels: [], navs: [], components: [], elements: [], zoomLocks: [], jsDurations: [],
+    decls: [], classLists: [], classes: [], labels: [], navs: [], components: [], elements: [], zoomLocks: [], jsDurations: [],
     project: { focusVisible: false, focusWithin: false, backdropSupports: false, reducedTransparency: false, reducedMotion: false, animation: null, selfHostedFonts: null, lightningCss: false, rootLayout: null, skipLink: false },
     files: new Map(),
   };
@@ -174,7 +173,7 @@ export function gather(root, files, cache = new Map()) {
     const x = cache.get(f.rel);
     if (!x) continue;
     facts.files.set(f.rel, x);
-    for (const key of ["decls", "atRules", "classLists", "classes", "labels", "navs", "components", "elements", "zoomLocks", "jsDurations"]) facts[key].push(...x[key]);
+    for (const key of ["decls", "classLists", "classes", "labels", "navs", "components", "elements", "zoomLocks", "jsDurations"]) facts[key].push(...x[key]);
     p.animation ??= x.animation;
     p.selfHostedFonts ??= x.selfHostedFonts;
     for (const k of Object.keys(x.signals)) p[k] = true;
@@ -233,7 +232,7 @@ const once = (make) => {
  * run); `partial` says only some files are being checked, so a rule that compares
  * across files (a component copy) reports on the files in hand.
  */
-function runRules(facts, design, rules, tokens = once(() => indexTokens(facts.decls)), whole = () => facts, partial = false) {
+function runRules(facts, design, rules, tokens, whole, partial = false) {
   const findings = [];
   for (const rule of RULES) {
     if (rules && !rules.some((r) => r === rule.id || r === rule.domain)) continue;
@@ -511,7 +510,7 @@ export function run(argv) {
   }
   if (opts.staged) {
     try {
-      changed = { base: "the last commit (staged)", staged: true, ...stagedFiles(resolve(opts.root)) };
+      changed = { base: "the last commit (staged)", ...stagedFiles(resolve(opts.root)) };
     } catch (err) {
       console.error(`keyline check: ${err.message}`);
       return 2;

@@ -151,7 +151,7 @@ for (const { abs, rel: file, ext } of files) {
   // A declaration starts after `{`, `;` or whitespace and ends at `;` or `}` — so a BEM
   // modifier in a selector (`.btn--primary:hover {`) is neither a property nor a value.
   for (const m of text.matchAll(/(?<=[{;\s])(--[\w-]+)\s*:\s*([^;{}]+)(?=[;}])/g)) {
-    // `@property --x` blocks and Tailwind's `--tw-*` internals are noise.
+    // Tailwind's `--tw-*` internals are noise. (An `@property --x {` rule never matches: no colon follows the name.)
     if (m[1].startsWith("--tw-")) continue;
     const entry = props.get(m[1]) ?? { values: [], files: new Set() };
     if (entry.values.length < 4 && !entry.values.includes(m[2].trim())) entry.values.push(m[2].trim());
