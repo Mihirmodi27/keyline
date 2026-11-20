@@ -9,7 +9,7 @@ import { deflateSync } from "node:zlib";
 import { add, newRun, readRun, writeRun } from "../browse/findings.mjs";
 import { compareDirs, compareRuns, diffPngs, matchKey } from "../browse/compare.mjs";
 import { render } from "../browse/report.mjs";
-import { launch } from "../browse/playwright.mjs";
+import { browserOrSkip } from "./helpers.mjs";
 
 const BIN = fileURLToPath(new URL("../bin/trykeyline-browser.mjs", import.meta.url));
 const cli = (...args) => spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
@@ -115,15 +115,6 @@ function png(w, h, bg, rect) {
   ihdr.writeUInt32BE(h, 4);
   ihdr.set([8, 2, 0, 0, 0], 8);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
-}
-
-async function browserOrSkip(t) {
-  try {
-    return await launch({ log: () => {}, install: false });
-  } catch (err) {
-    t.skip(`no browser could launch: ${String(err?.message ?? err).split("\n")[0]}`);
-    return null;
-  }
 }
 
 test("screenshots are diffed in the browser: share changed, a box round it, a diff image", async (t) => {

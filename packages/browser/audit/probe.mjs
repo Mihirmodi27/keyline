@@ -1,8 +1,9 @@
 /**
  * The audit's measurements inside a rendered page. `auditProbe` is passed to
  * Playwright's `page.evaluate`, so it must be self-contained: no imports, no
- * closures over this module. It relies on the helpers capture.mjs installs on
- * every page (`__keylineSelector`, `__keylineBox`).
+ * closures over this module. It relies on the page helpers the runner installs
+ * on every page (`window.__kl`, browse/inpage.mjs), which `keyline probe audit`
+ * prints in front of it.
  *
  * It returns raw findings — rule, severity, title, detail, evidence, selector,
  * box, law — and audit.mjs adds the page, viewport, theme and shot. Which
@@ -15,8 +16,7 @@
  */
 export function auditProbe({ viewport, theme, firstPass, limit = 12 }) {
   const out = [];
-  const sel = (el) => window.__keylineSelector?.(el) ?? el.tagName.toLowerCase();
-  const box = (el) => window.__keylineBox?.(el) ?? null;
+  const { sel, box, measurable: visible, label: accessibleName, overflow } = window.__kl;
   const push = (f) => out.push(f);
   // The layout width: a phone browser widens innerWidth to fit content that overflows, which would hide the overflow.
   const vw = document.documentElement.clientWidth || window.innerWidth;
@@ -24,18 +24,6 @@ export function auditProbe({ viewport, theme, firstPass, limit = 12 }) {
   const bodyCs = getComputedStyle(document.body);
   const meta = { meta: true, signature: `${getComputedStyle(document.documentElement).backgroundColor}|${bodyCs.backgroundColor}|${bodyCs.color}` };
   out.push(meta);
-
-  const visible = (el) => {
-    if (!(el instanceof Element)) return false;
-    const r = el.getBoundingClientRect();
-    if (r.width <= 2 || r.height <= 2) return false;
-    const cs = getComputedStyle(el);
-    if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
-    // Visually hidden for screen readers (.sr-only and friends): not on screen, so not measured.
-    if ((cs.clip && cs.clip !== "auto") || /inset\(50%\)/.test(cs.clipPath)) return false;
-    if (el.closest("[aria-hidden='true'], [hidden], [inert]")) return false;
-    return true;
-  };
 
   /* ── Colour, through a canvas so every CSS colour syntax lands in sRGB ── */
   const canvas = document.createElement("canvas");
@@ -159,32 +147,11 @@ export function auditProbe({ viewport, theme, firstPass, limit = 12 }) {
   // Words that are never names, so a label capitalising them is Title Case, not a product name ("Claude Code").
   const COMMON = new Set("a an and the to for of with in on up out now all more new your my our account changes details settings started free demo plan order cart started contact us here view get save add create delete edit remove cancel submit continue next back sign log try start book read learn download upload send open close show hide manage see join buy".split(" "));
 
-  const labelText = (el) => {
-    const ids = el.getAttribute("aria-labelledby");
-    if (ids) return ids.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ").trim();
-    if (el.getAttribute("aria-label")) return el.getAttribute("aria-label").trim();
-    if (el.matches("input, select, textarea")) {
-      const forLabel = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
-      const wrap = el.closest("label");
-      const t = (forLabel?.textContent || wrap?.textContent || "").trim();
-      if (t) return t;
-      if (["submit", "button", "reset"].includes(el.type)) return el.value?.trim() ?? "";
-      return el.getAttribute("title")?.trim() ?? "";
-    }
-    const text = (el.innerText ?? el.textContent ?? "").trim();
-    if (text) return text;
-    const img = el.querySelector("img[alt]");
-    if (img?.alt.trim()) return img.alt.trim();
-    const svgTitle = el.querySelector("svg title");
-    if (svgTitle?.textContent.trim()) return svgTitle.textContent.trim();
-    return el.getAttribute("title")?.trim() ?? "";
-  };
-
   if (firstPass) {
     let unnamed = 0;
     let placeholderOnly = 0;
     for (const el of interactive) {
-      const name = labelText(el);
+      const name = accessibleName(el);
       if (!name) {
         if (el.matches("input, textarea") && el.placeholder) {
           if (placeholderOnly++ < limit)
@@ -254,15 +221,10 @@ export function auditProbe({ viewport, theme, firstPass, limit = 12 }) {
     if (!/width\s*=\s*device-width/.test(meta))
       push({ rule: "layout/viewport-meta", law: "layout law 8", severity: "error", title: "The page isn't set up for phones", detail: "Without <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">, phones render it at desktop width and shrink it to fit, so every size on it is too small to read.", evidence: meta ? `content="${meta}"` : "no viewport meta tag" });
 
-    const doc = document.documentElement;
-    if (doc.scrollWidth > vw + 1) {
-      const wide = [...document.body.querySelectorAll("*")].filter((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.right <= vw + 1 || !visible(el)) return false;
-        const p = el.parentElement?.getBoundingClientRect();
-        return !p || p.right <= vw + 1;
-      });
-      push({ rule: "layout/horizontal-overflow", law: "layout law 8", severity: "error", title: "The page scrolls sideways on a phone", detail: wide.length ? `It starts at ${sel(wide[0])}${wide.length > 1 ? ` and ${wide.length - 1} more` : ""}.` : "Something is wider than the screen.", evidence: `${doc.scrollWidth}px wide in a ${vw}px viewport`, selector: wide[0] ? sel(wide[0]) : undefined, box: wide[0] ? box(wide[0]) : undefined });
+    const o = overflow();
+    if (o) {
+      const c = o.culprit;
+      push({ rule: "layout/horizontal-overflow", law: "layout law 8", severity: "error", title: "The page scrolls sideways on a phone", detail: c ? `It reaches furthest at ${sel(c)}${o.count > 1 ? `, with ${o.count - 1} more past the edge` : ""}.` : "Something is wider than the screen.", evidence: `${o.scrollWidth}px wide in a ${vw}px viewport`, selector: c ? sel(c) : undefined, box: c ? box(c) : undefined });
     }
   }
 

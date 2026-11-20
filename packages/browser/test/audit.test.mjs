@@ -3,9 +3,12 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { carryHistory, draftScore, draftScores, scoreCaps, scoreDomain, run } from "../audit.mjs";
+import { carryHistory, draftScores, placePages, scoreDomain, run } from "../audit.mjs";
+import { compareRuns } from "../browse/compare.mjs";
+import { newRun } from "../browse/findings.mjs";
 import { render } from "../browse/report.mjs";
-import { launch } from "../browse/playwright.mjs";
+import { draftScore, scoreCaps } from "../browse/score.mjs";
+import { browserOrSkip } from "./helpers.mjs";
 
 test("draft scores fall with each rule broken, errors most", () => {
   const scores = draftScores([
@@ -57,13 +60,16 @@ test("history carries over only for a run over the same pages", () => {
   assert.deepEqual(carryHistory(join(dir, "missing"), ["/a"]), []);
 });
 
-test("comparing with an earlier audit carries its score trail, idempotently", async () => {
-  const { compareRuns } = await import("../browse/compare.mjs");
+test("comparing with an earlier audit carries its score trail, idempotently", () => {
   const prev = { version: 1, kind: "audit", score: 7, history: [5.5], pages: [], findings: [] };
   const now = { version: 1, kind: "audit", score: 8.5, pages: [], findings: [] };
   compareRuns(now, prev);
   compareRuns(now, prev);
   assert.deepEqual(now.history, [5.5, 7]);
+  // An audit of other pages starts a trail of its own, as carryHistory does.
+  const other = { version: 1, kind: "audit", score: 8.5, pages: [{ route: "/x" }], findings: [] };
+  compareRuns(other, prev);
+  assert.equal(other.history, undefined);
 });
 
 test("the report headlines the score, its trail, and a score settled above its caps", () => {
@@ -109,13 +115,9 @@ const SLOPPY = `<!doctype html><html><head><meta charset="utf-8"><meta name="vie
 </body></html>`;
 
 test("the audit finds the problems planted in a page", { timeout: 120000 }, async (t) => {
-  try {
-    const b = await launch({ log: () => {} });
-    await b.close();
-  } catch {
-    t.skip("no browser could launch here");
-    return;
-  }
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
   const site = mkdtempSync(join(tmpdir(), "keyline-audit-site-"));
   mkdirSync(join(site, "x"));
   writeFileSync(join(site, "index.html"), SLOPPY);
@@ -156,13 +158,7 @@ test("the audit finds the problems planted in a page", { timeout: 120000 }, asyn
   assert.match(readFileSync(join(out, "index.html"), "utf8"), /drafted from the measurements/);
 });
 
-test("placePages: each page takes its area's preset, by its source file or else its route, and the report says so", async () => {
-  const { mkdtempSync, writeFileSync } = await import("node:fs");
-  const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
-  const { placePages } = await import("../audit.mjs");
-  const { newRun } = await import("../browse/findings.mjs");
-  const { render } = await import("../browse/report.mjs");
+test("placePages: each page takes its area's preset, by its source file or else its route, and the report says so", () => {
   const root = mkdtempSync(join(tmpdir(), "keyline-audit-areas-"));
   writeFileSync(join(root, "DESIGN.md"), "## Profile\n\n| | |\n|---|---|\n| Preset | `product` |\n| Areas | `app/(marketing)/** → expressive` · `/docs/** → editorial` |\n");
   const run = newRun({ kind: "audit", root });
@@ -192,4 +188,16 @@ test("consistency notes don't cost a domain's draft; other notes and a raw colou
   const others = draftScores([{ rule: "a11y/headings", domain: "type", severity: "info" }, ...Array.from({ length: 12 }, () => ({ rule: "patterns/vague-label", domain: "patterns", severity: "info" }))]);
   assert.equal(others.patterns, 3, "an ordinary note, widely spread, still costs");
   assert.equal(draftScores([{ rule: "color/raw-color", domain: "color", severity: "warning", tokens: ["--ink"] }]).color, 3);
+});
+
+test("--routes leaves out an empty entry: ',/x' is the one page /x", { timeout: 120000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
+  const site = mkdtempSync(join(tmpdir(), "keyline-audit-routes-"));
+  mkdirSync(join(site, "x"));
+  writeFileSync(join(site, "x", "index.html"), "<!doctype html><html lang=en><title>x</title><main><h1>X</h1></main></html>");
+  const out = mkdtempSync(join(tmpdir(), "keyline-audit-routes-out-"));
+  await run(["--serve", site, "--routes", ",/x", "--quick", "--no-check", "--out", out]);
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "findings.json"), "utf8")).pages.map((p) => p.route), ["/x"]);
 });

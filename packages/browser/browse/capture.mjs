@@ -11,7 +11,9 @@
  */
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { HELPERS } from "./inpage.mjs";
 import { linkPath } from "./routes.mjs";
+import { firstLine, goto } from "./util.mjs";
 
 export const VIEWPORTS = {
   desktop: { name: "desktop", width: 1440, height: 900, isMobile: false, hasTouch: false },
@@ -19,6 +21,9 @@ export const VIEWPORTS = {
 };
 
 export const THEMES = ["light", "dark"];
+
+/** What to say about a viewport name the runner doesn't know. */
+export const unknownViewport = (name) => `no viewport called '${name}': one of ${Object.keys(VIEWPORTS).join(", ")}`;
 
 /** A screenshot taller than this is clipped: a 40,000px page is a bug, not a picture. */
 const MAX_SHOT_HEIGHT = 9000;
@@ -37,7 +42,8 @@ export function shotFile(route, viewport, theme) {
  * context-wide, and a fresh context means no state leaks between passes.
  */
 export async function openContext(browser, { viewport = "desktop", theme = "light", reducedMotion = false, storageState } = {}) {
-  const vp = VIEWPORTS[viewport] ?? viewport;
+  const vp = typeof viewport === "string" ? VIEWPORTS[viewport] : viewport;
+  if (!vp) throw new Error(unknownViewport(viewport));
   return browser.newContext({
     viewport: { width: vp.width, height: vp.height },
     isMobile: vp.isMobile,
@@ -92,21 +98,13 @@ export function listen(page, origin) {
  * Visit one route in an open context. Returns the page record for
  * findings.json plus the raw logs and probe results for the caller to judge.
  */
-export async function visit(context, { base, route, out, viewport = "desktop", theme = "light", probes = [], shoot = true, timeout = 30000 }) {
+export async function visit(context, { base, route, out, viewport = "desktop", theme = "light", probes = [] }) {
   const page = await context.newPage();
   const origin = new URL(base).origin;
   const log = listen(page, origin);
   const url = new URL(route, base).href;
-  let status = null;
-  let navError = null;
-  try {
-    const res = await page.goto(url, { waitUntil: "load", timeout });
-    status = res?.status() ?? null;
-    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
-    await settle(page);
-  } catch (err) {
-    navError = String(err?.message ?? err).split("\n")[0];
-  }
+  const { status, error } = await goto(page, url, { idle: 5000 });
+  const navError = error ?? (await settle(page).then(() => null, firstLine));
 
   const title = await page.title().catch(() => "");
   const finalUrl = page.url();
@@ -126,13 +124,13 @@ export async function visit(context, { base, route, out, viewport = "desktop", t
       try {
         results[probe.name] = await page.evaluate(probe.fn, probe.arg);
       } catch (err) {
-        results[probe.name] = { error: String(err?.message ?? err).split("\n")[0] };
+        results[probe.name] = { error: firstLine(err) };
       }
     }
   }
 
   let shot = null;
-  if (shoot && !navError) {
+  if (!navError) {
     const file = shotFile(route, viewport, theme);
     mkdirSync(dirname(join(out, file)), { recursive: true });
     const size = await page.evaluate(() => ({ w: document.documentElement.clientWidth, h: document.documentElement.scrollHeight }));
@@ -145,37 +143,22 @@ export async function visit(context, { base, route, out, viewport = "desktop", t
   return { route, url, finalUrl, title, status, navError, links, log, results, shot, viewport, theme };
 }
 
-/** Selector for an element, short enough to read and stable enough to find again. Runs in the page. */
-export const SELECTOR_HELPER = `
-window.__keylineSelector = function (el) {
-  if (!(el instanceof Element)) return null;
-  if (el.id && /^[A-Za-z][\\w-]*$/.test(el.id)) return '#' + el.id;
-  const parts = [];
-  while (el && el.nodeType === 1 && parts.length < 5) {
-    let part = el.localName;
-    const testId = el.getAttribute('data-testid');
-    if (testId) { parts.unshift(part + '[data-testid="' + testId + '"]'); break; }
-    const cls = [...el.classList].filter((c) => /^[A-Za-z][\\w-]*$/.test(c) && c.length < 30).slice(0, 2);
-    if (cls.length) part += '.' + cls.join('.');
-    const parent = el.parentElement;
-    if (parent) {
-      const same = [...parent.children].filter((c) => c.localName === el.localName);
-      if (same.length > 1) part += ':nth-of-type(' + (same.indexOf(el) + 1) + ')';
-    }
-    parts.unshift(part);
-    if (el.id) break;
-    el = parent;
-  }
-  return parts.join(' > ');
-};
-window.__keylineBox = function (el) {
-  const r = el.getBoundingClientRect();
-  return { x: Math.round(r.left + window.scrollX), y: Math.round(r.top + window.scrollY), w: Math.round(r.width), h: Math.round(r.height) };
-};
-`;
+/** The page helpers (inpage.mjs), under the name this module first gave them. */
+export const SELECTOR_HELPER = HELPERS;
 
 /** Install the helpers on every page of a context, before any probe runs. */
 export async function withHelpers(context) {
-  await context.addInitScript(SELECTOR_HELPER);
+  await context.addInitScript(HELPERS);
+  return context;
+}
+
+/**
+ * A context ready for one pass of a walk or a check: its viewport and theme
+ * (openContext), the helpers on every page, and `prepare(context, options)`
+ * run before any page opens (the smoke test's request guard).
+ */
+export async function openPass(browser, { prepare, ...options }) {
+  const context = await withHelpers(await openContext(browser, options));
+  await prepare?.(context, options);
   return context;
 }

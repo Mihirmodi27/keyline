@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What each check can see</title>
+  <!-- The cases where the audit's and the smoke test's visibility tests differ on purpose (test/visibility.test.mjs). -->
+  <style>
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+    .spinner { width: 40px; height: 40px; background: #888; }
+    .loading-bar { width: 200px; height: 2px; background: #c00; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .drawer { position: fixed; top: 0; left: -320px; width: 300px; }
+    .track { display: flex; overflow: hidden; width: 100%; }
+    .slide { flex: 0 0 100%; }
+    .spacer { height: 3000px; }
+    .later { content-visibility: auto; contain-intrinsic-size: auto 200px; }
+    .faint { color: #ccc; }
+  </style>
+</head>
+<body>
+  <div data-case="aria-hidden spinner" class="spinner" aria-hidden="true"></div>
+  <div data-case="2px loading bar" class="loading-bar"></div>
+  <button data-case="aria-hidden button" type="button" aria-hidden="true" onclick="this.textContent = 'Pressed'">Hidden from readers</button>
+  <div aria-hidden="true"><button data-case="button inside aria-hidden" type="button" onclick="this.textContent = 'Pressed'">Inside hidden</button></div>
+  <div inert><button data-case="button inside inert" type="button">Inside inert</button></div>
+  <div style="opacity: 0"><p data-case="text under an opacity-0 parent">Faded with its parent</p></div>
+  <a data-case="sr-only link" class="sr-only" href="#main">Skip to content</a>
+  <a data-case="link off the left edge" href="#main" style="position: absolute; left: -9999px">Skip again</a>
+  <nav class="drawer"><a data-case="off-canvas nav link" href="/elsewhere">Elsewhere</a></nav>
+  <main id="main">
+    <h1 data-case="heading">What each check can see</h1>
+    <div class="track">
+      <div class="slide"><p data-case="carousel slide on screen">The first slide, on screen.</p></div>
+      <div class="slide"><p data-case="carousel slide off screen" class="faint">The second slide, waiting past the edge.</p></div>
+    </div>
+    <div class="spacer"></div>
+    <section class="later"><p data-case="content-visibility section below the fold" class="faint">Far down, rendered only when scrolled to.</p></section>
+  </main>
+</body>
+</html>

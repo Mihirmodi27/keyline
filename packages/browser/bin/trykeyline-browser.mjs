@@ -10,9 +10,9 @@
  *
  * Exit codes: 0 done, 1 errors found, 2 a usage error.
  */
-import { readFileSync, realpathSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { parseOrExplain } from "../browse/args.mjs";
+import { readFileSync } from "node:fs";
+import { parseOrExplain } from "trykeyline/check/args";
+import { isMain } from "trykeyline/check/cli";
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
@@ -61,14 +61,7 @@ export async function main(argv) {
   return 2;
 }
 
-const isMain = () => {
-  try {
-    return process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
-  } catch {
-    return false;
-  }
-};
-if (isMain()) {
+if (isMain(import.meta.url)) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (err) => {

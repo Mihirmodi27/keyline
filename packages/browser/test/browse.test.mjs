@@ -1,12 +1,17 @@
 import { strict as assert } from "node:assert";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { add, dedupe, newRun, readRun, writeRun } from "../browse/findings.mjs";
 import { render, renderDir } from "../browse/report.mjs";
 import { discover, linkPath, routesFromCode } from "../browse/routes.mjs";
 import { serve } from "../browse/serve.mjs";
+import { openContext } from "../browse/capture.mjs";
+import { run } from "../browse.mjs";
+import { pagesToVisit } from "../browse/walk.mjs";
 
 function project(files) {
   const root = mkdtempSync(join(tmpdir(), "keyline-routes-"));
@@ -137,13 +142,8 @@ test("dedupe keeps a source finding per line: the same raw colour in two files i
   assert.deepEqual(dedupe(run.findings).map((f) => f.file), ["a.css", "b.css"]);
 });
 
-test("decisions: keep a page finding by its report id, at every width it was seen; the report lists it apart; drop reopens it", async () => {
-  const { mkdtempSync, readFileSync } = await import("node:fs");
-  const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
-  const { spawnSync } = await import("node:child_process");
-  const { renderDir } = await import("../browse/report.mjs");
-  const CLI = new URL("../../../bin/keyline.mjs", import.meta.url).pathname;
+test("decisions: keep a page finding by its report id, at every width it was seen; the report lists it apart; drop reopens it", () => {
+  const CLI = fileURLToPath(new URL("../../../bin/keyline.mjs", import.meta.url));
   const root = mkdtempSync(join(tmpdir(), "keyline-report-decisions-"));
   const out = join(root, "keyline-report");
   const run = newRun({ kind: "audit", root });
@@ -180,4 +180,53 @@ test("decisions: keep a page finding by its report id, at every width it was see
   renderDir(out);
   assert.equal(readRun(out).findings.filter((f) => f.decided || f.status === "dismissed").length, 0);
   assert.doesNotMatch(readFileSync(join(out, "index.html"), "utf8"), /kept by a decision/);
+});
+test("a viewport the runner doesn't know is refused by name, before any browser starts", async () => {
+  const browser = { newContext: async (options) => options };
+  await assert.rejects(openContext(browser, { viewport: "tablet" }), /no viewport called 'tablet': one of desktop, phone/);
+  assert.equal((await openContext(browser, { viewport: "phone" })).viewport.width, 390);
+  const site = project({ "index.html": "<p>home</p>" });
+  const out = mkdtempSync(join(tmpdir(), "keyline-capture-viewport-"));
+  const errors = [];
+  const error = console.error;
+  console.error = (m) => errors.push(m);
+  try {
+    assert.equal(await run(["capture", "--serve", site, "--viewports", "desktop,tablet", "--out", out]), 2);
+  } finally {
+    console.error = error;
+  }
+  assert.match(errors.join("\n"), /no viewport called 'tablet'/);
+});
+
+test("the pages a walk starts from: examples before samples, only what's allowed, at most the limit, home when nothing is left", () => {
+  const found = {
+    routes: [{ path: "/" }, { path: "/about" }, { path: "/logout" }],
+    dynamic: [
+      { path: "/projects/[id]", sample: "/projects/7", file: "app/projects/[id]/page.tsx" },
+      { path: "/users/[id]", sample: null },
+    ],
+  };
+  const { queue, dynamic } = pagesToVisit(found, { examples: { "/projects/[id]": "/projects/42", "/teams/[id]": "/teams/1" }, allow: (p) => p !== "/logout", limit: 10 });
+  assert.deepEqual(queue, ["/", "/about", "/projects/42", "/teams/1"]);
+  assert.deepEqual(dynamic, [
+    { path: "/projects/[id]", sample: "/projects/42", file: "app/projects/[id]/page.tsx" },
+    { path: "/users/[id]", sample: null, file: null },
+  ]);
+  // The limit counts the examples too.
+  assert.deepEqual(pagesToVisit(found, { limit: 2 }).queue, ["/", "/about"]);
+  assert.deepEqual(pagesToVisit({ routes: [], dynamic: [] }, { limit: 40 }).queue, ["/"]);
+});
+
+test("each browse command refuses the options it doesn't read", async () => {
+  const errors = [];
+  const error = console.error;
+  console.error = (m) => errors.push(m);
+  try {
+    assert.equal(await run(["pages", "--out", "x"]), 2);
+    assert.equal(await run(["report", "--headed"]), 2);
+    assert.equal(await run(["report", "--routes", "/"]), 2);
+  } finally {
+    console.error = error;
+  }
+  assert.match(errors[0], /keyline pages: unknown option --out/);
 });

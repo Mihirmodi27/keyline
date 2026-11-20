@@ -17,6 +17,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runNpm } from "trykeyline/npm";
+import { toStderr } from "./util.mjs";
 
 export const CACHE = process.env.KEYLINE_CACHE?.trim() || join(homedir(), ".cache", "keyline");
 /** What a first run installs into the cache: one exact version, so every machine drives the same Playwright. */
@@ -39,7 +40,7 @@ async function importFrom(path) {
 }
 
 /** Find Playwright, or install it into the cache. `install: false` throws instead. */
-export async function loadPlaywright({ root = process.cwd(), install = true, log = (m) => process.stderr.write(m + "\n") } = {}) {
+export async function loadPlaywright({ root = process.cwd(), install = true, log = toStderr } = {}) {
   for (const base of [root, HERE, CACHE]) {
     const found = resolveFrom(base);
     if (found) return importFrom(found);
@@ -60,7 +61,7 @@ export async function loadPlaywright({ root = process.cwd(), install = true, log
 }
 
 /** Chrome if it's installed, Playwright's Chromium if not (downloaded once). `install: false` never installs anything: it throws instead. */
-export async function launch({ root, headless = true, log, install = true } = {}) {
+export async function launch({ root, headless = true, log = toStderr, install = true } = {}) {
   const { pw, dir } = await loadPlaywright({ root, log, install });
   try {
     return await pw.chromium.launch({ headless, channel: "chrome" });
@@ -71,7 +72,7 @@ export async function launch({ root, headless = true, log, install = true } = {}
     return await pw.chromium.launch({ headless });
   } catch (err) {
     if (!install) throw err;
-    (log ?? ((m) => process.stderr.write(m + "\n")))("Downloading Playwright's Chromium once …");
+    log("Downloading Playwright's Chromium once …");
     execFileSync(process.execPath, [join(dir, "cli.js"), "install", "chromium"], { stdio: ["ignore", "inherit", "inherit"] });
     return pw.chromium.launch({ headless });
   }

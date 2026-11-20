@@ -13,11 +13,10 @@
  *   - moved to another URL    → press Back: the previous URL and content should return
  *   - moved without a reload  → open that URL fresh: the same content should be there
  */
-import { add } from "../browse/findings.mjs";
-import { shotKey } from "../browse/capture.mjs";
-import { isDestructive } from "./config.mjs";
+import { FIX, add, at as where } from "../browse/findings.mjs";
+import { isDestructive, isDestructivePath } from "./config.mjs";
 import { PAGE, similarity } from "./page.mjs";
-import { describe, normalUrl, open, openStep, pathOf, sleep } from "./util.mjs";
+import { clickMarked, describe, escapeCloses, mark, normalUrl, open, openStep, pathOf, sleep } from "./util.mjs";
 
 const IGNORED_TYPES = new Set(["image", "font", "media", "texttrack", "manifest", "other"]);
 const stripQuery = (u) => u.replace(/[?#].*$/, "");
@@ -46,7 +45,7 @@ export function plan(inventory, { base, settings, policy, skipped, route }) {
       if (!c.hashOnly && hrefs.has(target)) continue; // one click per destination is enough
       hrefs.add(target);
     }
-    const destructive = isDestructive(c.text, c.context) || (c.href && isDestructive(pathOf(c.href, base).replace(/[/_-]/g, " ")));
+    const destructive = isDestructive(c.text, c.context) || (c.href && isDestructivePath(c.href, base));
     const why = destructive ? policy.blocks({ write: true, destructive: true }) : null;
     if (why) {
       skipped.push({ what: `${describe(c)} on ${route}`, why });
@@ -65,7 +64,7 @@ export async function checkClicks({ run, context, base, route, inventory, settin
   if (!controls.length) return;
   log(`  clicks ${route}  ${controls.length} controls`);
   const origin = new URL(base).origin;
-  const at = (c) => ({ page: route, viewport: "desktop", theme: "light", shot: shotKey("desktop", "light"), box: c.box, selector: c.sel, ...(find?.(c) ?? {}) });
+  const at = (c) => where(route, { box: c.box, selector: c.sel, source: find?.(c) });
   const quiet = settings.quietMs;
   const deadPlaceholders = [];
   let backChecks = { soft: 0, hard: 0 };
@@ -115,8 +114,7 @@ export async function checkClicks({ run, context, base, route, inventory, settin
     const { page, flags } = current;
     const steps = [openStep(route), `Click ${describe(c)}`];
 
-    const marked = await page.evaluate(PAGE.mark, { match: { sel: c.sel, text: c.text, tag: c.tag } }).catch(() => null);
-    if (!marked) {
+    if (!(await mark(page, c))) {
       dirty = true;
       continue;
     }
@@ -127,16 +125,16 @@ export async function checkClicks({ run, context, base, route, inventory, settin
         continue;
       }
     }
-    const target = page.locator("[data-keyline-target]").first();
-    await target.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {});
-    await page.evaluate(PAGE.watch).catch(() => {});
-    await sleep(350); // baseline: whatever moves on its own now is noise later
-    const urlBefore = page.url();
-    const armed = await page.evaluate(PAGE.arm).catch(() => null);
-    Object.assign(flags, { armed: true, requests: [], popup: false, download: false, dialog: null, errors: [], failed: [] });
-
+    await page.locator("[data-keyline-target]").first().scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {});
+    let urlBefore;
+    let armed;
     try {
-      await target.click({ timeout: 2500 });
+      armed = await clickMarked(page, {
+        armed: () => {
+          urlBefore = page.url();
+          Object.assign(flags, { armed: true, requests: [], popup: false, download: false, dialog: null, errors: [], failed: [] });
+        },
+      });
     } catch (err) {
       flags.armed = false;
       const msg = String(err?.message ?? err);
@@ -212,12 +210,10 @@ export async function checkClicks({ run, context, base, route, inventory, settin
 
     // Escape should close what the click opened, and hand focus back.
     if (final && !final.gone && final.opened) {
-      await page.keyboard.press("Escape");
-      await sleep(400);
-      const after = await page.evaluate(PAGE.afterEscape).catch(() => null);
-      if (after) {
-        const stillOpen = after.overlays.length > final.overlaysBefore || (final.expandedBefore === "false" && after.expanded === "true");
-        if (stillOpen) {
+      const escaped = await escapeCloses(page, final);
+      if (escaped) {
+        const { after } = escaped;
+        if (escaped.open) {
           add(run, {
             ...at(c),
             rule: "flow/escape-ignored",
@@ -225,7 +221,7 @@ export async function checkClicks({ run, context, base, route, inventory, settin
             title: `Escape doesn't close what ${describe(c)} opens`,
             evidence: final.overlays.length ? `still open: ${after.overlays.slice(-1)[0] ?? final.overlays.slice(-1)[0]}` : 'aria-expanded stays "true"',
             detail: "Keyboard and screen-reader users close menus and dialogs with Escape; without it they're stuck inside or must hunt for a close button.",
-            fix: "/keyline patterns",
+            fix: FIX.patterns,
             steps: [...steps, did, "Press Escape", "It stays open"],
           });
         } else if (!after.focusOnTarget && final.targetConnected) {
@@ -236,7 +232,7 @@ export async function checkClicks({ run, context, base, route, inventory, settin
             title: `Closing what ${describe(c)} opens loses focus`,
             evidence: `focus is on ${after.focus ?? "nothing"} after Escape`,
             detail: "When a menu or dialog closes, focus should return to the control that opened it, so a keyboard user carries on from where they were.",
-            fix: "/keyline patterns",
+            fix: FIX.patterns,
             steps: [...steps, did, "Press Escape", `Focus lands on ${after.focus ?? "the page"}, not the control`],
           });
         }
@@ -247,7 +243,7 @@ export async function checkClicks({ run, context, base, route, inventory, settin
       // The watcher survives only when the click moved without loading a new document.
       const soft = await page.evaluate(() => Boolean(window.__klWatch)).catch(() => false);
       // Moved without a new document: the URL must be enough to get this view back.
-      if (soft && settings.checks.has("stuck")) {
+      if (soft) {
         const wordsAfter = await page.evaluate(PAGE.words).catch(() => []);
         const deep = await open(context, { base, route: urlAfter });
         const wordsDeep = deep.error ? [] : await deep.page.evaluate(PAGE.words).catch(() => []);
