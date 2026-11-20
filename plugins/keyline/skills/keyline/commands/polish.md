@@ -9,7 +9,7 @@ Each round is the passes, then a smoke test of what they touched, then a fresh s
 **Steps:**
 
 1. Read `DESIGN.md`. If it's missing, run `/keyline init` first and say so — polish without a profile is guessing.
-2. Agree the target: one screen, flow or component. "The whole app" is several polishes; offer to start with the screen readers see most.
+2. Agree the target: one screen, flow or component. With none named, take the screen the conversation is about; if there isn't one, ask which. "The whole app" is several polishes; offer to start with the screen readers see most.
 3. **Score where it starts.** Use an audit of this target from this conversation or `keyline-report/` if one exists. Otherwise, audit it now (`commands/audit.md`, one screen): the read, the score out of 10, and **To reach 8–9**. That list leads round 1.
 
 ### One round
@@ -53,7 +53,7 @@ After an audit, polish can work through the report instead of a target. Read `<d
 - **Mark each finding** you fixed `status: "fixed"`. One you decide not to fix stays `open`, with a line in `detail` saying why.
 - **Smoke the pages you touched**, as in a round.
 - **Re-measure when done**, into a round folder inside the report over the same pages, then compare: `npx trykeyline audit --out keyline-report/round-2 --routes <the report's pages>`, then `npx trykeyline report keyline-report/round-2 --compare keyline-report`. Round 3 goes in `round-3` and compares with `round-2`. Inside the report folder, the rounds stay out of git and out of the detector. The comparison marks what's fixed, new and back, keeps the dismissals, and carries the score trail. Re-running into the old folder would lose your own findings and dismissals. For source findings, the detector is enough. A finding that comes back is not fixed.
-- **Judge again** (`commands/audit.md`, whole product, steps 3–5). Your own findings from the last round don't carry over: re-check each one and add back any that still stands. Then settle the score out of 10 and re-render the round's folder with `npx trykeyline report`. The next round works from that folder. A runner older than 0.3 writes no `score` or `history`: work the score out from the rubric, write it into `findings.json` as `score`, and give the trail in chat.
+- **Judge again** (`commands/audit.md`, whole product, steps 3–5). Your own findings from the last round don't carry over: re-check each one and add back any that still stands. Then settle the score out of 10 and re-render the round's folder with `npx trykeyline report`. The next round works from that folder.
 - **Loop** as above until the report reaches the bar, then **report** what was fixed, what's still open, the trail and the verdict.
 
 Findings from `/keyline smoke` with `fix` commands work the same way.

@@ -47,6 +47,7 @@ keyline-report/
   findings.json   the run
   index.html      rendered from it: totals, scores, filters, each finding with a crop of its screenshot and the element outlined
   shots/          one PNG per page × viewport × theme
+  round-N/        a later round's re-audit from /keyline polish --from, compared with the round before
 ```
 
 Add `keyline-report/` and `smoke-report/` to `.gitignore` unless the user wants reports committed. When the agent can publish pages (an artifact, a doc), offer to publish `index.html`; otherwise give its path.

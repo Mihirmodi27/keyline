@@ -65,7 +65,7 @@ Optional: `keyline.smoke.json` at the project root, or `--config <file>`.
 2. **Pages behind sign-in?** With your own browser, use the user's session. With the runner, ask for a test account in environment variables and write the `login` steps into `keyline.smoke.json`. Dynamic routes with no example: ask for one.
 3. **Run the checks**, by one of the two paths below.
 4. **Read the report yourself before handing it over.** Open a few findings' crops. A finding you judge wrong (an intentional no-op, a test-only spinner) gets `"status": "dismissed"` in `findings.json` and a re-render, and you say so. Don't dismiss to make the numbers look better.
-5. **Report**: the summary line, errors first (title, page, the steps), then what was skipped and why. Offer to fix: bugs in the code directly; design-owned findings with the command in their `fix` field (`/keyline patterns` for validation and menus, `/keyline color` for focus rings, `/keyline layout` for overflow and shift).
+5. **Report**: the summary line, errors first (title, page, the steps), then what was skipped and why. A design-owned finding names its command in `fix` (`/keyline patterns` for validation and menus, `/keyline color` for focus rings, `/keyline layout` for overflow and shift).
 
 ### With Keyline's runner
 
@@ -101,3 +101,5 @@ npx trykeyline report smoke-report
 ```
 
 **Changes no code.** `.gitignore` follows `system/reports.md`.
+
+**Next** (format in `SKILL.md`, `## The flow`), when smoke ran on its own rather than inside a polish round: the `fix` command for the worst finding, on its page (for a bug in the code, the offer to fix it), or `polish` on the page with the most findings.

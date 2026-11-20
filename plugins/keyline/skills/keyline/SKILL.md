@@ -11,7 +11,7 @@ Paths in these files are relative to this skill's folder. In shell commands it i
 
 ## Running it
 
-`/keyline <command> [target]` — the target is a route, file, directory or component; without one, the command takes the whole project, or the screen the conversation is about. `/keyline` alone says where the project stands in the flow below and which command comes next.
+`/keyline <command> [target]` — the target is a route, file, directory or component. Without one, `type`, `color`, `layout`, `depth`, `motion`, `patterns` and `polish` take the screen the conversation is about, and ask which when there isn't one; `init`, `sync` and `smoke` take the whole project, and `audit` says how it chooses. `/keyline` alone says where the project stands in the flow below and which command comes next.
 
 | Command | Does |
 |---|---|
@@ -70,9 +70,9 @@ One command with its target, and the reason in the user's terms. A second route 
 - **Measure, don't estimate.** Mechanical laws are checked by `<keyline>/scripts/check.mjs`; contrast comes from `<keyline>/scripts/contrast.mjs`; inventories from `<keyline>/scripts/scan.mjs`; counts from the code. A finding carries its evidence: a ratio, a count, a `file:line`.
 - **Laws hold under every preset; dials move between them.** A change that would break a law, or move a dial off the preset, is said out loud and asked about first. When the user agrees, it goes under `## Decisions` with its date and reason.
 - **Keep what the design already chose.** An existing interface keeps its brand colour and gradients wherever they do a job, and its corners stay at least as round. Only a law removes something, and the report names that law: a pass that leaves the screen greyer or boxier than it found it has to say why.
-- **Findings are not fixes.** `init`, `sync`, `audit` and `smoke` change no code. The refining commands change only what their domain owns, and name the owning domain for anything else they notice.
+- **Findings are not fixes.** `init`, `sync`, `audit` and `smoke` change no code. The refining commands change only what their domain owns, plus a fix an earlier domain owns that only their pass made visible (`commands/refine.md`, step 5), and name the owning domain for anything else they notice.
 - **Write back.** A decision that changes the system — a new role, a moved dial, a law knowingly broken, a change a law forced that a later session might undo (marked *law*) — goes into `DESIGN.md`, so the next session starts from it: roles and values in the domain's section, decisions under `## Decisions` (format: `system/design-md.md`). Open issues are one line each with evidence; fixed ones come off.
 - **End with the next step, then wait.** Every report closes with its **Next** line (`## The flow`), written for what this run found or changed, never a stock line. Then start nothing until the user picks. Polish stopping between domains when the user reviews as it goes counts as this, and the guard's notes don't ask. Polish's rounds are the one loop that doesn't wait: the user started it, and it ends at 8/10 or after three rounds (`commands/polish.md`).
-- **Look at the result.** When the project can be rendered, render it before and after a change and look at both themes, a narrow width, and reduced motion where they apply. Code that reads right can still look wrong. Smoke-test every page you touched for corners, padding and alignment: mixed corner radii on one screen fail it.
+- **Look at the result.** When the project can be rendered, render it before and after a change and look at both themes, a narrow width, and reduced motion where they apply. Code that reads right can still look wrong. Check every page you touched for corners, padding and alignment: mixed corner radii on one screen fail it.
 
 **A note starting `Keyline guard:`** after an edit is Keyline's detector running as a hook, not the user. Follow `commands/guard.md` before moving on.

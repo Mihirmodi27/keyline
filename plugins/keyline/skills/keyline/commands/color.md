@@ -1,6 +1,6 @@
 # `/keyline color`
 
-**Guide:** `domains/color/guide.md` · **`DESIGN.md` section:** `## Colour` · **Procedure:** `commands/refine.md` · **Alias:** `colour`
+**Guide:** `domains/color/guide.md` · **`DESIGN.md` section:** `## Colour` · **Procedure:** `commands/refine.md`
 
 Makes colour mean something: tokens named for the job they do rather than their lightness, text tiers chosen by measured contrast and kept strictly descending, a focus colour that's never lost, status colours as foreground and background pairs, colour spent on what needs a person rather than on decoration, and themes that switch without a flash.
 

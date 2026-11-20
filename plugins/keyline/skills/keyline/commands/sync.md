@@ -6,7 +6,7 @@ Bring `DESIGN.md` back in line with code that has moved since it was written. An
 
 **Steps:**
 
-1. Rescan with `node <keyline>/scripts/scan.mjs . --ignore <prose and example dirs>`, using the same ignores as last time if `DESIGN.md` records them.
+1. Rescan with `node <keyline>/scripts/scan.mjs . --ignore <prose and example dirs>`.
 2. Compare against every table in `DESIGN.md`: values that changed, tokens that appeared or disappeared, roles now done by a different token, a theme or area that's new.
 3. Check `## Components`: every file it names still exists and still does that job, and any job a new component has taken on since is added. `npx trykeyline check` says when a listed file is gone.
 4. Re-measure every text tier with `<keyline>/scripts/contrast.mjs --ladder`, per theme, against its worst surface.

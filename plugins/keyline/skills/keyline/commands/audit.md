@@ -7,7 +7,7 @@ An interface inspected as a reader meets it and as its code is written: what the
 
 Both end with a score out of 10 (below) and a **To reach 8–9** section: 8 is the bar a screen clears before it ships, and `polish` works towards it in rounds.
 
-Say which in your first line ("Auditing `/settings` as one screen"), so the user can widen or narrow it. `/keyline critique` and "review this" are this command on one screen.
+Say which in your first line ("Auditing `/settings` as one screen"), so the user can widen or narrow it.
 
 **Changes no code.** It reports, and writes its findings into `DESIGN.md`.
 
@@ -127,7 +127,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
    | 1 | Several laws broken across templates; the domain isn't working as a system |
    | 0 | No system: values typed inline, nothing on a ladder |
 
-   Then **settle the score out of 10** in `score`. The runner drafts it as 2 + 2 × the mean of the domain scores, so all 3s is 8, held under the caps. Move it by judgement within **The score out of 10**, never above a cap. Set `scoresDraft` to `false`. The report shows the score above the domain table, with the caps holding it and, when an earlier run in the same folder covered the same pages, the trail (`6 → 7.5 → 8.5`). A score settled above its caps is flagged there. A runner older than 0.3 writes no `score`: work it out the same way, write it into `findings.json` as `score`, and give it in chat.
+   Then **settle the score out of 10** in `score`. The runner drafts it as 2 + 2 × the mean of the domain scores, so all 3s is 8, held under the caps. Move it by judgement within **The score out of 10**, never above a cap. Set `scoresDraft` to `false`. The report shows the score above the domain table, with the caps holding it and, when an earlier run in the same folder covered the same pages, the trail (`6 → 7.5 → 8.5`). A score settled above its caps is flagged there.
 
 6. **Write the summary**, `summary` in `findings.json`: one paragraph a person reads first, written as the one-screen read is, for the whole product. Say what a visitor feels, the three things that matter most, what's working that the fixes shouldn't touch, and the order to fix in (usually the lowest score first, unless a law in another domain blocks it).
 
