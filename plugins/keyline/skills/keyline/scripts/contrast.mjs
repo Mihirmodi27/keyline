@@ -18,6 +18,7 @@
  * strictly descending. Passing the first while failing the second is the common
  * failure — every tier readable, and no hierarchy left between them.
  */
+import { parseArgs } from "./check/args.mjs";
 
 function die(message) {
   console.error(`contrast: ${message}`);
@@ -110,25 +111,20 @@ function ratio(fgInput, bgInput) {
 
 const fmt = (n) => `${n.toFixed(2)}:1`;
 
-const argv = process.argv.slice(2);
-let floor = 4.5;
-let ladder = false;
-const rest = [];
-for (let i = 0; i < argv.length; i++) {
-  if (argv[i] === "--min") floor = parseFloat(argv[++i]);
-  else if (argv[i] === "--over") {
-    const b = argv[++i];
-    if (!b) die("--over needs the opaque colour behind the background");
-    backdrop = parse(b);
-    if (backdrop.a < 1) die(`--over ${b} is translucent itself — give the opaque colour at the bottom of the stack`);
-  }
-  else if (argv[i] === "--ladder") ladder = true;
-  else if (argv[i] === "-h" || argv[i] === "--help") {
-    console.log("contrast.mjs <fg> <bg> | --ladder <bg> <fg>… | --min <n> … | --over <backdrop> …");
-    process.exit(0);
-  } else rest.push(argv[i]);
+const args = parseArgs(process.argv.slice(2), { values: ["min", "over"], switches: ["ladder"] });
+if (args.error) die(`${args.error} (try --help)`);
+if (args.help) {
+  console.log("contrast.mjs <fg> <bg> | --ladder <bg> <fg>… | --min <n> … | --over <backdrop> …");
+  process.exit(0);
 }
+const floor = args.min === undefined ? 4.5 : parseFloat(args.min);
 if (Number.isNaN(floor)) die("--min needs a number");
+if (args.over !== undefined) {
+  backdrop = parse(args.over);
+  if (backdrop.a < 1) die(`--over ${args.over} is translucent itself — give the opaque colour at the bottom of the stack`);
+}
+const ladder = Boolean(args.ladder);
+const rest = args._;
 
 if (ladder) {
   const [bg, ...tiers] = rest;

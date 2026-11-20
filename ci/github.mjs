@@ -21,6 +21,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { parseArgs } from "../plugins/keyline/skills/keyline/scripts/check/args.mjs";
 import { isMain } from "../plugins/keyline/skills/keyline/scripts/check/cli.mjs";
 import { toAnnotate } from "../plugins/keyline/skills/keyline/scripts/check/github.mjs";
 
@@ -116,26 +117,25 @@ export function comment(report, { repo, pr, sha, server, run = gh, log = (m) => 
   }
 }
 
+const USAGE = "usage: ci/github.mjs summary <keyline.json>\n       ci/github.mjs comment <keyline.json> [--pr N] [--repo owner/name] [--sha SHA]";
+
 function main(argv) {
-  const [cmd, file, ...rest] = argv;
-  const opt = (name) => {
-    const i = rest.indexOf(`--${name}`);
-    return i >= 0 ? rest[i + 1] : null;
-  };
-  if (!cmd || !file || !["summary", "comment"].includes(cmd)) {
-    console.error("usage: ci/github.mjs summary <keyline.json>\n       ci/github.mjs comment <keyline.json> [--pr N] [--repo owner/name] [--sha SHA]");
+  const args = parseArgs(argv, { values: ["pr", "repo", "sha"] });
+  const [cmd, file] = args._ ?? [];
+  if (args.error || !cmd || !file || !["summary", "comment"].includes(cmd)) {
+    console.error(args.error ? `ci/github.mjs: ${args.error}\n${USAGE}` : USAGE);
     return 2;
   }
   const report = JSON.parse(readFileSync(resolve(file), "utf8"));
-  const repo = opt("repo") ?? process.env.GITHUB_REPOSITORY ?? null;
-  const sha = opt("sha") ?? process.env.KEYLINE_SHA ?? process.env.GITHUB_SHA ?? null;
+  const repo = args.repo ?? process.env.GITHUB_REPOSITORY ?? null;
+  const sha = args.sha ?? process.env.KEYLINE_SHA ?? process.env.GITHUB_SHA ?? null;
   // GitHub Enterprise Server links to its own host; the runner says which.
   const server = process.env.GITHUB_SERVER_URL || undefined;
   if (cmd === "summary") {
     process.stdout.write(summary(report, { repo, sha, server }));
     return 0;
   }
-  const pr = opt("pr") ?? prFromEvent();
+  const pr = args.pr ?? prFromEvent();
   if (!repo || !pr) {
     console.error("comment needs a pull request: run it on a pull_request event, or pass --pr and --repo");
     return 2;

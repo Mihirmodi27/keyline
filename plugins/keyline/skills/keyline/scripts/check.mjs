@@ -38,6 +38,7 @@ import { changedFiles, repoOf, stagedFiles } from "./check/git.mjs";
 import { annotations } from "./check/github.mjs";
 import { DECISIONS_FILE, applyDecisions, readDecisions } from "./check/decisions.mjs";
 import { isMain } from "./check/cli.mjs";
+import { parseArgs, splitList } from "./check/args.mjs";
 import { FOCUS_VISIBLE, REDUCED_MOTION, REDUCED_TRANSPARENCY } from "./check/signals.mjs";
 
 const USAGE = `keyline check — the interface laws that can be checked without a model.
@@ -420,47 +421,50 @@ function human(result, { all, color, baseline, changed }) {
   return out.join("\n");
 }
 
+const BASELINE_MODES = ["save", "compare"];
+
+const CHECK_OPTIONS = {
+  values: ["format", "json-file", "root", "baseline-file"],
+  lists: ["ignore", "rule"],
+  optional: {
+    // The base is optional (default HEAD). The next word is the base if git knows it as a commit,
+    // else a path: run() asks git, once, when it lists the changed files.
+    changed: (word) => !word.startsWith("-"),
+    // `--baseline` alone compares; `--baseline save` writes. Only those words are its value, so a path after it stays a path.
+    baseline: (word) => BASELINE_MODES.includes(word),
+  },
+  switches: ["json", "strict", "quiet", "all", "staged", "rules"],
+};
+
+/** The detector's options from its command line, or `{ error }`. */
 export function parseCheckArgs(argv) {
-  const opts = { format: "human", strict: false, quiet: false, all: false, ignores: [], rules: null, root: ".", paths: [], baseline: null, baselineFile: null, changed: null, staged: false, jsonFile: null };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    const value = () => (a.includes("=") ? a.slice(a.indexOf("=") + 1) : argv[++i]);
-    if (a === "--json") opts.format = "json";
-    else if (a === "--format" || a.startsWith("--format=")) opts.format = value();
-    else if (a === "--json-file" || a.startsWith("--json-file=")) opts.jsonFile = value();
-    else if (a.startsWith("--changed=")) opts.changed = value();
-    else if (a === "--changed") {
-      // The base is optional (default HEAD). The next word is the base if git knows it as a commit,
-      // else a path: run() asks git, once, when it lists the changed files.
-      const next = argv[i + 1];
-      if (next && !next.startsWith("-")) {
-        opts.changed = argv[++i];
-        opts.changedMaybePath = true;
-      } else opts.changed = "HEAD";
-    }
-    else if (a === "--strict") opts.strict = true;
-    else if (a === "--quiet") opts.quiet = true;
-    else if (a === "--all") opts.all = true;
-    else if (a === "--ignore" || a.startsWith("--ignore=")) opts.ignores.push(value());
-    else if (a === "--rule" || a.startsWith("--rule=")) opts.rules = [...(opts.rules ?? []), ...value().split(",").map((s) => s.trim()).filter(Boolean)];
-    else if (a === "--root" || a.startsWith("--root=")) opts.root = value();
-    else if (a === "--baseline") {
-      // `--baseline` alone compares; `--baseline save` writes. Only those words are taken as its value, so a path after it stays a path.
-      opts.baseline = ["save", "compare"].includes(argv[i + 1]) ? argv[++i] : "compare";
-    } else if (a.startsWith("--baseline=")) opts.baseline = value();
-    else if (a === "--baseline-file" || a.startsWith("--baseline-file=")) opts.baselineFile = value();
-    else if (a === "--staged") opts.staged = true;
-    else if (a === "--rules") opts.listRules = true;
-    else if (a === "-h" || a === "--help") opts.help = true;
-    else if (a.startsWith("-")) return { error: `unknown option ${a} (try --help)` };
-    else opts.paths.push(a);
-  }
-  if (opts.baseline && !["save", "compare"].includes(opts.baseline)) return { error: `--baseline takes save or nothing, not ${opts.baseline}` };
+  const a = parseArgs(argv, CHECK_OPTIONS);
+  if (a.error) return { error: `${a.error} (try --help)` };
+  if (a.json && a.format && a.format !== "json") return { error: `--json and --format ${a.format} disagree: give one` };
+  const opts = {
+    format: a.format ?? (a.json ? "json" : "human"),
+    strict: Boolean(a.strict),
+    quiet: Boolean(a.quiet),
+    all: Boolean(a.all),
+    ignores: a.ignore,
+    rules: a.rule.length ? splitList(a.rule) : null,
+    root: a.root ?? ".",
+    paths: a._,
+    baseline: a.baseline === true ? "compare" : (a.baseline ?? null),
+    baselineFile: a["baseline-file"] ?? null,
+    changed: a.changed === true ? "HEAD" : (a.changed ?? null),
+    // A word after a bare --changed may be a path; `--changed=<ref>` is always a commit.
+    changedMaybePath: typeof a.changed === "string" && !argv.some((x) => x.startsWith("--changed=")),
+    staged: Boolean(a.staged),
+    jsonFile: a["json-file"] ?? null,
+    listRules: Boolean(a.rules),
+    help: Boolean(a.help),
+  };
+  if (opts.baseline && !BASELINE_MODES.includes(opts.baseline)) return { error: `--baseline takes save or nothing, not ${opts.baseline}` };
   if (opts.baselineFile && !opts.baseline) opts.baseline = "compare";
   if (!["human", "json", "github"].includes(opts.format)) return { error: `--format takes human, json or github, not ${opts.format}` };
   if (opts.staged && opts.changed) return { error: "--staged and --changed don't go together" };
   if (opts.staged && opts.baseline === "save") return { error: "a baseline is the whole project: save it without --staged" };
-  if (opts.jsonFile === undefined || opts.jsonFile === "") return { error: "--json-file needs a path" };
   if (opts.changed && opts.baseline === "save") return { error: "a baseline is the whole project: save it without --changed" };
   opts.json = opts.format === "json";
   return opts;

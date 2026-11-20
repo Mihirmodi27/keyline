@@ -18,6 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { check } from "./check.mjs";
 import { isMain } from "./check/cli.mjs";
+import { parseArgs, splitList } from "./check/args.mjs";
 import { DECISIONS_FILE, decide, drop, keyOf, noteInDesign, placed, projectWide, readDecisions, unnoteInDesign } from "./check/decisions.mjs";
 
 const USAGE = `keyline keep — record that a finding is deliberate, so Keyline stops raising it.
@@ -43,24 +44,23 @@ Options:
 Decisions go in ${DECISIONS_FILE} and DESIGN.md's ## Decisions. Commit both.
 A contrast failure on text can't be kept.`;
 
+const KEEP_OPTIONS = { values: ["reason", "rule", "report", "by", "root", "drop"], switches: ["list"], aliases: { m: "reason" } };
+
 function parse(argv) {
-  const o = { root: ".", what: null, reason: null, rule: null, report: null, by: null, list: false, drop: null };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    const value = () => (a.includes("=") ? a.slice(a.indexOf("=") + 1) : argv[++i]);
-    if (a === "--reason" || a === "-m" || a.startsWith("--reason=")) o.reason = value();
-    else if (a === "--rule" || a.startsWith("--rule=")) o.rule = value();
-    else if (a === "--report" || a.startsWith("--report=")) o.report = value();
-    else if (a === "--by" || a.startsWith("--by=")) o.by = value();
-    else if (a === "--root" || a.startsWith("--root=")) o.root = value();
-    else if (a === "--list") o.list = true;
-    else if (a === "--drop" || a.startsWith("--drop=")) o.drop = String(value() ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    else if (a === "-h" || a === "--help") o.help = true;
-    else if (a.startsWith("-")) return { error: `unknown option ${a} (try --help)` };
-    else if (!o.what) o.what = a;
-    else return { error: `one finding at a time: ${o.what}, then ${a}` };
-  }
-  return o;
+  const a = parseArgs(argv, KEEP_OPTIONS);
+  if (a.error) return { error: `${a.error} (try --help)` };
+  if (a._.length > 1) return { error: `one finding at a time: ${a._[0]}, then ${a._[1]}` };
+  return {
+    root: a.root ?? ".",
+    what: a._[0] ?? null,
+    reason: a.reason ?? null,
+    rule: a.rule ?? null,
+    report: a.report ?? null,
+    by: a.by ?? null,
+    list: Boolean(a.list),
+    drop: a.drop === undefined ? null : splitList(a.drop),
+    help: Boolean(a.help),
+  };
 }
 
 const whoAmI = (root) => {

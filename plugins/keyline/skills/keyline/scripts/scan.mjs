@@ -18,18 +18,24 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
+import { parseArgs } from "./check/args.mjs";
 import { walk, STYLE as CHECKED_STYLE, MARKUP as CHECKED_MARKUP } from "./check/files.mjs";
 import { FOCUS_VISIBLE, REDUCED_MOTION, REDUCED_TRANSPARENCY } from "./check/signals.mjs";
 
-const argv = process.argv.slice(2);
-const json = argv.includes("--json");
-const ignores = [];
-const positional = [];
-for (let i = 0; i < argv.length; i++) {
-  if (argv[i] === "--ignore") ignores.push(argv[++i] ?? "");
-  else if (!argv[i].startsWith("-")) positional.push(argv[i]);
+const USAGE = `scan.mjs [root] [--json] [--ignore <path>]…   the design values a codebase uses, top first`;
+
+const args = parseArgs(process.argv.slice(2), { lists: ["ignore"], switches: ["json"] });
+if (args.error) {
+  console.error(`scan: ${args.error} (try --help)`);
+  process.exit(2);
 }
-const root = positional[0] ?? ".";
+if (args.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
+const json = Boolean(args.json);
+const ignores = args.ignore;
+const root = args._[0] ?? ".";
 if (!existsSync(root)) {
   console.error(`scan: no such directory: ${root}`);
   process.exit(1);

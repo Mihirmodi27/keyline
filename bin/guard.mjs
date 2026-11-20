@@ -12,13 +12,13 @@
  * guard is the same version as the skill the agent reads. If the skill isn't
  * installed for that agent yet, --install copies it into the project first.
  */
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { parseOrExplain } from "../plugins/keyline/skills/keyline/scripts/check/args.mjs";
+import { NAME, PROJECT_FOLDERS, TOOLS, copySkill, parseTools } from "./agents.mjs";
 
-const SOURCE = fileURLToPath(new URL("../plugins/keyline/skills/keyline/", import.meta.url));
 const GUARD = "scripts/guard.mjs";
 const BEGIN = "# >>> keyline guard";
 const END = "# <<< keyline guard";
@@ -43,29 +43,24 @@ The Claude Code plugin (/plugin install keyline@keyline) carries the hook
 already; --install is for projects that installed the skill with npx.`;
 
 const home = homedir();
-const claudeHome = () => process.env.CLAUDE_CONFIG_DIR?.trim() || join(home, ".claude");
-const codexHome = () => process.env.CODEX_HOME?.trim() || join(home, ".codex");
 
 /**
- * Per agent: where its settings live, where its skill copy lives (project, then
- * user), and how its hook command finds that copy from wherever it runs.
+ * The agents with a post-edit hook: where its settings live, and how its hook
+ * command finds the skill copy (agents.mjs says where those are) from
+ * wherever it runs.
  */
 const AGENTS = {
   "claude-code": {
-    title: "Claude Code",
+    ...TOOLS["claude-code"],
     settings: (root) => join(root, ".claude", "settings.json"),
-    projectSkill: ".claude/skills/keyline",
-    userSkill: () => join(claudeHome(), "skills", "keyline"),
     // Claude Code sets CLAUDE_PROJECT_DIR for hooks; quoted, so a space in the path survives.
     command: (skill, root) => (skill.startsWith(root) ? `node "$CLAUDE_PROJECT_DIR/${relative(root, skill)}/${GUARD}"` : `node "${join(skill, GUARD)}"`),
     matcher: "Edit|Write|MultiEdit",
     event: "PostToolUse",
   },
   codex: {
-    title: "Codex",
+    ...TOOLS.codex,
     settings: (root) => join(root, ".codex", "hooks.json"),
-    projectSkill: ".agents/skills/keyline",
-    userSkill: () => join(codexHome(), "skills", "keyline"),
     // Codex runs hooks from the session's folder and documents no project variable, so ask git.
     command: (skill, root) => (skill.startsWith(root) ? `node "$(git rev-parse --show-toplevel)/${relative(root, skill)}/${GUARD}"` : `node "${join(skill, GUARD)}"`),
     // apply_patch is Codex's file editor; its hook input says apply_patch whatever the matcher.
@@ -73,8 +68,6 @@ const AGENTS = {
     event: "PostToolUse",
   },
 };
-const ALIASES = { claude: "claude-code" };
-
 const isOurs = (command) => typeof command === "string" && /keyline/.test(command) && command.includes(GUARD);
 
 function readJson(path) {
@@ -115,7 +108,7 @@ function strip(settings, event) {
 
 /** Whether the Keyline plugin is switched on for Claude Code, which would run the guard twice. */
 function pluginEnabled(root) {
-  for (const path of [join(root, ".claude", "settings.json"), join(root, ".claude", "settings.local.json"), join(claudeHome(), "settings.json")]) {
+  for (const path of [join(root, ".claude", "settings.json"), join(root, ".claude", "settings.local.json"), join(AGENTS["claude-code"].home, "settings.json")]) {
     try {
       const enabled = readJson(path).enabledPlugins ?? {};
       if (Object.entries(enabled).some(([id, on]) => on && /^keyline@/.test(id))) return path;
@@ -133,12 +126,11 @@ function installHook(id, root, { force }) {
       return;
     }
   }
-  let skill = [resolve(root, a.projectSkill), a.userSkill()].find((p) => existsSync(join(p, GUARD)));
+  // The project's copy of the skill, then the user's; with neither, install it in the project.
+  let skill = [resolve(root, a.project, NAME), join(a.global, NAME)].find((p) => existsSync(join(p, GUARD)));
   if (!skill) {
-    skill = resolve(root, a.projectSkill);
-    mkdirSync(dirname(skill), { recursive: true });
-    rmSync(skill, { recursive: true, force: true });
-    cpSync(SOURCE, skill, { recursive: true });
+    skill = resolve(root, a.project, NAME);
+    copySkill(skill);
     console.log(`✓ installed the skill for ${a.title} → ./${relative(root, skill)} (the guard runs from it)`);
   }
   const path = a.settings(root);
@@ -177,7 +169,7 @@ function hooksDir(root) {
  */
 const PRE_COMMIT_BLOCK = `${BEGIN} — checks staged UI files; \`npx trykeyline guard --pre-commit --uninstall\` removes this
 keyline_guard=
-for keyline_dir in .claude/skills/keyline .agents/skills/keyline .windsurf/skills/keyline node_modules/trykeyline/plugins/keyline/skills/keyline; do
+for keyline_dir in ${PROJECT_FOLDERS.map((f) => `${f}/${NAME}`).join(" ")} node_modules/trykeyline/plugins/keyline/skills/keyline; do
   if [ -f "$keyline_dir/${GUARD}" ]; then keyline_guard="$keyline_dir/${GUARD}"; break; fi
 done
 if [ -n "$keyline_guard" ]; then
@@ -217,34 +209,25 @@ function uninstallPreCommit(root) {
 /* ── The command ────────────────────────────────────────────────────────── */
 
 export async function guardCommand(argv) {
-  const opts = { install: false, uninstall: false, preCommit: false, force: false, tools: [] };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--staged" || a === "--changed") {
-      const { main } = await import(new URL(`../plugins/keyline/skills/keyline/${GUARD}`, import.meta.url));
-      return main(argv.slice(i));
-    }
-    if (a === "--install") opts.install = true;
-    else if (a === "--uninstall") opts.uninstall = true;
-    else if (a === "--pre-commit") opts.preCommit = true;
-    else if (a === "-f" || a === "--force") opts.force = true;
-    else if (["-t", "--tool", "--agent"].includes(a) || a.startsWith("--tool=") || a.startsWith("--agent=")) {
-      const v = a.includes("=") ? a.slice(a.indexOf("=") + 1) : argv[++i];
-      for (const name of (v ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
-        const id = ALIASES[name] ?? name;
-        if (!AGENTS[id]) {
-          console.error(`keyline guard: no post-edit hook for '${name}' — the guard hooks into ${Object.keys(AGENTS).join(" and ")}; for any other agent use --pre-commit`);
-          return 2;
-        }
-        opts.tools.push(id);
-      }
-    } else if (a === "-h" || a === "--help") {
-      console.log(GUARD_USAGE);
-      return 0;
-    } else {
-      console.error(`keyline guard: unknown option ${a} (try --help)`);
+  // --staged and --changed run the check the pre-commit hook runs, with the rest of the line as its options.
+  const at = argv.findIndex((a) => a === "--staged" || a === "--changed");
+  if (at >= 0) {
+    const { main } = await import(new URL(`../plugins/keyline/skills/keyline/${GUARD}`, import.meta.url));
+    return main(argv.slice(at));
+  }
+  const args = parseOrExplain("guard", argv, { lists: ["tool"], switches: ["install", "uninstall", "pre-commit", "force"], aliases: { t: "tool", agent: "tool", f: "force" } });
+  if (!args) return 2;
+  if (args.help) {
+    console.log(GUARD_USAGE);
+    return 0;
+  }
+  const opts = { install: Boolean(args.install), uninstall: Boolean(args.uninstall), preCommit: Boolean(args["pre-commit"]), force: Boolean(args.force), tools: [] };
+  for (const { name, id } of parseTools(args.tool)) {
+    if (!AGENTS[id]) {
+      console.error(`keyline guard: no post-edit hook for '${name}' — the guard hooks into ${Object.keys(AGENTS).join(" and ")}; for any other agent use --pre-commit`);
       return 2;
     }
+    opts.tools.push(id);
   }
   if (!opts.install && !opts.uninstall && !opts.preCommit) {
     console.log(GUARD_USAGE);
