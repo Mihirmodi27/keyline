@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { loadPlaywright } from "../browse/playwright.mjs";
 import { serve } from "../browse/serve.mjs";
 import { SMOKE_OPTIONS, smoke } from "../smoke.mjs";
 import { parseArgs } from "../browse/args.mjs";
@@ -15,6 +14,7 @@ import { invalidValue, validValue } from "../smoke/forms.mjs";
 import { follow } from "../smoke/links.mjs";
 import { expression, similarity } from "../smoke/page.mjs";
 import { cls } from "../smoke/shift.mjs";
+import { browserOrSkip } from "./helpers.mjs";
 
 const SITE = fileURLToPath(new URL("./fixtures/smoke-site/", import.meta.url));
 
@@ -133,20 +133,6 @@ test("links: redirect chains and loops are followed hop by hop", async () => {
 });
 
 /* ── In a browser: the planted bugs ─────────────────────────────────────── */
-
-async function browserOrSkip(t) {
-  try {
-    const { pw } = await loadPlaywright({ install: false, log: () => {} });
-    try {
-      return await pw.chromium.launch({ headless: true, channel: "chrome" });
-    } catch {
-      return await pw.chromium.launch({ headless: true });
-    }
-  } catch (err) {
-    t.skip(`no browser to drive: ${String(err?.message ?? err).split("\n")[0]}`);
-    return null;
-  }
-}
 
 test("smoke finds every planted bug, and nothing on the working controls", { timeout: 180000 }, async (t) => {
   const browser = await browserOrSkip(t);

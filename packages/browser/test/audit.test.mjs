@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { carryHistory, draftScore, draftScores, scoreCaps, scoreDomain, run } from "../audit.mjs";
 import { render } from "../browse/report.mjs";
-import { launch } from "../browse/playwright.mjs";
+import { browserOrSkip } from "./helpers.mjs";
 
 test("draft scores fall with each rule broken, errors most", () => {
   const scores = draftScores([
@@ -109,13 +109,9 @@ const SLOPPY = `<!doctype html><html><head><meta charset="utf-8"><meta name="vie
 </body></html>`;
 
 test("the audit finds the problems planted in a page", { timeout: 120000 }, async (t) => {
-  try {
-    const b = await launch({ log: () => {} });
-    await b.close();
-  } catch {
-    t.skip("no browser could launch here");
-    return;
-  }
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
   const site = mkdtempSync(join(tmpdir(), "keyline-audit-site-"));
   mkdirSync(join(site, "x"));
   writeFileSync(join(site, "index.html"), SLOPPY);
