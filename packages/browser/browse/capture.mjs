@@ -96,7 +96,7 @@ export function listen(page, origin) {
  * Visit one route in an open context. Returns the page record for
  * findings.json plus the raw logs and probe results for the caller to judge.
  */
-export async function visit(context, { base, route, out, viewport = "desktop", theme = "light", probes = [], shoot = true, timeout = 30000 }) {
+export async function visit(context, { base, route, out, viewport = "desktop", theme = "light", probes = [] }) {
   const page = await context.newPage();
   const origin = new URL(base).origin;
   const log = listen(page, origin);
@@ -104,7 +104,7 @@ export async function visit(context, { base, route, out, viewport = "desktop", t
   let status = null;
   let navError = null;
   try {
-    const res = await page.goto(url, { waitUntil: "load", timeout });
+    const res = await page.goto(url, { waitUntil: "load", timeout: 30000 });
     status = res?.status() ?? null;
     await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     await settle(page);
@@ -136,7 +136,7 @@ export async function visit(context, { base, route, out, viewport = "desktop", t
   }
 
   let shot = null;
-  if (shoot && !navError) {
+  if (!navError) {
     const file = shotFile(route, viewport, theme);
     mkdirSync(dirname(join(out, file)), { recursive: true });
     const size = await page.evaluate(() => ({ w: document.documentElement.clientWidth, h: document.documentElement.scrollHeight }));

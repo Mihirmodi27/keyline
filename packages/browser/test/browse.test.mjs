@@ -1,8 +1,10 @@
 import { strict as assert } from "node:assert";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { add, dedupe, newRun, readRun, writeRun } from "../browse/findings.mjs";
 import { render, renderDir } from "../browse/report.mjs";
 import { discover, linkPath, routesFromCode } from "../browse/routes.mjs";
@@ -139,13 +141,8 @@ test("dedupe keeps a source finding per line: the same raw colour in two files i
   assert.deepEqual(dedupe(run.findings).map((f) => f.file), ["a.css", "b.css"]);
 });
 
-test("decisions: keep a page finding by its report id, at every width it was seen; the report lists it apart; drop reopens it", async () => {
-  const { mkdtempSync, readFileSync } = await import("node:fs");
-  const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
-  const { spawnSync } = await import("node:child_process");
-  const { renderDir } = await import("../browse/report.mjs");
-  const CLI = new URL("../../../bin/keyline.mjs", import.meta.url).pathname;
+test("decisions: keep a page finding by its report id, at every width it was seen; the report lists it apart; drop reopens it", () => {
+  const CLI = fileURLToPath(new URL("../../../bin/keyline.mjs", import.meta.url));
   const root = mkdtempSync(join(tmpdir(), "keyline-report-decisions-"));
   const out = join(root, "keyline-report");
   const run = newRun({ kind: "audit", root });

@@ -5,7 +5,10 @@
  * data. No Playwright is loaded to print one.
  *
  *   keyline probe audit [--arg '{"viewport":"phone","theme":"dark","firstPass":false}']
- *   keyline probe inventory | stuck | watch | arm | read | …   the smoke test's
+ *   keyline probe inventory | stuck | watch | arm | read | …
+ *
+ * `audit` is the audit's checks; the rest are the smoke test's page functions
+ * (smoke/page.mjs), one per step of a click, a Tab or a submit.
  */
 import { auditProbe } from "./audit/probe.mjs";
 import { SELECTOR_HELPER } from "./browse/capture.mjs";

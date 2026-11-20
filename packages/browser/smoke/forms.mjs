@@ -16,10 +16,7 @@ import { normalUrl, open, openStep, pathOf, sleep } from "./util.mjs";
 const TEXTLIKE = new Set(["text", "email", "url", "tel", "password", "search", "number", "textarea", ""]);
 const ERROR_WORDS = /\b(error|invalid|required|failed|wrong|try again|couldn.t|can.t be|cannot be|must|missing|not valid|please (enter|fill|provide|choose))\b/i;
 
-function today(offset = 0) {
-  const d = new Date(Date.now() + offset);
-  return d.toISOString().slice(0, 10);
-}
+const today = () => new Date().toISOString().slice(0, 10);
 
 /** A value a reasonable person would type into this field. */
 export function validValue(f) {

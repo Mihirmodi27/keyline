@@ -196,8 +196,6 @@ export function policy({ base, testHosts = [], allowWrites = false }) {
   return {
     testHost: test,
     allowWrites,
-    mayWrite: test,
-    mayDestroy: test && allowWrites,
     /** Why an action is skipped, or null when it may run. */
     blocks({ write = false, destructive = false } = {}) {
       if (destructive && !test) return "it would change data, and this isn't a test host";

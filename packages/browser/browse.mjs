@@ -40,7 +40,7 @@ Options:
   --root <dir>          the project's code, for routes (default: .)
   --out <dir>           where the report goes (default: keyline-report)
   --routes <a,b>        only these paths
-  --limit <n>           at most this many pages (default 40)
+  --limit <n>           at most this many pages (default 40; 200 for pages)
   --viewports <list>    desktop,phone (default both)
   --themes <list>       light,dark (default both)
   --headed              show the browser
@@ -92,9 +92,9 @@ export async function run(argv) {
   const opts = parseOrExplain(["pages", "capture", "report"].includes(argv[0]) ? argv[0] : "browse", argv, BROWSE_OPTIONS);
   if (!opts) return 2;
   const [cmd, arg] = opts._;
-  if (opts.help || !cmd) {
+  if (opts.help) {
     console.log(USAGE);
-    return cmd ? 0 : 2;
+    return 0;
   }
 
   if (cmd === "report") {
@@ -128,55 +128,51 @@ export async function run(argv) {
     return 0;
   }
 
-  if (cmd === "capture") {
-    const viewports = list(opts.viewports, ["desktop", "phone"]);
-    const unknown = viewports.find((v) => !VIEWPORTS[v]);
-    if (unknown) {
-      console.error(`keyline capture: ${unknownViewport(unknown)}`);
-      return 2;
-    }
-    const t = await target(opts);
-    if (!t) {
-      console.error("capture needs --base <url> or --serve <dir>\n");
-      console.error(USAGE);
-      return 2;
-    }
-    const out = resolve(opts.out ?? "keyline-report");
-    if (opts.compare) {
-      const err = compareProblem(out, opts.compare, { before: true });
-      if (err) {
-        await t.stop();
-        console.error(err);
-        return 2;
-      }
-    }
-    if (existsSync(`${out}/shots`)) rmSync(`${out}/shots`, { recursive: true });
-    if (existsSync(`${out}/diffs`)) rmSync(`${out}/diffs`, { recursive: true });
-    try {
-      const result = await walk({
-        kind: "capture",
-        base: t.base,
-        root: t.root,
-        out,
-        routes: opts.routes ? list(opts.routes) : null,
-        limit: Number(opts.limit ?? 40),
-        viewports,
-        themes: list(opts.themes, ["light", "dark"]),
-        headless: !opts.headed,
-      });
-      writeRun(out, result);
-      const final = opts.compare ? await compareDirs(out, resolve(opts.compare), compareOptions(opts)) : result;
-      const file = renderDir(out);
-      const c = counts(final.findings);
-      // Against an earlier run, only errors this run added fail it, as with the detector's baseline.
-      const failing = final.compare ? counts(final.findings.filter((f) => f.change === "new" || f.change === "returned")) : c;
-      console.log(`\n${final.pages.length} pages · ${c.error} errors · ${c.warning} warnings · ${c.info} notes${final.compare ? `\n${sinceLine(final)}` : ""}\n${file}`);
-      return failing.error ? 1 : 0;
-    } finally {
+  // capture
+  const viewports = list(opts.viewports, ["desktop", "phone"]);
+  const unknown = viewports.find((v) => !VIEWPORTS[v]);
+  if (unknown) {
+    console.error(`keyline capture: ${unknownViewport(unknown)}`);
+    return 2;
+  }
+  const t = await target(opts);
+  if (!t) {
+    console.error("capture needs --base <url> or --serve <dir>\n");
+    console.error(USAGE);
+    return 2;
+  }
+  const out = resolve(opts.out ?? "keyline-report");
+  if (opts.compare) {
+    const err = compareProblem(out, opts.compare, { before: true });
+    if (err) {
       await t.stop();
+      console.error(err);
+      return 2;
     }
   }
-
-  console.error(`no command '${cmd}'\n\n${USAGE}`);
-  return 2;
+  if (existsSync(`${out}/shots`)) rmSync(`${out}/shots`, { recursive: true });
+  if (existsSync(`${out}/diffs`)) rmSync(`${out}/diffs`, { recursive: true });
+  try {
+    const result = await walk({
+      kind: "capture",
+      base: t.base,
+      root: t.root,
+      out,
+      routes: opts.routes ? list(opts.routes) : null,
+      limit: Number(opts.limit ?? 40),
+      viewports,
+      themes: list(opts.themes, ["light", "dark"]),
+      headless: !opts.headed,
+    });
+    writeRun(out, result);
+    const final = opts.compare ? await compareDirs(out, resolve(opts.compare), compareOptions(opts)) : result;
+    const file = renderDir(out);
+    const c = counts(final.findings);
+    // Against an earlier run, only errors this run added fail it, as with the detector's baseline.
+    const failing = final.compare ? counts(final.findings.filter((f) => f.change === "new" || f.change === "returned")) : c;
+    console.log(`\n${final.pages.length} pages · ${c.error} errors · ${c.warning} warnings · ${c.info} notes${final.compare ? `\n${sinceLine(final)}` : ""}\n${file}`);
+    return failing.error ? 1 : 0;
+  } finally {
+    await t.stop();
+  }
 }

@@ -15,13 +15,28 @@
  *     "title": "Lumen", "base": "http://localhost:3000", "root": "/abs/project",
  *     "started": ISO, "finished": ISO,
  *     "scores": { "type": 3, … } | null,          // 0–4 per domain, audit only
+ *     "scoresDraft": true,                        // audit only: drafted by the runner, not yet settled by the agent
  *     "score": 7.5 | null,                        // out of 10, audit only; 8 is ready to ship (score.mjs)
  *     "history": [6, 7],                          // earlier runs' scores over the same pages, oldest first
  *     "summary": "one paragraph a person reads first" | null,
- *     "pages": [ { "route": "/settings", "url": …, "title": …, "status": 200,
- *                  "shots": { "desktop-light": { "path": "shots/…png", "width": 1440, "height": 3120 } } } ],
+ *     "pages": [ Page ],
+ *     "dynamic": [ { "path": "/projects/[id]", "sample": "/projects/42" | null, "file": … } ],
  *     "findings": [ Finding ]
  *   }
+ *
+ * The smoke test adds what it did: `checks` (the passes run), `stats`
+ * ({ clicks, links, forms, tabbed, shiftChecked }), `skipped` ([{ what, why }],
+ * actions left out for safety or by the config), `blocked` (requests the
+ * guard stopped) and `testHost` (whether writes could run).
+ *
+ * A Page:
+ *
+ *   route     "/settings"; `url`, `finalUrl` (after redirects), `title`, `status`
+ *   shots     { "desktop-light": { "path": "shots/…png", "width": 1440, "height": 3120, "clipped": false } }
+ *   file      the source file the router names for it, when there is one
+ *   area      audit only: the area of DESIGN.md it falls in, and `preset`, the preset that judges it
+ *   look      audit only: what the page uses (fonts, sizes, colours, corners …), for comparing it with
+ *             `siblings`, the pages it was compared with (audit/siblings.mjs)
  *
  * A Finding (only `rule` and `title` are required):
  *
@@ -41,9 +56,12 @@
  *   box       { x, y, w, h } in CSS pixels on that full-page shot — drawn in the report
  *   selector  a CSS selector for the element
  *   file      source file, relative to the project root, and `line`
+ *   fingerprint, lineprint, scope
+ *             the detector's (check): what matches it across runs and to a decision
  *   fix       the command that fixes it: "/keyline color", "/keyline polish --from keyline-report"
  *   steps     smoke only: the steps that reproduce it, in order
  *   status    "open" (default) | "accepted" | "dismissed" | "fixed" — set by a person, the auditing agent, or polish --from
+ *   decided   the id of the recorded decision that keeps it (status "dismissed"), with its `reason` and `by`
  *
  * Compared with an earlier run (`report --compare`, see compare.mjs), each
  * finding also has `change` ("new" | "still" | "returned"), the run has
@@ -55,10 +73,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SEVERITIES, bySeverity, dedupeKey, tally } from "trykeyline/check/findings";
 import { matchDecisions, readDecisions } from "trykeyline/check/decisions";
-import { DOMAINS as LAW_DOMAINS } from "trykeyline/check/rules";
-
-/** The six law domains, and what only a rendered page shows. */
-export const DOMAINS = [...LAW_DOMAINS, "a11y", "copy", "states", "slop", "flow", "runtime", "visual"];
 
 export function newRun({ kind, title = null, base = null, root = null }) {
   return {

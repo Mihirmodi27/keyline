@@ -91,13 +91,12 @@ export const HELPERS = `(${installHelpers.toString()})();`;
 
 /** Make a function that installs the helpers, then runs `fn(arg)`. */
 function withKl(fn) {
-  // eslint-disable-next-line no-new-func
   return new Function("arg", `${HELPERS}\nreturn (${fn.toString()})(arg);`);
 }
 
 /* ── Inventory: everything a tester would try ────────────────────────────── */
 
-function inventoryFn(arg = {}) {
+function inventoryFn() {
   const kl = window.__kl;
   const origin = location.origin;
   const doc = document.documentElement;
@@ -272,9 +271,9 @@ function inventoryFn(arg = {}) {
 }
 
 /** Find one clickable again in a fresh page and mark it for Playwright: `[data-keyline-target]`. */
-function markFn({ match, attr = "data-keyline-target" }) {
+function markFn({ match }) {
   const kl = window.__kl;
-  for (const old of document.querySelectorAll(`[${attr}]`)) old.removeAttribute(attr);
+  for (const old of document.querySelectorAll("[data-keyline-target]")) old.removeAttribute("data-keyline-target");
   let el = null;
   try {
     const candidates = [...document.querySelectorAll(match.sel)];
@@ -287,7 +286,7 @@ function markFn({ match, attr = "data-keyline-target" }) {
     el = [...tags].find((c) => kl.name(c) === match.text && kl.visible(c)) || null;
   }
   if (!el) return null;
-  el.setAttribute(attr, "");
+  el.setAttribute("data-keyline-target", "");
   return { box: kl.box(el), sel: kl.sel(el) };
 }
 

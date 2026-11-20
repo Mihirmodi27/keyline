@@ -172,16 +172,19 @@ export async function routesFromSitemap(base) {
   }
 }
 
+/** How many links deep the crawl reads from the home page. */
+const DEPTH = 2;
+
 /**
  * Same-origin links, breadth first, read from server HTML. A client-rendered
  * app shows few links this way; capture.mjs adds the links each page renders.
  */
-export async function crawl(base, { limit = 40, depth = 2 } = {}) {
+export async function crawl(base, { limit = 40 } = {}) {
   const origin = new URL(base).origin;
   const seen = new Set(["/"]);
   const failed = new Set();
   let frontier = ["/"];
-  for (let d = 0; d < depth && frontier.length && seen.size < limit; d++) {
+  for (let d = 0; d < DEPTH && frontier.length && seen.size < limit; d++) {
     const next = [];
     for (const path of frontier) {
       let html = "";

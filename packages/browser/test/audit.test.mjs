@@ -3,7 +3,9 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { carryHistory, draftScore, draftScores, scoreCaps, scoreDomain, run } from "../audit.mjs";
+import { carryHistory, draftScore, draftScores, placePages, scoreCaps, scoreDomain, run } from "../audit.mjs";
+import { compareRuns } from "../browse/compare.mjs";
+import { newRun } from "../browse/findings.mjs";
 import { render } from "../browse/report.mjs";
 import { browserOrSkip } from "./helpers.mjs";
 
@@ -57,8 +59,7 @@ test("history carries over only for a run over the same pages", () => {
   assert.deepEqual(carryHistory(join(dir, "missing"), ["/a"]), []);
 });
 
-test("comparing with an earlier audit carries its score trail, idempotently", async () => {
-  const { compareRuns } = await import("../browse/compare.mjs");
+test("comparing with an earlier audit carries its score trail, idempotently", () => {
   const prev = { version: 1, kind: "audit", score: 7, history: [5.5], pages: [], findings: [] };
   const now = { version: 1, kind: "audit", score: 8.5, pages: [], findings: [] };
   compareRuns(now, prev);
@@ -152,13 +153,7 @@ test("the audit finds the problems planted in a page", { timeout: 120000 }, asyn
   assert.match(readFileSync(join(out, "index.html"), "utf8"), /drafted from the measurements/);
 });
 
-test("placePages: each page takes its area's preset, by its source file or else its route, and the report says so", async () => {
-  const { mkdtempSync, writeFileSync } = await import("node:fs");
-  const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
-  const { placePages } = await import("../audit.mjs");
-  const { newRun } = await import("../browse/findings.mjs");
-  const { render } = await import("../browse/report.mjs");
+test("placePages: each page takes its area's preset, by its source file or else its route, and the report says so", () => {
   const root = mkdtempSync(join(tmpdir(), "keyline-audit-areas-"));
   writeFileSync(join(root, "DESIGN.md"), "## Profile\n\n| | |\n|---|---|\n| Preset | `product` |\n| Areas | `app/(marketing)/** → expressive` · `/docs/** → editorial` |\n");
   const run = newRun({ kind: "audit", root });

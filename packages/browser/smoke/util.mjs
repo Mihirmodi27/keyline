@@ -20,16 +20,16 @@ export async function pool(items, n, fn) {
 }
 
 /** Open a route in a fresh page and let it settle. Returns the page, its log and the response status. */
-export async function open(context, { base, route, timeout = 30000, idle = 2500 }) {
+export async function open(context, { base, route }) {
   const page = await context.newPage();
   const log = listen(page, new URL(base).origin);
   page.on("dialog", (d) => d.dismiss().catch(() => {}));
   let status = null;
   let error = null;
   try {
-    const res = await page.goto(new URL(route, base).href, { waitUntil: "load", timeout });
+    const res = await page.goto(new URL(route, base).href, { waitUntil: "load", timeout: 30000 });
     status = res?.status() ?? null;
-    await page.waitForLoadState("networkidle", { timeout: idle }).catch(() => {});
+    await page.waitForLoadState("networkidle", { timeout: 2500 }).catch(() => {});
   } catch (err) {
     error = String(err?.message ?? err).split("\n")[0];
   }

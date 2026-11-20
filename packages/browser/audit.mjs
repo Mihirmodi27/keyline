@@ -154,9 +154,9 @@ export function placePages(run, root) {
 }
 
 /** The detector's findings, as report findings pointing at source lines. Its walk already skips reports, dependencies and build output. */
-export function sourceFindings(run, root, ignores = []) {
+export function sourceFindings(run, root) {
   // Every finding, kept ones too: remember() marks those, so the report shows them apart with their reasons.
-  const result = check({ root, paths: ["."], ignores, decisions: false });
+  const result = check({ root, paths: ["."], decisions: false });
   for (const f of result.findings) {
     const [title, ...rest] = f.message.split(/(?<=\.)\s+/);
     add(run, {
@@ -175,7 +175,6 @@ export function sourceFindings(run, root, ignores = []) {
       fix: FIX[f.domain],
     });
   }
-  return result;
 }
 
 export const AUDIT_OPTIONS = {
