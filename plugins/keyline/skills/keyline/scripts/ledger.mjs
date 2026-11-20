@@ -27,7 +27,9 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readDesign } from "./check/design.mjs";
+import { readDesign, section } from "./check/design.mjs";
+import { parseOrExplain } from "./check/args.mjs";
+import { isMain } from "./check/cli.mjs";
 import { check } from "./check.mjs";
 import { dedupeKey } from "./check/findings.mjs";
 import { DOMAINS } from "./check/rules.mjs";
@@ -38,17 +40,6 @@ const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const VERDICTS = ["holds", "broken", "fixed", "n/a"];
 /** A pointer shared by more "holds" than this reads as a rubber stamp. */
 const SAME_POINTER = 5;
-
-/** The lines of a `## Heading` section, up to the next `## `. */
-function section(text, heading) {
-  const out = [];
-  let on = false;
-  for (const line of text.split("\n")) {
-    if (line.startsWith("## ")) on = line.slice(3).trim().startsWith(heading);
-    else if (on) out.push(line);
-  }
-  return out;
-}
 
 const clip = (s) => (s.length > 120 ? `${s.slice(0, 117)}…` : s);
 const plain = (s) => s.replace(/\*\*|`/g, "").trim();
@@ -62,7 +53,7 @@ export function items(domain, { preset = null } = {}) {
   if (!DOMAINS.includes(domain)) throw new Error(`unknown domain "${domain}" (one of ${DOMAINS.join(", ")})`);
   const guide = readFileSync(join(SKILL, "domains", domain, "guide.md"), "utf8");
   const list = [];
-  for (const l of section(guide, "Laws")) {
+  for (const l of section(guide, "Laws").split("\n")) {
     const m = l.match(/^### (\d+)\. (.+)/);
     if (m) list.push({ id: `${domain}/law-${m[1]}`, title: clip(plain(m[2])) });
   }
@@ -215,31 +206,43 @@ export function merge(dir, files = null) {
   return { added, skipped };
 }
 
-function flag(argv, name) {
-  const i = argv.indexOf(name);
-  return i === -1 ? null : (argv[i + 1] ?? null);
-}
+const USAGE = "usage: ledger.mjs new <domain> --kind fix|audit … | check <file …> [--json] | merge <report dir> [ledger …]";
+const SPECS = {
+  new: { values: ["kind", "root", "target", "preset", "round", "report", "out"], switches: ["no-detector"] },
+  check: { switches: ["json"] },
+  merge: {},
+};
 
 function run(argv) {
   const [cmd, ...rest] = argv;
+  if (!SPECS[cmd]) {
+    console.error(USAGE);
+    return 2;
+  }
+  const opts = parseOrExplain(`ledger ${cmd}`, rest, SPECS[cmd]);
+  if (!opts) return 2;
+  if (opts.help) {
+    console.log(USAGE);
+    return 0;
+  }
   if (cmd === "new") {
-    const domain = rest[0];
-    const kind = flag(rest, "--kind") ?? "fix";
+    const domain = opts._[0];
+    const kind = opts.kind ?? "fix";
     if (!["fix", "audit"].includes(kind)) throw new Error(`--kind is fix or audit, not "${kind}"`);
-    const root = flag(rest, "--root") ?? ".";
+    const root = opts.root ?? ".";
     // A target in one of ## Profile's areas is judged by that area's preset; a route by its route area.
-    const target = flag(rest, "--target");
+    const target = opts.target;
     const design = readDesign(root);
     const area = target?.startsWith("/") ? design.presetForPage(target, null) : target ? design.presetFor(target) : design.preset;
-    const preset = flag(rest, "--preset") ?? area ?? null;
-    const round = flag(rest, "--round");
+    const preset = opts.preset ?? area ?? null;
+    const round = opts.round;
     // The detector's findings for this domain, on the target when it is a path, else the whole project.
     const paths = target && !target.startsWith("/") && existsSync(join(root, target)) ? [target] : null;
-    const detector = rest.includes("--no-detector") ? new Map() : detected(domain, { root, paths });
+    const detector = opts["no-detector"] ? new Map() : detected(domain, { root, paths });
     const ledger = blank(domain, { kind, preset, round: round == null ? null : Number(round), target, detector });
-    const report = flag(rest, "--report") ?? join(root, "keyline-report");
+    const report = opts.report ?? join(root, "keyline-report");
     const out =
-      flag(rest, "--out") ??
+      opts.out ??
       join(report, "passes", kind === "audit" ? "audit" : round != null ? `round-${round}` : ".", `${domain}.json`);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, `${JSON.stringify(ledger, null, 2)}\n`);
@@ -248,7 +251,7 @@ function run(argv) {
     return 0;
   }
   if (cmd === "check") {
-    const files = rest.filter((a) => !a.startsWith("--"));
+    const files = opts._;
     if (!files.length) throw new Error("check needs a ledger file");
     let failed = 0;
     const all = [];
@@ -256,24 +259,22 @@ function run(argv) {
       const ledger = JSON.parse(readFileSync(f, "utf8"));
       const result = verify(ledger);
       if (result.problems.length) failed++;
-      if (rest.includes("--json")) all.push({ file: f, ...result });
+      if (opts.json) all.push({ file: f, ...result });
       else console.log(summarise(ledger, result));
     }
-    if (rest.includes("--json")) console.log(JSON.stringify(all, null, 2));
+    if (opts.json) console.log(JSON.stringify(all, null, 2));
     return failed ? 1 : 0;
   }
   if (cmd === "merge") {
-    const [dir = "keyline-report", ...named] = rest;
+    const [dir = "keyline-report", ...named] = opts._;
     const { added, skipped } = merge(dir, named.length ? named : null);
     console.log(`${added} findings added to ${join(dir, "findings.json")}`);
     for (const s of skipped) console.log(`  skipped ${s}: its ledger isn't complete (run check)`);
     return skipped.length ? 1 : 0;
   }
-  console.error("usage: ledger.mjs new <domain> --kind fix|audit … | check <file …> | merge <report dir>");
-  return 2;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     process.exitCode = run(process.argv.slice(2));
   } catch (e) {

@@ -1,14 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { DOMAINS, blank, detected, items, merge, verify } from "../plugins/keyline/skills/keyline/scripts/ledger.mjs";
+import { SCRIPTS, designMd, project } from "./helpers.mjs";
 
-const SKILL = fileURLToPath(new URL("../plugins/keyline/skills/keyline/", import.meta.url));
-const LEDGER = join(SKILL, "scripts", "ledger.mjs");
+const SKILL = join(SCRIPTS, "..");
+const LEDGER = join(SCRIPTS, "ledger.mjs");
 
 /** Answer every rule "holds", each on its own pointer, as an honest pass would. */
 const answered = (ledger) => ({
@@ -73,7 +72,7 @@ test("a rule the guides no longer hold sends the pass back for a new ledger", ()
 });
 
 test("check fails until complete, and merge adds each audit finding once", () => {
-  const root = mkdtempSync(join(tmpdir(), "keyline-ledger-"));
+  const root = project();
   try {
     const made = spawnSync(process.execPath, [LEDGER, "new", "type", "--kind", "audit", "--root", root], { encoding: "utf8" });
     assert.equal(made.status, 0, made.stderr);
@@ -108,12 +107,8 @@ test("check fails until complete, and merge adds each audit finding once", () =>
 });
 
 test("a target in one of DESIGN.md's areas gets that area's preset", () => {
-  const root = mkdtempSync(join(tmpdir(), "keyline-ledger-area-"));
+  const root = project({ "DESIGN.md": designMd({ profile: { Areas: "`src/site/**` → `glass`" } }) });
   try {
-    writeFileSync(
-      join(root, "DESIGN.md"),
-      ["# Design", "", "## Profile", "", "| | |", "|---|---|", "| Preset | `product` |", "| Areas | `src/site/**` → `glass` |", ""].join("\n")
-    );
     const make = (target) => {
       const out = join(root, `${target.replace(/\W/g, "_")}.json`);
       const r = spawnSync(process.execPath, [LEDGER, "new", "motion", "--root", root, "--target", target, "--out", out], { encoding: "utf8" });
@@ -129,10 +124,11 @@ test("a target in one of DESIGN.md's areas gets that area's preset", () => {
 });
 
 test("the detector's findings arrive on the law they cite, as leads, not verdicts", () => {
-  const root = mkdtempSync(join(tmpdir(), "keyline-ledger-detector-"));
+  const root = project({
+    "styles.css": ".a { transition: opacity 437ms ease; }\n.b { transition: opacity 437ms ease; }\n",
+    "index.html": '<link rel="stylesheet" href="styles.css"><div class="a"></div><div class="b"></div>\n',
+  });
   try {
-    writeFileSync(join(root, "styles.css"), ".a { transition: opacity 437ms ease; }\n.b { transition: opacity 437ms ease; }\n");
-    writeFileSync(join(root, "index.html"), '<link rel="stylesheet" href="styles.css"><div class="a"></div><div class="b"></div>\n');
     const motion = detected("motion", { root });
     const cited = [...motion.keys()].filter((k) => k.startsWith("motion/law-"));
     assert.ok(cited.length > 0, `motion findings map to laws: ${[...motion.keys()]}`);
