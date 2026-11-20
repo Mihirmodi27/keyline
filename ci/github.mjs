@@ -129,7 +129,8 @@ function main(argv) {
   }
   const report = JSON.parse(readFileSync(resolve(file), "utf8"));
   const repo = args.repo ?? process.env.GITHUB_REPOSITORY ?? null;
-  const sha = args.sha ?? process.env.KEYLINE_SHA ?? process.env.GITHUB_SHA ?? null;
+  // An Actions expression with nothing to give sets the variable to "", so an empty one falls through like an unset one.
+  const sha = args.sha || process.env.KEYLINE_SHA || process.env.GITHUB_SHA || null;
   // GitHub Enterprise Server links to its own host; the runner says which.
   const server = process.env.GITHUB_SERVER_URL || undefined;
   if (cmd === "summary") {
