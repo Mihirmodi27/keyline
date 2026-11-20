@@ -8,7 +8,7 @@
  *   npx trykeyline update                       refresh every copy already installed
  *   npx trykeyline update --tool codex --user   only Codex's, only for this machine
  *   npx trykeyline check                        the detector (see scripts/check.mjs)
- *   npx trykeyline audit | smoke | pages | capture | report | probe
+ *   npx trykeyline audit | smoke | pages | capture | report | plan | probe
  *                                               the browser tools, from the trykeyline-browser
  *                                               package at this version (see browser.mjs)
  *   npx trykeyline guard --install              check each UI file as the agent writes it
@@ -60,12 +60,16 @@ const USAGE = `Keyline ${version} — interface design laws for coding agents.
                                      record that a finding is deliberate, so no check,
                                      guard or report raises it again (--list, --drop)
   npx trykeyline audit --base <url>  measure every page in a browser and the code,
-                                     in one report (see npx trykeyline audit --help)
+                                     in one report, with a design score and a ship
+                                     score; --smoke adds the smoke test's findings
+                                     (see npx trykeyline audit --help)
   npx trykeyline smoke --base <url>  click through a running product and report
                                      broken flows (see npx trykeyline smoke --help)
   npx trykeyline pages | capture | report
                                      the walk under them: list the pages, visit
                                      and shoot each, re-render or --compare a report
+  npx trykeyline plan [DIR]          render the plan page you approve before polish
+                                     changes anything (--inline: one file to share)
   npx trykeyline probe <name>        print a page check to run in your own browser
                                      (the browser commands come from the
                                      trykeyline-browser package, fetched on first use)
