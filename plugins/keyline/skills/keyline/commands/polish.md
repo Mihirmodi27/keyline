@@ -2,7 +2,7 @@
 
 All six refining commands on one target, in order, each as its own reviewable pass, run in rounds until the target scores 8 out of 10 (`commands/audit.md`, **The score out of 10**). It's the finishing pass before something ships, and the default when the user says "make this better".
 
-Each round is the passes, then a smoke test of what they touched, then a fresh score. `--to 9` raises the bar. `--once` runs a single round with no loop.
+Each round is the passes, then a smoke test when the round changed behaviour, then a fresh score. `--to 9` raises the bar. `--once` runs a single round with no loop.
 
 **Order:** `type` → `color` → `layout` → `depth` → `motion` → `patterns`. Each builds on the one before: type settles the roles colour gives tiers to; spacing groups type that has stopped moving; surfaces sit on finished spacing and colour; motion animates surfaces that exist; words are checked last, in the product as it now stands. If a `patterns` change alters a label's length enough to move the layout, recheck that spot.
 
@@ -14,10 +14,10 @@ Each round is the passes, then a smoke test of what they touched, then a fresh s
 
 ### One round
 
-4. Run `commands/refine.md` once per domain, in order. Each pass is a worker with its own ledger, briefed as `system/workers.md` says. With sub-agents, start a fresh one per pass. Without them, run the brief yourself and re-read its files first. You keep the score, the rounds and the user's questions. Read each pass's `check` summary, not its guides, and send back a pass whose ledger isn't complete.
-5. **Settle.** Later passes create and change elements the earlier ones never saw — the depth pass turns a callout into a note, and nothing has given the note its type role. Each earlier domain gets a settling pass on just the elements later ledgers list under `touched`, plus the `outside` notes left for it, and fixes within that domain (`system/workers.md`, **In polish**).
+4. Run `commands/refine.md` once per domain, in order, each pass with its own ledger (`system/workers.md`). Round 1 runs all six; later rounds run only the domains with work left (`system/workers.md`, **In polish**). One screen or component runs inline. Several screens, the whole product or `--workers` gives each pass a worker, on a cheaper model where your agent lets you choose. Your own turns go on the calls the passes hand you, the score and the verdict.
+5. **Settle.** Later passes create and change elements the earlier ones never saw — the depth pass turns a callout into a note, and nothing has given the note its type role. Recheck what later ledgers list under `touched` against each earlier domain's laws, fix within that domain, and update that domain's ledger (`system/workers.md`, **In polish**).
 6. Render the result beside the starting point.
-7. **Smoke the pages you touched.** Run `npx trykeyline smoke --base <url> --routes <the pages>`, or the same checks with your own browser (`commands/smoke.md`). Fix what it finds before scoring: anything this round broke, and design findings with the command in their `fix`. A bug that was there before the round is outside polish's limits: report it as what's holding the score, with its steps.
+7. **Smoke the pages you touched, when the round changed behaviour**: markup, script, a control, a route or a state, not only values in a stylesheet. Nothing is called **Ready to ship** unsmoked: if a round skipped the smoke test and its score reaches the bar, smoke then, before the verdict. Run `npx trykeyline smoke --base <url> --routes <the pages>`, or the same checks with your own browser (`commands/smoke.md`). Fix what it finds before scoring: anything this round broke, and design findings with the command in their `fix`. A bug that was there before the round is outside polish's limits: report it as what's holding the score, with its steps.
 8. **Score again**, the same way as the first time: the same pages, widths and themes, rendered and measured fresh (`commands/audit.md`, **A re-score is a fresh look**). Write the new **To reach 8–9**.
 
 ### The loop

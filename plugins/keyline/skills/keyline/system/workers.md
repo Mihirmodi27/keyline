@@ -1,15 +1,16 @@
-# Workers and the ledger
+# The ledger, workers and models
 
-`polish` runs six domain passes in one go, and the whole-product `audit` judges six domains. Done in one context, the later passes work from a fading memory of guides read long before, and rules nobody re-reads get skipped. Two things stop that, and they work in every agent:
+`polish` runs six domain passes, and the whole-product `audit` judges six domains. Done from memory, the later passes skip laws nobody re-read. Three things stop that without making a run cost more than the job needs, and they work in any coding agent:
 
-- **The ledger.** Every pass answers every rule it's held to, in a file a script checks.
-- **Workers.** Each pass runs in a fresh context that reads only what that pass needs.
+- **The ledger.** Every pass answers every law, in a file a script checks. This is what stops skipping.
+- **Workers, when they pay.** A pass runs in a fresh context only where the work is big enough to need one.
+- **The strong model advises.** Reading and fixing go to a cheaper model where your agent lets you choose one. The strong model is spent on judgement.
 
 ## The ledger
 
-`node <keyline>/scripts/ledger.mjs new <domain> --kind fix|audit --root <project root> [--round <n>] [--target <target>]` writes a blank ledger to `keyline-report/passes/`. It lists the domain's laws, each row of its dials, each checklist line, the Glass recipes and checklist under preset `glass`, and, for a fix pass, the steps and limits of `commands/refine.md`. All of them are read from the guides when the ledger is made.
+`node <keyline>/scripts/ledger.mjs new <domain> --kind fix|audit --root <project root> [--round <n>] [--target <target>]` writes a blank ledger to `keyline-report/passes/`. It lists the domain's numbered laws, and under preset `glass` Glass's numbered recipes for that domain, all read from the guides when the ledger is made. Each law the detector has findings for carries them in `detector`, with rule, `file:line` and message. They're leads to start from. A detector rule covers part of a law, never all of it, so a law with no findings still needs looking at.
 
-Each rule gets one verdict:
+Each law gets one verdict:
 
 | Verdict | Needs |
 |---|---|
@@ -18,24 +19,30 @@ Each rule gets one verdict:
 | `fixed` | `seen` and `evidence` (fix passes only) |
 | `n/a` | `why` it doesn't apply to this target |
 
-A fix pass's own steps and limits (`pass/…`) are answered the same way. `holds` means done, and `seen` is what was run or read: the detector command, the routes swept, the `## Decisions` entries read.
-
 Also fill in `touched`, each element the pass created or changed (`{ "where": "src/Note.tsx:12", "what": "callout → note" }`), and `outside`, what another domain owns (`{ "domain": "type", "where": "…", "note": "…" }`). An audit ledger also holds its `findings`, in the `findings.json` format (`system/reports.md`).
 
-`node <keyline>/scripts/ledger.mjs check <file>` prints a few summary lines and fails until every rule is answered. **A pass isn't done until it passes.** The script checks the form, not the judgement. Answer each rule from what you looked at, not from what the rule usually finds.
-
-A domain command run on its own (`/keyline type`) keeps a ledger too: `commands/refine.md` says where.
+`node <keyline>/scripts/ledger.mjs check <file>` prints a few summary lines and fails until every law is answered. **A pass isn't done until it passes.** The script checks the form, not the judgement. Answer each law from what you looked at, not from what the law usually finds.
 
 ## Who does what
 
-**The orchestrator** is the agent the user is talking to. It owns the target, the score, the rounds, the smoke test, the settling, `## Decisions`, the **Next** line, and every question for the user. It doesn't run the domain passes or read their guides for them. It reads each ledger's `check` summary, not the ledger itself. Scoring is the one exception: polish's starting score and re-scores are the orchestrator's one-screen audit, which reads only the few laws it ranks against.
+**The orchestrator** is the agent the user is talking to, usually on the strongest model. It owns the target, the score, the rounds, the smoke test, `## Decisions`, the **Next** line, and every question for the user. It spends itself on judgement: the plan for each round, a law knowingly broken or a dial moved, the score, the verdict. When workers run, it reads each ledger's `check` summary, not the ledger. Scoring is its own one-screen audit, which reads only the laws it ranks against.
 
 **A worker** runs one pass. It starts with no memory of the conversation, so everything it needs is in its brief or in files.
 
-## Two ways to run, one protocol
+## When to use workers
 
-- **With sub-agents.** If your agent can start a sub-agent with its own fresh context, give each pass to one, with the brief below. Polish's workers run **one at a time, in polish order**, because they edit the same files and each builds on the last. The audit's six judges only read, so they run **at the same time**.
-- **Inline.** With no sub-agents, run each brief yourself, in the same order. Before each pass, re-read the files the brief names. Don't carry an earlier pass's reading into it. The ledger is the same either way, and it's the part that stops rules being skipped.
+| Run | Default |
+|---|---|
+| A domain command alone (`/keyline type`) | Inline, with its ledger |
+| `polish` on one screen or component | Inline, with a ledger per pass. Before each pass, re-read the files the brief names; don't carry an earlier pass's reading into it |
+| `polish` on several screens, the whole product, or `--workers` | One worker per pass, **one at a time in polish order**: they edit the same files and each builds on the last |
+| Whole-product `audit` | Six judges **at the same time**, since they only read |
+
+An agent with no sub-agents runs every brief inline, in the same order. The ledger is the same either way.
+
+## Models
+
+Where your agent lets you choose a sub-agent's model, start workers and judges on a smaller, cheaper one than yours. They read guides and code, answer the ledger and make fixes in the project's names. A worker that meets a call it shouldn't make doesn't make it. It puts the call under "for the user" or "for the orchestrator": a law knowingly broken, a dial moved, a judgement of taste a law doesn't settle. You answer it, or ask the user. Where you can't choose, everything runs on one model and nothing else changes.
 
 ## The brief
 
@@ -50,24 +57,23 @@ Read these first, and work from them, not from memory:
 2. Fix: <keyline>/commands/refine.md, all of it. Audit: <keyline>/commands/audit.md, "The whole product", step 3, for <domain> only.
 3. DESIGN.md: ## Profile, ## <Domain>, ## Decisions. A decision beats a dial.
    <No DESIGN.md yet: "There is no DESIGN.md. Judge against preset <assumed preset>, chosen because <reason>.">
-   The ledger was made with that preset passed as --preset.
 4. The guide sections refine.md step 1 names (audit: ## Auditing existing code and ## Checklist), and the glass guide under preset glass.
 
-From the conversation: <what the user asked for and ruled out; decisions agreed this session that aren't in DESIGN.md yet; the "To reach 8–9" items for this domain; notes earlier passes left for <domain>; for a settling pass, the elements to recheck>.
+From the conversation: <what the user asked for and ruled out; decisions agreed this session that aren't in DESIGN.md yet; the "To reach 8–9" items for this domain; notes earlier passes left for <domain>>.
 
-Your ledger: <path>. Answer every rule in it, then run
+Your ledger: <path>. Start from the detector findings attached to each law, answer every law, then run
   node <keyline>/scripts/ledger.mjs check <path>
 until it says complete.
-Don't ask the user anything. Put questions under "for the user" in your reply. Don't add to ## Decisions: propose the entry instead. <Audit: change no code or DESIGN.md.>
-Reply with the check summary, then "for the user" if anything needs their call.
+Don't ask the user anything, and don't make a call a law doesn't settle: put it under "for the orchestrator". Don't add to ## Decisions: propose the entry instead. <Audit: change no code or DESIGN.md.>
+Reply with the check summary, then "for the orchestrator" if anything needs a call.
 ```
 
 ## In polish
 
-1. Before each domain's pass, make its ledger (`--round <n> --target <target>`) and brief the worker. Add any `outside` notes earlier passes left for this domain.
-2. When the worker replies, run `check` on its ledger yourself. If it's incomplete, send the worker back with the missing lines. Don't fill them in for it.
-3. **Settle** (polish step 5). For each earlier domain, collect the `touched` entries from later passes and the `outside` notes left for it. Each domain with any gets a settling pass: a fix pass on just those elements, with its own ledger (`--out keyline-report/passes/round-<n>/<domain>-settle.json`).
-4. Questions under "for the user" stop the round, as `SKILL.md` says for a law broken or a dial moved. Agreed decisions go into `## Decisions` from the orchestrator.
+1. **Round 1 runs all six domains**, so every law gets answered once. Make each ledger with `--round 1 --target <target>`.
+2. **Later rounds run only the domains with work left**: those the new **To reach 8–9** names, and those with `outside` notes waiting. Each gets a new ledger for the round. The others keep their last ledger, which still stands.
+3. **Settle** (polish step 5) without new ledgers. Recheck the elements later passes list under `touched` against each earlier domain's laws, fix within that domain, and update that domain's ledger: change the verdicts that moved, then run `check` again.
+4. With workers, run `check` on each worker's ledger yourself. If it's incomplete, send the worker back with the missing lines. Don't fill them in for it.
 
 ## In the whole-product audit
 

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DOMAINS, blank, items, merge, verify } from "../plugins/keyline/skills/keyline/scripts/ledger.mjs";
+import { DOMAINS, blank, detected, items, merge, verify } from "../plugins/keyline/skills/keyline/scripts/ledger.mjs";
 
 const SKILL = fileURLToPath(new URL("../plugins/keyline/skills/keyline/", import.meta.url));
 const LEDGER = join(SKILL, "scripts", "ledger.mjs");
@@ -23,18 +23,15 @@ test("a ledger lists every numbered law in the guide, so none can be skipped sil
     const listed = items(domain).filter((it) => it.id.startsWith(`${domain}/law-`)).length;
     assert.ok(laws > 0, `${domain} has laws`);
     assert.equal(listed, laws, `${domain}: every law is in the ledger`);
-    assert.ok(items(domain).some((it) => it.id.startsWith(`${domain}/dial-`)), `${domain}: dial rows are rules too`);
+    assert.equal(items(domain).length, laws, `${domain}: the laws and nothing else, outside glass`);
   }
 });
 
-test("glass recipes join only under preset glass, and the pass steps only when fixing", () => {
+test("glass recipes join only under preset glass", () => {
   assert.ok(!items("motion").some((it) => it.id.startsWith("glass-")));
   assert.ok(items("motion", { preset: "glass" }).some((it) => it.id === "glass-motion/rule-1"));
   assert.ok(!items("patterns", { preset: "glass" }).some((it) => it.id.startsWith("glass-")), "there is no glass/patterns");
 
-  const fix = items("type", { kind: "fix" }).map((it) => it.id);
-  assert.ok(fix.includes("pass/step-8") && fix.includes("pass/limit-3"), "refine.md's steps and limits");
-  assert.ok(!items("type", { kind: "audit" }).some((it) => it.id.startsWith("pass/")), "an audit changes nothing");
 });
 
 test("a blank ledger fails on every rule, and an answered one passes", () => {
@@ -126,6 +123,23 @@ test("a target in one of DESIGN.md's areas gets that area's preset", () => {
     assert.equal(make("src/site/Hero.tsx").preset, "glass");
     assert.ok(make("src/site/Hero.tsx").items.some((it) => it.id.startsWith("glass-motion/")));
     assert.equal(make("src/app/Table.tsx").preset, "product");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the detector's findings arrive on the law they cite, as leads, not verdicts", () => {
+  const root = mkdtempSync(join(tmpdir(), "keyline-ledger-detector-"));
+  try {
+    writeFileSync(join(root, "styles.css"), ".a { transition: opacity 437ms ease; }\n.b { transition: opacity 437ms ease; }\n");
+    writeFileSync(join(root, "index.html"), '<link rel="stylesheet" href="styles.css"><div class="a"></div><div class="b"></div>\n');
+    const motion = detected("motion", { root });
+    const cited = [...motion.keys()].filter((k) => k.startsWith("motion/law-"));
+    assert.ok(cited.length > 0, `motion findings map to laws: ${[...motion.keys()]}`);
+    const ledger = blank("motion", { detector: motion });
+    const lead = ledger.items.find((it) => it.detector);
+    assert.ok(lead && lead.verdict === null, "attached, still to be answered");
+    assert.match(lead.detector[0], /styles\.css:\d/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
