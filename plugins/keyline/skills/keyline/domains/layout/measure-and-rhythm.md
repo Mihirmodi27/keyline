@@ -95,13 +95,9 @@ Half-steps (6px, 10px, 14px, 44px) are legitimate when a ratio lands between who
 
 | Relationship | Inner | Outer | Ratio |
 |---|---|---|---|
-| Prose heading → its paragraph | 12px | 44px above | ≈ 3.7:1 |
-| List items → the next block | 8px | 24px | 3:1 |
-| Card title → its body, cards in a stack | 6px | 20px between cards | ≈ 3.3:1 |
 | Inside a dense card: meta line → title, title → details | 6px | 12px | 2:1 |
 | Board cards → the next lane | 8px between cards | 12px between lanes | 1.5:1, held by the lane's own edge |
 | Field label → its input, fields in a form | 4–6px | 16px | ≈ 3:1 |
-| Role title → its dates | 2px | 6px | 3:1 |
 
 Ratios cluster between 2:1 and 4:1. A form with `gap: 16px` on everything puts each label as far from its input as from the one above, and on a long form readers attach labels to the wrong field. A border round every field only adds noise over the spacing bug; tighten label-to-input to 4–6px and the form groups itself. The same goes for a screen called cluttered: check its gaps against this table — padding inside a card (12px on a dense board), tiers within it, gaps between peers — before reaching for colour, weight or another rule.
 

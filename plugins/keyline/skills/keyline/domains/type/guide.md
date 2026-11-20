@@ -42,7 +42,7 @@ In a row or card the rule runs the other way: **its title is the darkest thing i
 
 ### 4. When size stops separating roles, each separates on a different axis
 
-**Two roles at one size must differ on weight, leading, colour tier, a rule or spacing — and each must own at least one signal no other role at that size uses.** That is a short ladder working, not failing. Five roles share the Glass body size:
+**Two roles at one size must differ on weight, leading, colour tier, a rule or spacing — and each must own at least one signal no other role at that size uses.** That is a short ladder working, not failing. Roles that share the Glass body size, for example:
 
 | Role at body size | Separates on |
 |---|---|
@@ -154,7 +154,7 @@ The commonest recorded third is 600 for headings on a dense screen, where 500 is
 
 **Readable floor.** Product can go to 11px because its reader is fluent and glancing — a column header, a unit, a keyboard hint; editorial and expressive readers are not, and an 11px caption goes unread.
 
-**Uppercase labels.** Capitals are a valid label style, a choice and not a fault: a group label or a column header may be set in capitals, tracked positive (law 7), to part it from the same-size rows beneath; sentence case parted by tier (`text.tertiary`) does the same job more quietly. Choose one per label role, record it in `DESIGN.md`, and keep it wherever that role appears; a refining pass keeps the case a project already has. What reads as a template is capitals as texture — an eyebrow over every section — not capitals on a label. Either way the words are written in sentence case and set by `text-transform` (patterns law 1).
+**Uppercase labels.** Capitals are a valid label style, a choice and not a fault: a group label or a column header may be set in capitals, tracked positive (law 7), to part it from the same-size rows beneath; sentence case parted by tier (`text.tertiary`) does the same job more quietly. Choose one per label role, record it in `DESIGN.md`, and keep it wherever that role appears; a refining pass keeps the case a project already has. What reads as a template is capitals as texture — an eyebrow over every section — not capitals on a label.
 
 **Families.** Reading and interface are two registers (law 5). With a sans reading face one family carries both; with a serif, navigation, buttons, tables and forms may take a second, interface family (`family.ui`), so a serif doesn't set the chrome. Product may opt into a heading serif: a serif for headings only, at the heading weight, with the sans carrying everything else. It is off by default and, under law 5, a recorded product choice of register in `DESIGN.md`, never a way to make headings "feel different".
 

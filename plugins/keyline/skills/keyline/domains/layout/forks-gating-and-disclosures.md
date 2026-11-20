@@ -194,7 +194,7 @@ Animate `block-size` to the content's height on open and remove `inert` and `ari
 :where(h2, h3, h4)[id] { scroll-margin-top: var(--reading-line); }
 
 @media print {
-  nav, footer, .skip { display: none; }   /* reveals: motion/guards.md */
+  nav, footer, .skip { display: none; }   /* reveals: domains/motion/guards.md */
 }
 ```
 

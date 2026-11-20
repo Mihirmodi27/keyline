@@ -9,7 +9,7 @@ A modular scale gives too few sizes in the 11–16px band, where Glass needs 11,
 **Content — one measure, top to bottom**
 - 18px index-page title, the largest role: `/writing`, `/work`, `/experience`, `/resume`, `/skills`, a skill's own page. It labels a collection, and it's the only place tracking goes to −0.02em.
 - 16px everything structural — a detail page's title, a section heading, a prose heading. Three roles, separated by leading (1.3 for a wrapping title, 1.2 for a heading) and position.
-- 14px everything read — body, lead, keyline, pull quote, dek, sub-headings. Six roles at one size, where the system does its real work; §1 of `glass/type/guide.md` tabulates how they stay apart.
+- 14px everything read — body, lead, keyline, pull quote, dek, sub-headings. All of them at one size, where the system does its real work; §1 of `glass/type/guide.md` tabulates how they stay apart.
 - 13.5px summary lines. The half-pixel is deliberate: a collapsed summary is read once, deciding whether to continue — a hair above the note tier, below the body it summarises. Use half-steps at most once.
 - 13px the apparatus — notes, captions, citations, facts, meta, back links.
 
@@ -32,7 +32,7 @@ An earlier ladder had 30, 19, 17 and 15. All four are gone, cut from the top dow
 
 ## Adding a role
 
-Ask the three questions in `domains/type/ladders.md`. Here the first — can an existing size take it with different leading or weight? — is the answer 80% of the time: 14px carries four roles this way.
+Ask the three questions in `domains/type/ladders.md`. Here the first — can an existing size take it with different leading or weight? — is the answer 80% of the time: it is how 14px carries all of its roles.
 
 ## The 1–2px step
 

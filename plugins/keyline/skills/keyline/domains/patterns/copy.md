@@ -28,7 +28,7 @@ Copy in a product is interface, not prose: it is scanned in passing, compared ac
 | Click here to view details | View details · or make the row itself the link | "Click here" carries no information out of context |
 | Are you sure you want to delete? | Delete "Riverside"? | Name the thing, drop the hedge |
 | Manage Team Members | Members | Sentence case; the verb is implied by the page |
-| NEW TASK | New task | Uppercase strips word shapes and reads as shouting |
+| NEW TASK | New task | Type the words in sentence case; a label role set in capitals gets them from `text-transform` (law 1; the type guide's Uppercase labels dial) |
 | Let's do it! · Sounds good! | Send · Create project | A cheerful label hides what the button does |
 | Your settings · My projects | Settings · Projects | The possessive adds nothing when there is only one kind; keep it for telling two apart ("Your tasks" beside "Team tasks") |
 | § 4.2 | Section 4.2 | A symbol is a code the reader has to know; the word isn't |

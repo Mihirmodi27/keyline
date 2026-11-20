@@ -16,7 +16,7 @@ Depth law 7, at glass's values:
 
 The pocket's cards should stay recognisable: 8px softens rather than obscures, and 1.4 saturation keeps the pocket quieter than its contents. Paragraphs, photographs and image walls scroll under fixed chrome; 20px leaves less to compete with its icons. The panel, least in control of its backdrop, gets the most defensive 24px.
 
-> **A finding from the reference implementation:** a fourth material, `glass-menu` (16px / 1.8 / 72%), for "a menu over a surface you already know", is dead CSS: every menu needed `glass-panel`'s defensive tint, because its wrapper animates or it opens over other glass. Copy three tiers (depth law 1).
+> **A finding from the reference implementation:** a fourth material, `glass-menu` (16px / 1.8 / 72%), for "a menu over a surface you already know", is dead CSS: every menu needed `glass-panel`'s defensive tint, because its wrapper animates or it opens over other glass. Copy three tiers (`domains/depth/translucent-materials.md`, Choosing the tier).
 
 ## 2. Saturation: 1.8 suppressing, 1.4 softening
 
@@ -123,7 +123,7 @@ Depth law 16, within glass's budget: three or four surfaces at most, each small 
 
 ## 10. Confirmations
 
-A destructive confirmation takes `glass-panel` with the same hairline and shadow as every other floating panel (depth law 1; patterns law 4). The action carries the red (`glass/color/guide.md`). → The focus-return code: `glass/depth/depth-cues.md`
+A destructive confirmation takes `glass-panel` with the same hairline and shadow as every other floating panel (depth law 1; patterns law 4). The action carries the project's danger colour (patterns law 3); Glass ships no red token. → The focus-return code: `glass/depth/depth-cues.md`
 
 ## Assets
 
