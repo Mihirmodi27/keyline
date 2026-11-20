@@ -46,6 +46,10 @@ test("a call answered keep stays open and caps the ship score, kept by your choi
       ["call", "1 error kept by your choice: broken for someone"],
     ],
   );
+  // Keeping a contrast error doesn't make it the owner's call: it still holds the design score.
+  const keptContrast = { ...contrast, status: "accepted" };
+  assert.deepEqual(scoreCaps(all(4), [keptContrast]), [{ max: 6, owner: "polish", why: "1 error kept by your choice: broken for someone" }]);
+  assert.equal(designScore(all(4), [keptContrast]), 6);
   const dismissed = { ...deadClick, status: "dismissed" };
   assert.deepEqual(scoreCaps(all(4), [dismissed]), []);
   assert.equal(draftScore(all(4), [dismissed]), 10);

@@ -65,8 +65,7 @@
  *             the detector's (check): what matches it across runs and to a decision
  *   fix       the command that fixes it: "/keyline color", "/keyline polish --from keyline-report"
  *   owner     who can lift the cap it holds on the scores: "polish" | "call" | "app"; when
- *             absent, "call" for the flow and runtime domains and for status "accepted",
- *             "polish" otherwise (score.mjs)
+ *             absent, "call" for the flow and runtime domains, "polish" otherwise (score.mjs)
  *   steps     smoke only: the steps that reproduce it, in order
  *   status    "open" (default) | "accepted" | "dismissed" | "fixed" — set by a person, the auditing agent, or polish --from.
  *             "accepted" is a call answered "keep it" on the plan page: still open, and still

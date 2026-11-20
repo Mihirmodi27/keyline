@@ -13,12 +13,13 @@
  *
  *   "polish"   a law polish can fix: contrast, type, layout, overflow …
  *   "call"     needs the product owner's call: a dead click, a broken link,
- *              a console error (the flow and runtime domains), or a finding
- *              the owner chose to keep (status "accepted")
+ *              a console error (the flow and runtime domains)
  *   "app"      needs a running app or an account, such as a page behind
  *              sign-in with no test account
  *
- * A finding's own `owner` always wins over its domain's.
+ * A finding's own `owner` always wins over its domain's. A finding the owner
+ * chose to keep (status "accepted", a call answered "keep it") still caps the
+ * scores its owner's cap holds, in a cap of its own, "kept by your choice".
  */
 import { plural } from "trykeyline/check/findings";
 import { DOMAIN_NAMES, isOpen } from "./findings.mjs";
@@ -32,10 +33,9 @@ export const OWNERS = ["polish", "call", "app"];
 /** The domains whose findings are the owner's call by default: behaviour polish isn't allowed to build. */
 const CALL_DOMAINS = new Set(["flow", "runtime"]);
 
-/** Who can lift the cap a finding holds: its own `owner`, else the owner's choice to keep it, else its domain's. */
+/** Who can lift the cap a finding holds: its own `owner`, else its domain's. */
 export function ownerOf(f) {
   if (OWNERS.includes(f.owner)) return f.owner;
-  if (f.status === "accepted") return "call";
   return CALL_DOMAINS.has(f.domain ?? f.rule?.split("/")[0]) ? "call" : "polish";
 }
 
