@@ -2,8 +2,9 @@
  * The audit's machine half: walk every page of a running product at desktop
  * and phone, light and dark; measure contrast, names, targets, overflow, the
  * type actually rendered, copy and the tells of AI slop inside each page; add
- * the detector's findings from the source; draft a score per domain and one
- * out of 10; write keyline-report/ (findings.json, index.html, shots/).
+ * the detector's findings from the source; draft a score per domain and the
+ * two out of 10, design and ship; write keyline-report/ (findings.json,
+ * index.html, shots/).
  *
  * The agent's half follows (commands/audit.md): look at the shots, add the
  * findings only judgement can make, settle the scores, write the summary, and
@@ -17,7 +18,7 @@
  */
 import { existsSync } from "node:fs";
 import { FIX, add, at, isOpen, readRun } from "./browse/findings.mjs";
-import { draftScore, scoreTrail } from "./browse/score.mjs";
+import { designScore, draftScore, scoreTrails } from "./browse/score.mjs";
 import { walk } from "./browse/walk.mjs";
 import { runWalk } from "./browse/command.mjs";
 import { parseOrExplain, splitList } from "trykeyline/check/args";
@@ -103,13 +104,15 @@ export function draftScores(findings) {
   return scores;
 }
 
-/** The score trail (score.mjs) from the run already in `out`, the folder this audit writes over. */
-export function carryHistory(out, routes) {
+/** The score trails (score.mjs) from the run already in `out`, the folder this audit writes over. */
+export function carryTrails(out, routes) {
+  let prev = null;
   try {
-    return scoreTrail(readRun(out), routes);
+    prev = readRun(out);
   } catch {
-    return [];
+    // No earlier run there, or one this Keyline can't read: the trails start here.
   }
+  return scoreTrails(prev, routes);
 }
 
 /**
@@ -227,7 +230,8 @@ export async function run(argv) {
     settle: (result, out) => {
       result.scores = draftScores(result.findings);
       result.score = draftScore(result.scores, result.findings);
-      result.history = carryHistory(out, result.pages.map((p) => p.route));
+      result.designScore = designScore(result.scores, result.findings);
+      Object.assign(result, carryTrails(out, result.pages.map((p) => p.route)));
       result.scoresDraft = true;
     },
   });

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { carryHistory, draftScores, placePages, scoreDomain, run } from "../audit.mjs";
+import { carryTrails, draftScores, placePages, scoreDomain, run } from "../audit.mjs";
 import { compareRuns } from "../browse/compare.mjs";
 import { newRun } from "../browse/findings.mjs";
 import { render } from "../browse/report.mjs";
@@ -52,20 +52,22 @@ test("the score out of 10 is held under caps the evidence sets", () => {
   assert.match(caps[1].why, /colour/);
 });
 
-test("history carries over only for a run over the same pages", () => {
+test("history carries over only for a run over the same pages, the design trail in step with it", () => {
   const dir = mkdtempSync(join(tmpdir(), "keyline-history-"));
-  writeFileSync(join(dir, "findings.json"), JSON.stringify({ version: 1, kind: "audit", score: 7, history: [5.5], pages: [{ route: "/a" }, { route: "/b" }], findings: [] }));
-  assert.deepEqual(carryHistory(dir, ["/b", "/a"]), [5.5, 7]);
-  assert.deepEqual(carryHistory(dir, ["/a"]), []);
-  assert.deepEqual(carryHistory(join(dir, "missing"), ["/a"]), []);
+  writeFileSync(join(dir, "findings.json"), JSON.stringify({ version: 1, kind: "audit", score: 7, designScore: 8, history: [5.5], pages: [{ route: "/a" }, { route: "/b" }], findings: [] }));
+  // The earlier round ran before the design score was kept: null, so the two trails line up.
+  assert.deepEqual(carryTrails(dir, ["/b", "/a"]), { history: [5.5, 7], designHistory: [null, 8] });
+  assert.deepEqual(carryTrails(dir, ["/a"]), { history: [], designHistory: [] });
+  assert.deepEqual(carryTrails(join(dir, "missing"), ["/a"]), { history: [], designHistory: [] });
 });
 
 test("comparing with an earlier audit carries its score trail, idempotently", () => {
-  const prev = { version: 1, kind: "audit", score: 7, history: [5.5], pages: [], findings: [] };
+  const prev = { version: 1, kind: "audit", score: 7, designScore: 7.5, history: [5.5], designHistory: [6], pages: [], findings: [] };
   const now = { version: 1, kind: "audit", score: 8.5, pages: [], findings: [] };
   compareRuns(now, prev);
   compareRuns(now, prev);
   assert.deepEqual(now.history, [5.5, 7]);
+  assert.deepEqual(now.designHistory, [6, 7.5]);
   // An audit of other pages starts a trail of its own, as carryHistory does.
   const other = { version: 1, kind: "audit", score: 8.5, pages: [{ route: "/x" }], findings: [] };
   compareRuns(other, prev);
@@ -154,6 +156,7 @@ test("the audit finds the problems planted in a page", { timeout: 120000 }, asyn
   assert.ok(!report.findings.some((f) => f.rule === "color/contrast" && f.theme === "dark"));
   assert.equal(report.scoresDraft, true);
   assert.equal(typeof report.score, "number");
+  assert.ok(report.designScore >= report.score, "the design score is held under fewer caps than the ship score");
   assert.ok(report.score <= 6, "the fixture has errors, so its draft is held at 6 or under");
   assert.match(readFileSync(join(out, "index.html"), "utf8"), /drafted from the measurements/);
 });

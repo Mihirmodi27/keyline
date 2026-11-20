@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { where } from "trykeyline/check/decisions";
 import { plural } from "trykeyline/check/findings";
 import { DOMAIN_NAMES, counts, isOpen, readRun, remember, saveRun, sortFindings } from "./findings.mjs";
-import { SHIP, scoreCaps } from "./score.mjs";
+import { SHIP, designCaps, scoreCaps } from "./score.mjs";
 
 /**
  * What a recorded decision kept out of this report, never hidden: a count a
@@ -28,37 +28,50 @@ function keptSection(run) {
     .join("")}</ul><p class="kept__how">Recorded in <code>.keyline/decisions.json</code>. <code>npx trykeyline keep --drop &lt;id&gt;</code> raises one again.</p></details>`;
 }
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const CHANGE_WORDS = { new: "New", returned: "Back", still: "Still" };
 const KIND_TITLES = { audit: "Audit", smoke: "Smoke test", capture: "Capture", check: "Detector" };
 const SCORE_WORDS = ["Broken", "Weak", "Mixed", "Good", "Excellent"];
 const PAD = 72;
 
-/** The crop around a box, clamped to the shot. All numbers in shot pixels. */
-function crop(box, shot) {
-  // Wide enough that the report's 832px column doesn't enlarge it much, tall enough to show context.
-  const w = Math.min(shot.width, Math.max(box.w + PAD * 2, 880));
+/**
+ * The crop around a box, clamped to the shot. All numbers in shot pixels.
+ * `minWidth` is the narrowest crop: the report's is wide enough that its 832px
+ * column doesn't enlarge it much.
+ */
+function crop(box, shot, minWidth) {
+  const w = Math.min(shot.width, Math.max(box.w + PAD * 2, minWidth));
   const h = Math.min(shot.height, Math.max(box.h + PAD * 2, Math.round(w * 0.4)));
   const x = Math.max(0, Math.min(box.x + box.w / 2 - w / 2, shot.width - w));
   const y = Math.max(0, Math.min(box.y + box.h / 2 - h / 2, shot.height - h));
   return { x, y, w, h };
 }
 
-function figure(f, page) {
-  const shot = f.shot && page?.shots?.[f.shot];
-  if (!shot) return "";
-  // An element outside the shot (scrolled away in a strip) can't be outlined; show the page instead.
-  if (!f.box || f.box.x >= shot.width || f.box.x + f.box.w <= 0 || f.box.y >= shot.height) {
+/**
+ * A screenshot cropped to `box` with the box outlined, linking to the whole
+ * shot: `shot` is `{ path, width, height }`, `box` `{ x, y, w, h }`, both in
+ * the shot's pixels (CSS pixels: shots are taken at a scale of 1). With no
+ * box, or one outside the shot (scrolled away in a strip), the whole shot.
+ * The plan page crops its sample screens with it too (plan.mjs).
+ */
+export function shotFigure(shot, box, { minWidth = 880 } = {}) {
+  if (!box || box.x >= shot.width || box.x + box.w <= 0 || box.y >= shot.height) {
     return `<a class="shot shot--whole" href="${esc(shot.path)}" target="_blank" rel="noopener"><img src="${esc(shot.path)}" alt="" loading="lazy"></a>`;
   }
-  const c = crop(f.box, shot);
+  const c = crop(box, shot, minWidth);
   const pct = (n, d) => ((n / d) * 100).toFixed(3) + "%";
   const bgSize = `${pct(shot.width, c.w)} auto`;
   const bgPos = `${c.w >= shot.width ? "0%" : pct(c.x, shot.width - c.w)} ${c.h >= shot.height ? "0%" : pct(c.y, shot.height - c.h)}`;
-  const mark = `left:${pct(f.box.x - c.x, c.w)};top:${pct(f.box.y - c.y, c.h)};width:${pct(f.box.w, c.w)};height:${pct(f.box.h, c.h)}`;
+  const mark = `left:${pct(box.x - c.x, c.w)};top:${pct(box.y - c.y, c.h)};width:${pct(box.w, c.w)};height:${pct(box.h, c.h)}`;
   // Never wider than 1.25× the pixels it has, so a phone crop stays sharp.
   return `<a class="shot" href="${esc(shot.path)}" target="_blank" rel="noopener" style="max-width:${Math.round(c.w * 1.25)}px;aspect-ratio:${c.w}/${c.h};background-image:url('${esc(shot.path)}');background-size:${bgSize};background-position:${bgPos}" aria-label="Open the full screenshot"><span class="shot__mark" style="${mark}"></span></a>`;
+}
+
+/** The crop of the shot a finding was seen in, or nothing when the page has no such shot. */
+function figure(f, page) {
+  const shot = f.shot && page?.shots?.[f.shot];
+  return shot ? shotFigure(shot, f.box) : "";
 }
 
 /** A change can span the whole page; the crop shows where it starts, and the full shot and diff are a click away. */
@@ -109,18 +122,48 @@ export function scoreWord(n) {
 
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-/** The headline: the score out of 10, how it got here, and what holds it down. */
+/** Who can lift a cap, as its chip says it (score.mjs's owners). */
+export const OWNER_WORDS = { polish: "Polish can lift", call: "Needs your call", app: "Needs a running app" };
+
+const ownerChip = (owner) => `<span class="owner owner--${esc(owner)}">${esc(OWNER_WORDS[owner] ?? owner)}</span>`;
+
+/** ` · rounds 6 → 7.5 → 8`, from the earlier rounds' scores (a null is a round without one) and this one's. */
+function trailNote(history, score) {
+  const earlier = (history ?? []).filter((n) => typeof n === "number");
+  return earlier.length ? ` · <span class="headline__trail">rounds ${esc([...earlier, score].map(fmt).join(" → "))}</span>` : "";
+}
+
+/** A score settled above the lowest of its caps, said plainly. `caps` are lowest first. */
+function overWarning(score, caps, name) {
+  if (!caps.length || score <= caps[0].max) return "";
+  return `<p class="headline__warn">${name ? `The ${name} is settled` : "Settled"} above what the evidence allows: at most ${fmt(caps[0].max)} while ${esc(caps[0].why)}.</p>`;
+}
+
+const scoreFigure = (n) => `<p class="headline__score"><b>${esc(fmt(n))}</b><span>/10</span></p>`;
+
+/**
+ * The headline: the scores out of 10, how they got here, and what holds them
+ * down, each cap with who can lift it. A run from before the design score
+ * (no `designScore`) shows the ship score alone, as it always did.
+ */
 function headline(run) {
   if (typeof run.score !== "number") return "";
   const caps = scoreCaps(run.scores, run.findings);
-  const cap = caps.length ? caps[0].max : 10;
-  const trail = [...(run.history ?? []), run.score].map(fmt).join(" → ");
-  const over = run.score > cap ? `<p class="headline__warn">Settled above what the evidence allows: at most ${fmt(cap)} while ${esc(caps[0].why)}.</p>` : "";
-  const held = caps.length ? `<ul class="headline__caps">${caps.map((c) => `<li>At most ${fmt(c.max)}: ${esc(c.why)}</li>`).join("")}</ul>` : "";
-  return `<section class="block headline"><h2>Score${run.scoresDraft ? ` <small class="draft">drafted from the measurements; not yet reviewed</small>` : ""}</h2>
-<p class="headline__score"><b>${esc(fmt(run.score))}</b><span>/10</span></p>
-<p class="headline__word">${esc(scoreWord(run.score))} · the bar is ${SHIP}${run.history?.length ? ` · <span class="headline__trail">rounds ${esc(trail)}</span>` : ""}</p>
-${over}${held}</section>`;
+  const held = caps.length ? `<ul class="headline__caps">${caps.map((c) => `<li>${ownerChip(c.owner)} At most ${fmt(c.max)}: ${esc(c.why)}</li>`).join("")}</ul>` : "";
+  const draft = run.scoresDraft ? ` <small class="draft">drafted from the measurements; not yet reviewed</small>` : "";
+  const shipWord = `${esc(scoreWord(run.score))} · the bar is ${SHIP}`;
+  if (typeof run.designScore !== "number") {
+    return `<section class="block headline"><h2>Score${draft}</h2>
+${scoreFigure(run.score)}
+<p class="headline__word">${shipWord}${trailNote(run.history, run.score)}</p>
+${overWarning(run.score, caps)}${held}</section>`;
+  }
+  return `<section class="block headline"><h2>Scores${draft}</h2>
+<div class="headline__pair">
+<div><p class="headline__label">Design score</p>${scoreFigure(run.designScore)}<p class="headline__word">The laws alone: held only by what polish can lift${trailNote(run.designHistory, run.designScore)}</p></div>
+<div><p class="headline__label">Ship score</p>${scoreFigure(run.score)}<p class="headline__word">${shipWord}${trailNote(run.history, run.score)}</p></div>
+</div>
+${overWarning(run.designScore, designCaps(caps), "design score")}${overWarning(run.score, caps, "ship score")}${held}</section>`;
 }
 
 function scoreTable(scores, draft, title = "Scores") {
@@ -158,7 +201,8 @@ function sinceSection(run) {
 ${fixedList}${diffRows}</section>`;
 }
 
-const STYLE = `
+/** The report's tokens and page: what every page Keyline renders shares (the plan page too, plan.mjs). */
+export const PAGE_STYLE = `
 :root{color-scheme:light dark;--bg:#fff;--fg:#171717;--muted:#5e5e5e;--faint:#737373;--line:rgba(0,0,0,.09);--chip:#f2f2f2;--err:#b42318;--err-bg:#fdecea;--warn:#8a5a00;--warn-bg:#fff4dc;--info:#1d4ed8;--info-bg:#e8efff;--mark:#c4321f}
 @media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--fg:#ededed;--muted:#a0a0a0;--faint:#8f8f8f;--line:rgba(255,255,255,.1);--chip:#1a1a1a;--err:#ff8a80;--err-bg:#3a1512;--warn:#f5c26b;--warn-bg:#33270d;--info:#93b4ff;--info-bg:#152040;--mark:#ff6b57}}
 *{box-sizing:border-box}
@@ -168,18 +212,38 @@ code{font:13px/1.4 ui-monospace,"SF Mono",Menlo,monospace}
 h1{margin:0;font-size:28px;font-weight:500;letter-spacing:-.02em;line-height:1.2}
 h2{margin:0 0 12px;font-size:16px;font-weight:500;letter-spacing:-.015em}
 .lede{margin:8px 0 0;color:var(--muted)}
+.block{margin-top:48px}
+footer{margin-top:64px;font-size:13px;color:var(--faint)}
+`;
+
+/** A cropped screenshot with its element outlined (shotFigure). */
+export const SHOT_STYLE = `
+.shot{position:relative;display:block;margin-top:16px;border-radius:12px;border:.5px solid var(--line);background-repeat:no-repeat;overflow:hidden;max-height:420px}
+.shot--whole img{display:block;width:100%;height:auto}
+.shot__mark{position:absolute;outline:2px solid var(--mark);outline-offset:2px;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.18)}
+`;
+
+const STYLE = `${PAGE_STYLE}${SHOT_STYLE}
 .summary{margin:24px 0 0;max-width:62ch}
 .totals{display:flex;flex-wrap:wrap;gap:24px;margin:32px 0 0;padding:0;list-style:none}
 .totals b{display:block;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
 .totals span{font-size:13px;color:var(--faint)}
-.block{margin-top:48px}
 .headline__score{margin:0;display:flex;align-items:baseline;gap:4px}
 .headline__score b{font-size:48px;font-weight:500;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 .headline__score span{font-size:20px;color:var(--faint)}
 .headline__word{margin:8px 0 0;color:var(--muted);font-size:14px}
-.headline__trail{font-variant-numeric:tabular-nums}
+.headline__trail{font-variant-numeric:tabular-nums;white-space:nowrap}
 .headline__warn{margin:12px 0 0;font-size:14px;color:var(--err)}
-.headline__caps{margin:12px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
+.headline__caps{margin:12px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.headline__caps li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:6px 0}
+.headline__pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.headline__pair>div{min-width:0;padding-right:24px}
+.headline__pair>div+div{padding:0 0 0 24px;border-left:.5px solid var(--line)}
+.headline__label{margin:0 0 8px;font-size:13px;color:var(--faint)}
+@media (max-width:520px){.headline__pair{grid-template-columns:minmax(0,1fr)}.headline__pair>div+div{margin-top:20px;padding:20px 0 0;border-left:0;border-top:.5px solid var(--line)}}
+.owner{flex:none;font-size:12px;padding:1px 8px;border-radius:999px;border:.5px solid var(--line);color:var(--muted)}
+.owner--call{color:var(--info);background:var(--info-bg);border-color:transparent}
+.owner--app{color:var(--fg);background:var(--chip);border-color:transparent}
 .headline+.block{margin-top:24px}
 .scores{border-collapse:collapse;width:100%;font-size:14px}
 .scores th,.scores td{padding:8px 12px 8px 0;border-top:.5px solid var(--line);text-align:left;font-weight:400}
@@ -206,9 +270,6 @@ h2{margin:0 0 12px;font-size:16px;font-weight:500;letter-spacing:-.015em}
 .f__evidence{margin:8px 0 0;font-size:14px}
 .f__evidence span{color:var(--faint)}
 .f__steps{margin:10px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
-.shot{position:relative;display:block;margin-top:16px;border-radius:12px;border:.5px solid var(--line);background-repeat:no-repeat;overflow:hidden;max-height:420px}
-.shot--whole img{display:block;width:100%;height:auto}
-.shot__mark{position:absolute;outline:2px solid var(--mark);outline-offset:2px;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.18)}
 .f__facts{display:grid;gap:4px;margin:14px 0 0;font-size:13px}
 .f__facts div{display:flex;gap:12px}
 .f__facts dt{width:6em;flex:none;color:var(--faint)}
@@ -237,7 +298,6 @@ h2{margin:0 0 12px;font-size:16px;font-weight:500;letter-spacing:-.015em}
 .since__diffs tr.same{color:var(--faint)}
 .since__diffs a{color:inherit}
 .since__note{font-size:14px;color:var(--muted)}
-footer{margin-top:64px;font-size:13px;color:var(--faint)}
 @media print{.filters{display:none}.f{break-inside:avoid}}
 `;
 
