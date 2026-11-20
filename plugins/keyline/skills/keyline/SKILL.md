@@ -1,6 +1,6 @@
 ---
 name: keyline
-description: "Design, review and fix interfaces with one set of laws, applied in the project's own tokens and names. Commands: init (write DESIGN.md), sync, audit, smoke, type, color, layout, depth, motion, patterns, polish. Use to set up or document a design system, review, critique, score or audit a UI and polish it until it scores 8 out of 10, or improve typography, colour, contrast, dark mode, spacing, layout, hierarchy, cards, shadows, glass and translucent surfaces, animation, hover and focus states, UI copy, forms, dashboards, and agent and AI chat interfaces; or to click through a running app for broken flows, dead buttons and broken links. Also for screens that feel generic, boxy, cluttered or template-made, and for building new UI. Not for backend-only work."
+description: "Design, review and fix interfaces with one set of laws, applied in the project's own tokens and names. Commands: init (write DESIGN.md), sync, audit, smoke, plan, type, color, layout, depth, motion, patterns, polish. Use to set up or document a design system, review, critique, score or audit a UI and polish it until it scores 8 out of 10, or improve typography, colour, contrast, dark mode, spacing, layout, hierarchy, cards, shadows, glass and translucent surfaces, animation, hover and focus states, UI copy, forms, dashboards, and agent and AI chat interfaces; or to click through a running app for broken flows, dead buttons and broken links. Also for screens that feel generic, boxy, cluttered or template-made, and for building new UI. Not for backend-only work."
 ---
 
 # Keyline
@@ -11,7 +11,7 @@ Paths in these files are relative to this skill's folder. In shell commands it i
 
 ## Running it
 
-`/keyline <command> [target]` — the target is a route, file, directory or component. Without one, `type`, `color`, `layout`, `depth`, `motion`, `patterns` and `polish` take the screen the conversation is about, and ask which when there isn't one; `init`, `sync` and `smoke` take the whole project, and `audit` says how it chooses. `/keyline` alone says where the project stands in the flow below and which command comes next.
+`/keyline <command> [target]` — the target is a route, file, directory or component. Without one, `plan`, `type`, `color`, `layout`, `depth`, `motion`, `patterns` and `polish` take the screen the conversation is about, and ask which when there isn't one; `init`, `sync` and `smoke` take the whole project, and `audit` says how it chooses. `/keyline` alone says where the project stands in the flow below and which command comes next.
 
 | Command | Does |
 |---|---|
@@ -19,44 +19,47 @@ Paths in these files are relative to this skill's folder. In shell commands it i
 | `sync` | Reconciles `DESIGN.md` with code that has moved |
 | `audit` | On a screen: a designer's ranked read. On the whole product: every page in a browser and every law in the code, with evidence, scored per domain, in one HTML report. Both score it out of 10 and say what would take it to 8–9 |
 | `smoke` | Uses the running product like a tester and reports broken flows with steps to reproduce |
+| `plan` | The page the user approves before anything changes: ranked changes with before and after sample screens, and the calls only the user can make |
 | `type` | Scale, weights, leading, tracking, numerals, fonts |
 | `color` | Tokens, contrast, status colours, themes |
 | `layout` | Measure, spacing, radii, lines, z-index, breakpoints |
 | `depth` | Elevation, shadows, scrims, translucent surfaces |
 | `motion` | Durations, curves, springs, reduced motion |
 | `patterns` | Labels, buttons, forms, dialogs, agent UIs, dashboards |
-| `polish` | All six domains in order, one pass each, then a smoke test and a fresh score, in rounds until it scores 8/10; `--from keyline-report` works through an audit's findings |
+| `polish` | A critique, a plan page, then only the approved changes, all six domains in order, and a fresh score; below 8/10 with work left, a new plan page; `--from keyline-report` plans from an audit's findings |
 
-**No command named?** Pick the one the request is about, say which, and go: "set up", "document", "extract" → `init`; "review", "critique", "what's wrong", "feedback", "check everything", "lint", "score", "rate it", "out of 10", "audit the app", "find accessibility issues", "find AI slop", "is this accessible" → `audit`; "test the flows", "click through", "find broken links", "does it work", "smoke test" → `smoke`; "font", "headings", "typography" → `type`; "colour", "contrast", "dark mode" → `color`; "spacing", "padding", "alignment", "cramped" → `layout`; "shadow", "card", "glass", "modal" → `depth`; "animate", "transition", "feels janky" → `motion`; "copy", "labels", "form", "dialog" → `patterns`; "make it better", "clean this up", "finish", "get it to 8", "ready to ship" → `polish`. Building something new runs the relevant domains' `## Building it for a project` sections, in polish order (patterns has none; its nearest is `## Iterating on feedback`). `colour`, `typography`, `spacing`, `animate` and `copy` work as aliases, and `critique` is `audit` on one screen.
+**No command named?** Pick the one the request is about, say which, and go: "set up", "document", "extract" → `init`; "review", "critique", "what's wrong", "feedback", "check everything", "lint", "score", "rate it", "out of 10", "audit the app", "find accessibility issues", "find AI slop", "is this accessible" → `audit`; "test the flows", "click through", "find broken links", "does it work", "smoke test" → `smoke`; "what would you change", "show me first", "plan" → `plan`; "font", "headings", "typography" → `type`; "colour", "contrast", "dark mode" → `color`; "spacing", "padding", "alignment", "cramped" → `layout`; "shadow", "card", "glass", "modal" → `depth`; "animate", "transition", "feels janky" → `motion`; "copy", "labels", "form", "dialog" → `patterns`; "make it better", "clean this up", "finish", "get it to 8", "ready to ship" → `polish`. Building something new runs the relevant domains' `## Building it for a project` sections, in polish order (patterns has none; its nearest is `## Iterating on feedback`). `colour`, `typography`, `spacing`, `animate` and `copy` work as aliases, and `critique` is `audit` on one screen.
 
 ## The flow
 
-Users shouldn't need to know the commands. A project goes through Keyline in three stages, and every report hands over to the next one.
+Users shouldn't need to know the commands. A project goes through Keyline in four stages, and every report hands over to the next one.
 
 | Stage | Command | What it leaves for the next stage |
 |---|---|---|
-| 1. Review | `audit` on one screen for a ranked read, or on the whole product for every law, scored | What's wrong, a score out of 10, and what would take it to 8–9, before anything is written down or changed |
+| 1. Review | `audit` on one screen for a ranked read, or on the whole product for every law, scored | What's wrong, a design score and a ship score, and what would take it to 8–9, before anything is written down or changed |
 | 2. Set up | `init`, or `sync` when `DESIGN.md` already exists | `DESIGN.md`: the project's names, its preset, and the review's findings as `## Open issues` |
-| 3. Polish | `polish`, or one domain command when one domain holds the problem | The fixes, smoke-tested and re-scored in rounds until the screen reaches 8/10, recorded back to `DESIGN.md` |
+| 3. Plan | `polish`, or one domain command when one domain holds the problem; each starts with a critique and the score | A plan page (`commands/plan.md`): the changes that reach 8–9, ranked, with before and after sample screens, and the calls only the user can make |
+| 4. Change | The same command, once the user approves the plan | Only the approved changes, smoke-tested, a fresh score, and what was learned recorded back to `DESIGN.md` |
 
-8 out of 10 is the bar a screen clears before it ships (`commands/audit.md`, **The score out of 10**).
+Below the target with work left, stage 4 goes back to stage 3 with a new plan page. It never runs another round silently. 8 out of 10 is the bar a screen clears before it ships (`commands/audit.md`, **The score out of 10**).
 
 **Where a project stands**, worked out from the files, in this order:
 
 1. No `DESIGN.md` → stage 1, `audit` on the main screen. **Or:** `audit` on the whole product, for every law scored.
-2. `DESIGN.md` behind the code — style or token files changed in commits made after `DESIGN.md` last was (`git log -1 --format=%cI -- DESIGN.md` against the same for those files; outside git, their modification times) → stage 2, `sync`.
-3. `## Open issues` has entries → stage 3, `polish` on the screen most of them fall on. An issue cited at a shared stylesheet's line falls on every screen that uses it; when they spread evenly, take the screen readers see most.
-4. Nothing open → stage 1 again, `audit` on a screen no report has covered.
+2. `DESIGN.md` behind the code: style or token files changed in commits made after `DESIGN.md` last was (`git log -1 --format=%cI -- DESIGN.md` against the same for those files; outside git, their modification times) → stage 2, `sync`.
+3. A plan (`plan/plan.json`) in `keyline-report/` or a folder inside it, with `approved` empty → stage 3: show the page again and ask. Approved, with changes not yet `done` → stage 4, `polish` on its target.
+4. `## Open issues` has entries → stage 3, `polish` on the screen most of them fall on. An issue cited at a shared stylesheet's line falls on every screen that uses it; when they spread evenly, take the screen readers see most.
+5. Nothing open → stage 1 again, `audit` on a screen no report has covered.
 
-**`/keyline` alone:** show the three stages and mark the one the project is at with its evidence in a line ("no `DESIGN.md` yet", "7 open issues, 4 on `/settings`"). Its **Next** line is the offer.
+**`/keyline` alone:** show the four stages and mark the one the project is at with its evidence in a line ("no `DESIGN.md` yet", "7 open issues, 4 on `/settings`", "a plan for `/` waiting for your answer"). Its **Next** line is the offer.
 
 **Every report ends with the next step**, as its last line:
 
-> **Next:** `/keyline polish /settings` — stage 3: the four open issues there are layout and colour.
+> **Next:** `/keyline polish /settings` (stage 3): the four open issues there are layout and colour.
 
-One command with its target, and the reason in the user's terms, written for what this run found or changed, never a stock line. A second route goes on its own line as **Or:** only when it's as good a fit: the stage's other target (the whole product beside one screen), or a different stage the user has asked for — changes now, or a read before any. Each command's file says which command comes next for it. Write the command the way the user calls this skill: `/keyline:keyline` when it runs as a Claude Code plugin, `/keyline` otherwise, or the agent's own prefix if it uses another.
+One command with its target, and the reason in the user's terms, written for what this run found or changed, never a stock line. A plan page's **Next** is the approval itself (`commands/plan.md`). A second route goes on its own line as **Or:** only when it's as good a fit: the stage's other target (the whole product beside one screen), or a different stage the user has asked for, such as a read before any change. Each command's file says which command comes next for it. Write the command the way the user calls this skill: `/keyline:keyline` when it runs as a Claude Code plugin, `/keyline` otherwise, or the agent's own prefix if it uses another.
 
-Then start nothing until the user picks. Polish's rounds are the one loop that doesn't wait: the user started it, and it ends at the bar or after three rounds (`commands/polish.md`). A guard note asks nothing.
+Then start nothing until the user picks. An approved plan is the user picking: its changes run through to the fresh score without stopping. A guard note asks nothing.
 
 ## Before any command
 
@@ -70,10 +73,11 @@ Then start nothing until the user picks. Polish's rounds are the one loop that d
 - **The project's names, always.** Reason in roles (`text.secondary`, `duration.small`), write code in whatever the project calls them. Never rename a project's tokens; never add a second token system beside the first. Where a role you need has no row, reuse a value already doing that job; otherwise add one in the project's naming style, marked `proposed`.
 - **One component per job.** Before writing a button, field, dialog, card or any piece the product repeats, look under `## Components` in `DESIGN.md` and in the code for the one that does that job, and use it — with a new variant if this case differs. Write a new component only for a new job, and add it to the table.
 - **Measure, don't estimate.** Mechanical laws are checked by `<keyline>/scripts/check.mjs`; contrast comes from `<keyline>/scripts/contrast.mjs`; inventories from `<keyline>/scripts/scan.mjs`; counts from the code. A finding carries its evidence: a ratio, a count, a `file:line`.
-- **Laws hold under every preset; dials move between them.** A change that would break a law, or move a dial off the preset, is said out loud and asked about first. When the user agrees, it goes under `## Decisions` with its date and reason.
+- **Laws hold under every preset; dials move between them.** A change that would break a law, or move a dial off the preset, is said out loud and asked about first, on the plan page. When the user agrees, it goes under `## Decisions` with its date and reason.
 - **Keep what the design already chose.** An existing interface keeps its brand colour and gradients wherever they do a job, and its corners stay at least as round. Only a law removes something, and the report names that law: a pass that leaves the screen greyer or boxier than it found it has to say why.
 - **Every law gets a verdict**, in a ledger that `scripts/ledger.mjs check` passes, with workers and models used as `system/workers.md` says.
-- **Findings are not fixes.** `init`, `sync`, `audit` and `smoke` change no code. The refining commands change only what their domain owns, plus a fix an earlier domain owns that only their pass made visible (`commands/refine.md`, step 5), and name the owning domain for anything else they notice.
+- **Findings are not fixes.** `init`, `sync`, `audit`, `smoke` and `plan` change no code; they write only `DESIGN.md` and their reports.
+- **No change to the project before the user approves a plan page** (`commands/plan.md`), and then only the approved changes, each in the domain that owns it. What an approved change makes necessary is part of it: settling the elements it touched, removing what it orphaned, answering a guard note on its own edit (`commands/refine.md`, steps 5 and 7). Anything else goes on the next plan page, with the domain that owns it.
 - **Write back.** A decision that changes the system — a new role, a moved dial, a law knowingly broken, a change a law forced that a later session might undo (marked *law*) — goes into `DESIGN.md`, so the next session starts from it: roles and values in the domain's section, decisions under `## Decisions` (format: `system/design-md.md`). Open issues are one line each with evidence; fixed ones come off.
 - **Look at the result.** When the project can be rendered, render it before and after a change and look at both themes, a narrow width, and reduced motion where they apply. Code that reads right can still look wrong. Check every page you touched for corners, padding and alignment: mixed corner radii on one screen fail it.
 

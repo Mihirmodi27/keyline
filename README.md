@@ -29,13 +29,14 @@ On its own, `/keyline` tells you where your project stands and which command to 
 
 ## How it runs
 
-You don't need to learn the commands. A project goes through three stages, and every report ends with the next step.
+You don't need to learn the commands. A project goes through four stages, and every report ends with the next step.
 
 | Stage | Command | What you get |
 |---|---|---|
 | 1. Review | `/keyline audit` on one screen or the whole product | What's wrong with the interface as it is. No setup needed, and nothing changes |
 | 2. Set up | `/keyline init` (`/keyline sync` later on) | `DESIGN.md`: your token names, a preset for your reader, and the review's findings as open issues |
-| 3. Polish | `/keyline polish` | The fixes, one domain at a time, in rounds until the screen scores 8/10, recorded back to `DESIGN.md` |
+| 3. Plan | `/keyline polish` | A critique and two scores, then a plan page: the changes that reach 8/10, ranked, with before and after screens, and the calls only you can make |
+| 4. Change | The same command, once you approve | Only the changes you approved, one domain at a time, smoke-tested and scored again. Below 8 with work left, a new plan page |
 
 Then it starts over: polish the next screen with open issues, or review one nobody has looked at yet.
 
@@ -47,17 +48,18 @@ Then it starts over: polish the next screen with open issues, or review one nobo
 | `/keyline sync` | Reconciles `DESIGN.md` with code that has moved since |
 | `/keyline audit` | Name a screen for a designer's read: what the reader feels first, what's working, the few changes that matter. Name nothing for the whole product: every page at desktop and phone, light and dark, plus the code; accessibility, contrast, AI slop and every law checked with evidence, scored 0–4, in one HTML report. Both score it out of 10, where 8 is ready to ship, and say what would take it to 8–9 |
 | `/keyline smoke` | Uses your running app like a tester and reports what's broken, with the steps to reproduce each |
+| `/keyline plan` | The page you approve before anything changes: ranked changes with before and after sample screens, and your calls on what only you can decide |
 | `/keyline type` | Type scale, weights, leading, tracking, emphasis, numerals, font loading |
 | `/keyline color` | Tokens by intent, text tiers by measured contrast, status colours, themes |
 | `/keyline layout` | Measure, spacing that groups, radii, line weights, z-index, breakpoints, empty states |
 | `/keyline depth` | Elevation, shadows, edges, scrims, translucent surfaces and their fallbacks |
 | `/keyline motion` | Durations, curves, springs, open and close, reduced motion, scroll |
 | `/keyline patterns` | Labels, buttons, destructive actions, forms, agent UIs, dashboards |
-| `/keyline polish` | All six domains in order, one reviewable pass each, then a smoke test of what changed and a fresh score; it repeats until the screen reaches 8/10, or stops after three rounds and names what's holding it |
+| `/keyline polish` | A critique, a plan page you approve, then only the approved changes, all six domains in order, a smoke test of what changed and a fresh score. Below 8/10 with work left, it comes back with a new plan page, never another round on its own |
 
 You don't have to name a command: ask for "tighter spacing" or "a review of the settings page" and the agent picks one.
 
-`audit`, `smoke`, `init` and `sync` change no code. The refining commands change only what their domain owns, in your token names, and write decisions back to `DESIGN.md` so the next session starts from them.
+`audit`, `smoke`, `plan`, `init` and `sync` change no code. Nothing else changes your project until you approve a plan page, and then only what you approved. The refining commands change only what their domain owns, in your token names, and write decisions back to `DESIGN.md` so the next session starts from them.
 
 ## The smoke test
 
@@ -81,7 +83,7 @@ keyline-report/
   shots/
 ```
 
-`/keyline polish --from keyline-report` then fixes what's open, a domain at a time, marks what it fixed, and re-audits until the report reaches 8/10; the report shows the trail (`6 → 7.5 → 8.5`). The measuring half runs on its own too:
+`/keyline polish --from keyline-report` then turns what's open into a plan page, makes the changes you approve a domain at a time, marks what it fixed, and re-audits; the report shows the trail (`6 → 7.5 → 8.5`). The measuring half runs on its own too:
 
 ```sh
 npx trykeyline audit --base http://localhost:3000       # a running app

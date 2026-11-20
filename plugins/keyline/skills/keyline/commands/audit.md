@@ -5,7 +5,7 @@ An interface inspected as a reader meets it and as its code is written: what the
 - **One screen** — a route, file, component or flow is named, or the conversation is about one screen: a designer's close read, in chat. What the reader notices first, what's working, the few changes that matter most, ranked, each tied to a law. Follow **One screen** below.
 - **The whole product** — nothing is named and no screen is in view, or the user asks for the app, the site, every page: every page at desktop and phone, light and dark, every law checked with evidence, AI slop and accessibility included, scored per domain, and written up as one report a person can read, filter and share. Follow **The whole product** below.
 
-Both end with a score out of 10 (below) and a **To reach 8–9** section: 8 is the bar a screen clears before it ships, and `polish` works towards it in rounds.
+Both end with two scores out of 10 (below) and a **To reach 8–9** section: 8 is the bar a screen clears before it ships, and `polish` plans the way to it (`commands/plan.md`).
 
 Say which in your first line ("Auditing `/settings` as one screen"), so the user can widen or narrow it.
 
@@ -19,7 +19,12 @@ A decision outlives the report, so only the user makes one. When they say a find
 
 ## The score out of 10
 
-One number a person reads first, in half points. Score what a reader meets, not the effort that went in.
+Two numbers a person reads first, in half points. Score what a reader meets, not the effort that went in.
+
+- **The ship score** (`score` in `findings.json`) has every cap applied. It's the one that says ready to ship.
+- **The design score** (`designScore`) is the same judgement held only under the caps polish can lift: where the design itself stands.
+
+The table and the anchors are the same for both.
 
 | Score | Means |
 |---|---|
@@ -37,6 +42,16 @@ One number a person reads first, in half points. Score what a reader meets, not 
 - **7** while a law a reader feels is broken: any open warning (a machine warning you judge wrong is dismissed, with the reason, not ignored), and on the whole product any domain scoring 2.
 - **5** while a domain isn't working as a system: on the whole product, any domain scoring 0 or 1.
 - **7** when the score comes from the code alone. What the reader sees hasn't been looked at.
+
+**Every cap has an owner**, who can lift it. The report puts it on each cap as a chip:
+
+- **Polish can lift it** (`polish`): a law polish can fix. Contrast, type, layout, overflow and every other domain finding.
+- **Needs your call** (`call`): findings in `flow` and `runtime`, such as dead clicks, broken links, stuck states and console errors, and any finding marked `"owner": "call"`. Polish didn't cause them and doesn't build features unasked, so the plan page asks (`commands/plan.md`, **What a plan holds**).
+- **Needs a running app** (`app`): any finding marked `"owner": "app"`, such as a page behind sign-in with no test account, and the code-alone cap.
+
+A finding's own `owner` always wins over its domain's. The design score is held only under caps owned `polish`; the ship score under all of them.
+
+**`accepted`** is how a call answered Keep it is recorded. The finding stays open, still caps the ship score, and the cap says "kept by your choice". It isn't a decision: `keep` (**Decisions already made**) records that a finding is wrong for the product and stops raising it, while `accepted` records that the user chose to ship with a real problem.
 
 **Consistency notes don't score.** A note that names what the project already has — the token a raw value equals (`*/raw-*` as info), a component copied or hand-rolled (`depth/component-copy`, `depth/hand-rolled`), a page that strays from its siblings (`*/stray-page`) — guides the next change and goes in the report, but costs no domain anything, in the draft or in your judgement. What the reader feels from the same cause (a corner that visibly doesn't match) is scored as that, from what you see.
 
@@ -57,21 +72,24 @@ At 8 or above, the section is **To reach 9**, or says what keeps it from 10 when
 
 **Steps:**
 
-1. **Look at it.** Render it if you can — the running app, a preview, a screenshot through whatever browser tool you have — at a desktop and a phone width, in each theme. Read the code too, for what rendering hides (states, focus, reduced motion). If nothing can be rendered, say the audit is from code alone. With a headless Chrome and no other tool, `--screenshot --window-size=1440,900` shoots a page; dark mode needs the page's own theme switch (its `data-theme` or class) set in the URL or DOM, because Chrome's `--blink-settings` flag only gives light reliably. To measure as you look, `npx trykeyline audit --base <url> --quick --routes <path>` shoots the page at both widths and lists what it measured (contrast, names, targets, sizes, slop) in `keyline-report/`, and `node <keyline>/scripts/check.mjs --root <project root> --json <the screen's files>` adds the detector's findings with file and line. Use both as evidence, not as the read.
+1. **Look at it.** Render it if you can — the running app, a preview, a screenshot through whatever browser tool you have — at a desktop and a phone width, in each theme. Read the code too, for what rendering hides (states, focus, reduced motion). If nothing can be rendered, say the audit is from code alone. With a headless Chrome and no other tool, `--screenshot --window-size=1440,900` shoots a page; dark mode needs the page's own theme switch (its `data-theme` or class) set in the URL or DOM, because Chrome's `--blink-settings` flag only gives light reliably. When it renders, measure it three ways, together, as evidence rather than as the read:
+   - `npx trykeyline audit --base <url> --quick --routes <path>` shoots the page at both widths and lists what it measured (contrast, names, targets, sizes, slop) in `keyline-report/`. When that folder holds another run, pass `--out keyline-report/<screen>`, and use that folder in every later step.
+   - `npx trykeyline smoke --base <url> --routes <path> --out <report dir>/smoke` tries what a reader would do there: dead clicks, broken links, stuck states. Add its findings to `<report dir>/findings.json`, each with a new `id` and its `steps`, without `shot` and `box`, which point into the smoke folder. A starting score without it misses the caps the controls hold.
+   - `node <keyline>/scripts/check.mjs --root <project root> --json <the screen's files>` adds the detector's findings with file and line.
 2. **Name what the screen is for and who reads it**, in one sentence. Everything below is measured against it.
 3. **Read it as its reader would, in order:** what the eye lands on first, second, third — and whether that order matches what matters. Then how it groups, what competes, what's missing, what's noise.
 4. **Tie each problem to a law**, by domain and number (`layout law 3`), so the fix is a rule rather than a taste. Where a named UX law explains *why* the reader feels it, name that too (`layout law 13, Fitts's law`) — it tells the owner the problem is about people, not preference. The names, and where Keyline holds each, are in `commands/ux-laws.md`.
-5. **Score it** out of 10, as **The score out of 10** says: the anchor first, then the caps.
+5. **Score it**, as **The score out of 10** says: the anchor first, then the caps, each with its owner. Write both scores into `<report dir>/findings.json` (`score`, `designScore`, `scoresDraft: false`) and re-render it with `npx trykeyline report <report dir>`.
 
 **Report:**
 
 - **The read** — two or three sentences: what the screen gets right, and the one thing that most undercuts it.
 - **Changes, most important first** — at most five. Each: what's wrong, as the reader feels it; the law; the evidence where there is a measurement (a ratio, a size, a `file:line`); the fix in a sentence, in the project's names; and the command that makes it (`/keyline layout`).
 - **Keep** — what's working and shouldn't be touched by the fixes.
-- **Score** — `7/10`, its anchor's words, and the cap holding it down, if one does.
+- **Score**: the design score and the ship score (`7 design · 6 ship`), the anchor's words, and each cap holding them down, with its owner.
 - **To reach 8–9** — as **The score out of 10** says.
 
-Don't pad to five. Don't list what's fine as a problem to fix. No HTML report for one screen: that's the whole product's.
+Don't pad to five. Don't list what's fine as a problem to fix. The report folder is the plan's input (`commands/plan.md`), not something to hand over: the HTML report is the whole product's.
 
 ## The whole product
 
@@ -113,7 +131,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
 
    Each judge answers every rule in its ledger and adds each problem to the ledger's `findings` (format in `system/reports.md`). When all six pass `ledger.mjs check`, `ledger.mjs merge` adds them to `findings.json`, as `system/workers.md` says. A finding has `kind: "audit"`, the domain, a rule id of your own (`layout/hierarchy`, `states/empty-missing`, `slop/template-feel`), the law, the page, a `selector` for the element whenever there is one (`system/reports.md` says why), and a `shot` and `box` when you can point at it. Where a UX law explains why the reader feels it, name it in `detail` (`commands/ux-laws.md`).
 
-4. **Judge the machine's findings too.** A measurement is a lead, not a verdict. A finding that is right by the numbers but wrong for this product gets `status: "dismissed"` with the reason in `detail`. Examples: an uppercase eyebrow under the `expressive` preset, which allows them; small text inside an illustration; a tap target the user has accepted. Never dismiss a contrast failure on text people read. A finding the report already marks `decided` is kept by a recorded decision: leave it as it is.
+4. **Judge the machine's findings too.** A measurement is a lead, not a verdict. A finding that is right by the numbers but wrong for this product gets `status: "dismissed"` with the reason in `detail`. Examples: an uppercase eyebrow under the `expressive` preset, which allows them; small text inside an illustration; a tap target the user has signed off. Never dismiss a contrast failure on text people read. A finding the report already marks `decided` is kept by a recorded decision: leave it as it is.
 
 5. **Score each domain** 0–4 and replace the draft in `scores`:
 
@@ -125,7 +143,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
    | 1 | Several laws broken across templates; the domain isn't working as a system |
    | 0 | No system: values typed inline, nothing on a ladder |
 
-   Then **settle the score out of 10** in `score`. The runner drafts it as 2 + 2 × the mean of the domain scores, so all 3s is 8, held under the caps. Move it by judgement within **The score out of 10**, never above a cap. Set `scoresDraft` to `false`. The report shows the score above the domain table, with the caps holding it and, when an earlier run in the same folder covered the same pages, the trail (`6 → 7.5 → 8.5`). A score settled above its caps is flagged there.
+   Then **settle both scores out of 10**, `score` and `designScore`. The runner drafts them as 2 + 2 × the mean of the domain scores, so all 3s is 8, held under their caps. Move each by judgement within **The score out of 10**, never above a cap. Set `scoresDraft` to `false`. The report shows both scores above the domain table, with the caps holding them and, when an earlier run in the same folder covered the same pages, the trail (`6 → 7.5 → 8.5`). A score settled above its caps is flagged there.
 
 6. **Write the summary**, `summary` in `findings.json`: one paragraph a person reads first, written as the one-screen read is, for the whole product. Say what a visitor feels, the three things that matter most, what's working that the fixes shouldn't touch, and the order to fix in (usually the lowest score first, unless a law in another domain blocks it).
 
@@ -139,11 +157,11 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
 
 **Report** in chat, kept short; the detail is in the report. Give:
 - the summary paragraph;
-- the score out of 10, with the cap holding it down, and the domain table;
+- both scores, with the caps holding them down and their owners, and the domain table;
 - the worst five findings, one line each with evidence and law;
 - **To reach 8–9**;
 - the path to (or link for) the report.
 
 **No `DESIGN.md` yet** (stage 1 of the flow in `SKILL.md`): audit from the code. Both targets run as written. Choose the preset the reader points to (`system/presets.md`) and say which you assumed and why. The detector has no preset to read, so its preset rules fall back to their neutral verdicts; judge those findings, and score the dials, against the preset you assumed. The score out of 10 is unaffected: it scores what the reader meets. Skip the write-back: there's no file yet, and `init` records these findings as its open issues.
 
-**Next** (format in `SKILL.md`, `## The flow`): with no `DESIGN.md`, `init`, so the findings are kept and the fixes land in the project's names. With one, below 8: for one screen, `polish` on that screen, which works in rounds until it reaches 8; for the whole product, `polish --from keyline-report`. At 8 or above, the **To reach 9** change's own command, or `audit` on a screen no report has covered.
+**Next** (format in `SKILL.md`, `## The flow`): with no `DESIGN.md`, `init`, so the findings are kept and the fixes land in the project's names. With one, below 8: for one screen, `polish` on that screen, which starts with a plan page for your approval; for the whole product, `polish --from keyline-report`. At 8 or above, the **To reach 9** change's own command, or `audit` on a screen no report has covered.

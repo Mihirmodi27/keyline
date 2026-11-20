@@ -16,4 +16,4 @@ Bring `DESIGN.md` back in line with code that has moved since it was written. An
 
 **Report:** what drifted, what's newly fixed, what's newly broken, anything in `## Decisions` the code no longer follows, and the recorded decisions that no longer match.
 
-**Next** (format in `SKILL.md`, `## The flow`): `polish` on the screen most open issues fall on (`SKILL.md`, flow rule 3); with none open, `audit` on a screen no report has covered.
+**Next** (format in `SKILL.md`, `## The flow`): `polish` on the screen most open issues fall on (`SKILL.md`, flow rule 4); with none open, `audit` on a screen no report has covered.
