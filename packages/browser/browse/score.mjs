@@ -51,8 +51,13 @@ const SEVERITY_CAPS = [
  * What holds the scores out of 10 down, whatever the judgement: each cap is
  * evidence a reader would meet, `{ max, owner, why }`, lowest first. The
  * agent settling a score may go lower than its lowest cap, never higher.
+ *
+ * `pages` is how many pages the run covers. A domain at 2 is a law felt
+ * across the product, so its cap needs more than one page: a one-screen run
+ * (one page, or --quick) doesn't get it. Left out, the run counts as the
+ * whole product.
  */
-export function scoreCaps(scores, findings) {
+export function scoreCaps(scores, findings, { pages } = {}) {
   const caps = [];
   for (const { severity, max, noun, feel } of SEVERITY_CAPS) {
     const groups = new Map();
@@ -74,7 +79,7 @@ export function scoreCaps(scores, findings) {
   const at = (test) => Object.entries(scores ?? {}).filter(([, s]) => test(s)).map(([d]) => d);
   const broken = at((s) => s <= 1);
   if (broken.length) caps.push({ max: 5, owner: "polish", why: `${named(broken)} not working as a system` });
-  const felt = at((s) => s === 2);
+  const felt = pages === undefined || pages > 1 ? at((s) => s === 2) : [];
   if (felt.length) caps.push({ max: 7, owner: "polish", why: `a law a reader feels is broken in ${named(felt)}` });
   // A stable sort: at one height, the order pushed (errors, warnings, domains; polish, call, app; kept last).
   return caps.sort((a, b) => a.max - b.max);
@@ -95,14 +100,14 @@ function draft(scores, caps) {
   return Math.round(Math.min(2 + 2 * mean, ...caps.map((c) => c.max)) * 2) / 2;
 }
 
-/** The draft ship score, held under every cap: findings.json's `score`. */
-export function draftScore(scores, findings) {
-  return draft(scores, scoreCaps(scores, findings));
+/** The draft ship score, held under every cap: findings.json's `score`. `options` as scoreCaps takes them. */
+export function draftScore(scores, findings, options) {
+  return draft(scores, scoreCaps(scores, findings, options));
 }
 
 /** The draft design score, the same draft held only under the caps polish can lift: findings.json's `designScore`. */
-export function designScore(scores, findings) {
-  return draft(scores, designCaps(scoreCaps(scores, findings)));
+export function designScore(scores, findings, options) {
+  return draft(scores, designCaps(scoreCaps(scores, findings, options)));
 }
 
 /**

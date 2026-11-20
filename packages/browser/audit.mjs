@@ -130,15 +130,31 @@ export function carryTrails(out, routes) {
 }
 
 /**
+ * The readable floor each preset sets, in px: the type guide's dials
+ * (domains/type/guide.md, ## Dials, the "Readable floor" row). Text set under
+ * it is `type/tiny-text`. A preset with no column there, or a page with no
+ * preset, takes the default.
+ */
+export const TYPE_FLOORS = { editorial: 12, product: 11, expressive: 12 };
+const DEFAULT_FLOOR = 12;
+export const typeFloor = (preset) => TYPE_FLOORS[preset] ?? DEFAULT_FLOOR;
+
+/** DESIGN.md at `root`, or null when there's no project there or no DESIGN.md in it. */
+function designAt(root) {
+  if (!root || !existsSync(root)) return null;
+  const design = readDesign(root);
+  return design.found ? design : null;
+}
+
+/**
  * Which preset judges each page: its area's, when DESIGN.md's | Areas | puts
  * it in one (by the page's source file, else its route), the project's
  * otherwise. Written on each page as `preset`, and `area` when it has one, so
  * the report shows it and the agent judges the page by those dials.
  */
 export function placePages(run, root) {
-  if (!root || !existsSync(root)) return run;
-  const design = readDesign(root);
-  if (!design.found) return run;
+  const design = designAt(root);
+  if (!design) return run;
   for (const p of run.pages) {
     const area = design.areaForPage(p.route, p.file);
     if (area) p.area = area.pattern;
@@ -191,7 +207,14 @@ export async function addSmoke(run, { base, root, config, headless = true, smoke
   const scratch = mkdtempSync(join(tmpdir(), "keyline-audit-smoke-"));
   try {
     const found = await smokeRun({ base, root, out: scratch, config, opts: { routes: routes.join(","), limit: String(routes.length) }, headless });
-    for (const { id, ...f } of found.findings) add(run, { ...f, owner: f.owner ?? "call" });
+    // A page wider than a phone is one bug, which the audit has already measured as its own overflow,
+    // a finding polish can lift: the smoke test's is left out wherever the audit has one for the same pass.
+    const pass = (f) => `${f.page}|${f.viewport}|${f.theme}`;
+    const overflows = new Set(run.findings.filter((f) => f.rule === "layout/horizontal-overflow").map(pass));
+    for (const { id, ...f } of found.findings) {
+      if (f.rule === "flow/phone-overflow" && overflows.has(pass(f))) continue;
+      add(run, { ...f, owner: f.owner ?? "call" });
+    }
     run.smoke = { checks: found.checks, stats: found.stats, skipped: found.skipped, blocked: found.blocked, testHost: found.testHost, summary: found.summary };
     return run;
   } finally {
@@ -227,6 +250,9 @@ export async function run(argv) {
     usage: USAGE,
     out: "keyline-report",
     walk: async (t, out) => {
+      // Each page's type is held to the floor of the preset that judges it, as placePages will place it.
+      const design = designAt(t.root);
+      const floor = (route, file) => typeFloor(design?.presetForPage(route, file));
       const signatures = new Map();
       const looks = new Map();
       const result = await walk({
@@ -244,7 +270,7 @@ export async function run(argv) {
         // scroll reveals done. --motion audits with motion on, as a first visit plays it.
         reducedMotion: !opts.motion,
         // Structure, type, copy and slop are measured once per page, on the first (desktop, light) pass.
-        probeFor: (viewport, theme) => [{ name: "audit", fn: auditProbe, arg: { viewport, theme, firstPass: viewport === "desktop" && theme === "light" } }],
+        probeFor: (viewport, theme, route, file) => [{ name: "audit", fn: auditProbe, arg: { viewport, theme, firstPass: viewport === "desktop" && theme === "light", floor: floor(route, file) } }],
         judge: (run, v) => {
           const raw = v.results.audit;
           // A page without a dark theme renders the same colours in the dark pass; skip its repeats.
@@ -275,9 +301,10 @@ export async function run(argv) {
     },
     // Scored once the decisions are applied: what the user has decided is deliberate doesn't count against a score.
     settle: (result, out) => {
+      const pages = result.pages.length;
       result.scores = draftScores(result.findings);
-      result.score = draftScore(result.scores, result.findings);
-      result.designScore = designScore(result.scores, result.findings);
+      result.score = draftScore(result.scores, result.findings, { pages });
+      result.designScore = designScore(result.scores, result.findings, { pages });
       Object.assign(result, carryTrails(out, result.pages.map((p) => p.route)));
       result.scoresDraft = true;
     },

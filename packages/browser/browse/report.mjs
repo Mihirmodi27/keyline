@@ -154,7 +154,7 @@ const scoreFigure = (n) => `<p class="headline__score"><b>${esc(fmt(n))}</b><spa
  */
 function headline(run) {
   if (typeof run.score !== "number") return "";
-  const caps = scoreCaps(run.scores, run.findings);
+  const caps = scoreCaps(run.scores, run.findings, { pages: run.pages.length });
   const held = caps.length ? `<ul class="headline__caps">${caps.map((c) => `<li>${ownerChip(c.owner)} At most ${fmt(c.max)}: ${esc(c.why)}</li>`).join("")}</ul>` : "";
   const draft = run.scoresDraft ? ` <small class="draft">drafted from the measurements; not yet reviewed</small>` : "";
   const shipWord = `${esc(scoreWord(run.score))} · the bar is ${SHIP}`;
