@@ -14,6 +14,7 @@ import { parseOrExplain } from "./browse/args.mjs";
 import { counts, writeRun } from "./browse/findings.mjs";
 import { renderDir } from "./browse/report.mjs";
 import { compareDirs } from "./browse/compare.mjs";
+import { VIEWPORTS, unknownViewport } from "./browse/capture.mjs";
 import { discover } from "./browse/routes.mjs";
 import { serve } from "./browse/serve.mjs";
 import { walk } from "./browse/walk.mjs";
@@ -128,6 +129,12 @@ export async function run(argv) {
   }
 
   if (cmd === "capture") {
+    const viewports = list(opts.viewports, ["desktop", "phone"]);
+    const unknown = viewports.find((v) => !VIEWPORTS[v]);
+    if (unknown) {
+      console.error(`keyline capture: ${unknownViewport(unknown)}`);
+      return 2;
+    }
     const t = await target(opts);
     if (!t) {
       console.error("capture needs --base <url> or --serve <dir>\n");
@@ -153,7 +160,7 @@ export async function run(argv) {
         out,
         routes: opts.routes ? list(opts.routes) : null,
         limit: Number(opts.limit ?? 40),
-        viewports: list(opts.viewports, ["desktop", "phone"]),
+        viewports,
         themes: list(opts.themes, ["light", "dark"]),
         headless: !opts.headed,
       });

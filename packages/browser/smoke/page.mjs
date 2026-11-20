@@ -325,6 +325,8 @@ async function stuckFn({ after = 8000 } = {}) {
  */
 function watchFn() {
   const kl = window.__kl;
+  // One watcher at a time: the last one stops before this one starts.
+  window.__klWatch?.obs.disconnect();
   const target = document.querySelector("[data-keyline-target]");
   // Press, hover and focus markers that libraries set on the control itself are not an effect.
   const PRESS = /^data-(?:rac-)?(?:pressed|focus|focused|focus-visible|focus-within|hovered|hover|active)$/;

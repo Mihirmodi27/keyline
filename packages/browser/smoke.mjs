@@ -211,7 +211,7 @@ export async function smoke({ base, root, out, config = {}, opts = {}, browser: 
   const settings = makeSettings(opts, config);
   const policy = makePolicy({ base, testHosts: settings.testHosts, allowWrites: settings.allowWrites });
   const checks = settings.checks;
-  const skipped = [];
+  const skipped = [...settings.notes];
   const blocked = [];
   const find = sourceFinder(root);
   const prepare = guard({ policy, settings, blocked });
@@ -221,7 +221,7 @@ export async function smoke({ base, root, out, config = {}, opts = {}, browser: 
   const reachable = (path) => {
     const href = new URL(path, base).href;
     if (settings.forbidUrl(href)) return false;
-    return settings.allowWrites || !isDestructivePath(href);
+    return settings.allowWrites || !isDestructivePath(href, base);
   };
   let routes;
   let dynamic = [];
@@ -332,7 +332,6 @@ export async function smoke({ base, root, out, config = {}, opts = {}, browser: 
       });
     };
     const common = { run, base, settings, policy, skipped, log, find };
-    if (!checks.has("clicks") && (checks.has("back"))) checks.add("clicks"); // Back is checked on the clicks that move
     await perPage("clicks", "desktop", ({ context, route }) => checkClicks({ ...common, context, route, inventory: inventories.desktop.get(route) }));
     await perPage("forms", "desktop", ({ context, route }) => checkForms({ ...common, context, route, inventory: inventories.desktop.get(route) }));
     await perPage("keyboard", "desktop", ({ context, route }) => checkKeyboard({ ...common, context, route }));

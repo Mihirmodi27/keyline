@@ -9,10 +9,10 @@ import { serve } from "../browse/serve.mjs";
 import { SMOKE_OPTIONS, smoke } from "../smoke.mjs";
 import { parseArgs } from "../browse/args.mjs";
 import { BROWSE_OPTIONS } from "../browse.mjs";
-import { isDestructive, isTestHost, loadConfig, policy, settings, urlMatcher } from "../smoke/config.mjs";
+import { isDestructive, isDestructivePath, isTestHost, loadConfig, policy, settings, urlMatcher } from "../smoke/config.mjs";
 import { invalidValue, validValue } from "../smoke/forms.mjs";
 import { follow } from "../smoke/links.mjs";
-import { expression, similarity } from "../smoke/page.mjs";
+import { PAGE, expression, similarity } from "../smoke/page.mjs";
 import { cls } from "../smoke/shift.mjs";
 import { browserOrSkip } from "./helpers.mjs";
 
@@ -29,6 +29,55 @@ test("test hosts: local names, *.localhost, *.test and configured hosts only", (
 test("destructive words are caught, ordinary ones aren't", () => {
   for (const t of ["Delete project", "Remove member", "Pay now", "Buy", "Purchase plan", "Unsubscribe", "Sign out", "Log out", "Logout"]) assert.equal(isDestructive(t), true, t);
   for (const t of ["Save", "Export CSV", "Show details", "Subscribe to updates", "Payment history", "Reset filters"]) assert.equal(isDestructive(t), false, t);
+});
+
+test("--skip clicks skips clicks, and Back with them: Back is checked on the clicks that move", () => {
+  const skipped = settings({ skip: "clicks" }, {});
+  assert.equal(skipped.checks.has("clicks"), false);
+  assert.equal(skipped.checks.has("back"), false);
+  assert.match(skipped.notes[0].why, /clicks/);
+  // Asked for by name, Back brings the clicks it needs.
+  assert.deepEqual([...settings({ only: "back" }, {}).checks], ["clicks", "back"]);
+  assert.deepEqual([...settings({ only: "back", skip: "clicks" }, {}).checks], []);
+  assert.deepEqual(settings({}, {}).notes, []);
+});
+
+test("one classifier for destructive URLs, which knows every word the control's own words do", () => {
+  const base = "http://localhost:3000";
+  for (const [words, url] of [
+    ["Delete", "/projects/42/delete"],
+    ["Remove", "/members/remove?id=3"],
+    ["Destroy", "/destroy"],
+    ["Erase", "/data/erase"],
+    ["Wipe", "/wipe"],
+    ["Discard", "/drafts/discard"],
+    ["Deactivate", "/deactivate"],
+    ["Close account", "/close-account"],
+    ["Cancel subscription", "/cancel_subscription"],
+    ["Cancel my plan", "/cancel-my-plan"],
+    ["Cancel account", "/settings/cancel-account"],
+    ["Pay", "/pay"],
+    ["Buy", "/buy"],
+    ["Purchase", "/purchase"],
+    ["Checkout", "/checkout"],
+    ["Check out", "/check-out"],
+    ["Place order", "/place-order"],
+    ["Unsubscribe", "/unsubscribe"],
+    ["Sign out", "/sign-out"],
+    ["Signout", "/signout"],
+    ["Log out", "/log-out"],
+    ["Logout", "/logout"],
+    ["Revoke", "/tokens/revoke"],
+  ]) {
+    assert.equal(isDestructive(words), true, words);
+    assert.equal(isDestructivePath(url, base), true, url);
+    assert.equal(isDestructivePath(`${base}${url}`), true, url);
+  }
+  // In the query, the fragment, a file name, and the host of another site a form posts to.
+  for (const url of ["/items?action=delete", "/account#logout", "/pay.html", "https://checkout.stripe.com/c/1"]) assert.equal(isDestructivePath(url, base), true, url);
+  for (const url of ["/payments", "/removed-items", "/settings", "/paypal", "/buyers", "/logs/output"]) assert.equal(isDestructivePath(url, base), false, url);
+  // The product's own host says nothing.
+  assert.equal(isDestructivePath("http://checkout.localhost/settings", "http://checkout.localhost"), false);
 });
 
 test("policy: writes on test hosts, destructive writes only when allowed", () => {
@@ -176,5 +225,51 @@ test("smoke finds every planted bug, and nothing on the working controls", { tim
   } finally {
     await browser.close();
     await s.close();
+  }
+});
+
+test("a view the click opens without a reload is checked by the clicks, whatever else runs", { timeout: 120000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  const site = mkdtempSync(join(tmpdir(), "keyline-smoke-state-"));
+  writeFileSync(
+    join(site, "index.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Projects</title></head><body><main><h1>Projects</h1>
+<button id="archive" type="button">Show the archive</button>
+<p id="view">Every live project, listed here for the whole team to read through together.</p>
+<script>
+document.getElementById("archive").addEventListener("click", () => {
+  history.pushState({}, "", "/archive");
+  document.getElementById("view").textContent = "Archived projects from earlier years, kept for reference and never edited.";
+});
+</script></main></body></html>`,
+  );
+  const s = await serve(site);
+  try {
+    const run = await smoke({ base: s.url, root: site, out: mkdtempSync(join(tmpdir(), "keyline-smoke-state-out-")), browser, opts: { only: "clicks" }, log: () => {} });
+    assert.deepEqual(run.checks, ["clicks"]);
+    assert.equal(run.findings.filter((f) => f.rule === "flow/state-lost").length, 1, "/archive answers 404 when opened fresh");
+  } finally {
+    await browser.close();
+    await s.close();
+  }
+});
+
+test("watching a page again stops the watcher before it", async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  try {
+    const page = await browser.newPage();
+    await page.setContent("<main><p>One</p></main>");
+    await page.evaluate(PAGE.watch);
+    await page.evaluate(() => {
+      window.__firstWatch = window.__klWatch;
+      window.__firstWatch.armed = true;
+    });
+    await page.evaluate(PAGE.watch);
+    await page.evaluate(() => document.querySelector("main").append(document.createElement("p")));
+    assert.equal(await page.evaluate(() => window.__firstWatch.count), 0);
+  } finally {
+    await browser.close();
   }
 });

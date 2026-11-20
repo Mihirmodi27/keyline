@@ -9,7 +9,7 @@
  */
 import { add } from "../browse/findings.mjs";
 import { shotKey } from "../browse/capture.mjs";
-import { isDestructive } from "./config.mjs";
+import { isDestructive, isDestructivePath } from "./config.mjs";
 import { PAGE } from "./page.mjs";
 import { normalUrl, open, openStep, pathOf, sleep } from "./util.mjs";
 
@@ -189,7 +189,7 @@ export async function checkForms({ run, context, base, route, inventory, setting
   for (const form of forms) {
     const search = isSearch(form);
     const label = form.name ? `the “${form.name}” form` : form.submit?.text ? `the form sent with “${form.submit.text}”` : "the form";
-    const destructive = isDestructive(form.name, form.submit?.text, form.text.slice(0, 120)) || isDestructive(pathOf(form.action, base).replace(/[/_-]/g, " "));
+    const destructive = isDestructive(form.name, form.submit?.text, form.text.slice(0, 120)) || isDestructivePath(form.action, base);
     const why = search && !destructive ? null : policy.blocks({ write: true, destructive });
     if (why) {
       skipped.push({ what: `${label} on ${route}`, why });

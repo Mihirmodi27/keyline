@@ -7,6 +7,8 @@ import { add, dedupe, newRun, readRun, writeRun } from "../browse/findings.mjs";
 import { render, renderDir } from "../browse/report.mjs";
 import { discover, linkPath, routesFromCode } from "../browse/routes.mjs";
 import { serve } from "../browse/serve.mjs";
+import { openContext } from "../browse/capture.mjs";
+import { run } from "../browse.mjs";
 
 function project(files) {
   const root = mkdtempSync(join(tmpdir(), "keyline-routes-"));
@@ -180,4 +182,20 @@ test("decisions: keep a page finding by its report id, at every width it was see
   renderDir(out);
   assert.equal(readRun(out).findings.filter((f) => f.decided || f.status === "dismissed").length, 0);
   assert.doesNotMatch(readFileSync(join(out, "index.html"), "utf8"), /kept by a decision/);
+});
+test("a viewport the runner doesn't know is refused by name, before any browser starts", async () => {
+  const browser = { newContext: async (options) => options };
+  await assert.rejects(openContext(browser, { viewport: "tablet" }), /no viewport called 'tablet': one of desktop, phone/);
+  assert.equal((await openContext(browser, { viewport: "phone" })).viewport.width, 390);
+  const site = project({ "index.html": "<p>home</p>" });
+  const out = mkdtempSync(join(tmpdir(), "keyline-capture-viewport-"));
+  const errors = [];
+  const error = console.error;
+  console.error = (m) => errors.push(m);
+  try {
+    assert.equal(await run(["capture", "--serve", site, "--viewports", "desktop,tablet", "--out", out]), 2);
+  } finally {
+    console.error = error;
+  }
+  assert.match(errors.join("\n"), /no viewport called 'tablet'/);
 });

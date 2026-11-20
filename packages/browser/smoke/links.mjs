@@ -60,7 +60,7 @@ export async function checkLinks({ run, request, base, inventories, settings, sk
       return false;
     }
     // Following /logout or /delete/42 with GET can do exactly that, and the request shares the session.
-    if (isDestructivePath(href) && !settings.allowWrites) {
+    if (isDestructivePath(href, base) && !settings.allowWrites) {
       skipped.push({ what: `link ${pathOf(href, base)}`, why: "its URL looks destructive; --allow-writes includes it" });
       return false;
     }

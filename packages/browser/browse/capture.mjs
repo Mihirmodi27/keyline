@@ -20,6 +20,9 @@ export const VIEWPORTS = {
 
 export const THEMES = ["light", "dark"];
 
+/** What to say about a viewport name the runner doesn't know. */
+export const unknownViewport = (name) => `no viewport called '${name}': one of ${Object.keys(VIEWPORTS).join(", ")}`;
+
 /** A screenshot taller than this is clipped: a 40,000px page is a bug, not a picture. */
 const MAX_SHOT_HEIGHT = 9000;
 
@@ -37,7 +40,8 @@ export function shotFile(route, viewport, theme) {
  * context-wide, and a fresh context means no state leaks between passes.
  */
 export async function openContext(browser, { viewport = "desktop", theme = "light", reducedMotion = false, storageState } = {}) {
-  const vp = VIEWPORTS[viewport] ?? viewport;
+  const vp = typeof viewport === "string" ? VIEWPORTS[viewport] : viewport;
+  if (!vp) throw new Error(unknownViewport(viewport));
   return browser.newContext({
     viewport: { width: vp.width, height: vp.height },
     isMobile: vp.isMobile,

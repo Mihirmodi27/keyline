@@ -23,6 +23,7 @@ import { renderDir } from "./browse/report.mjs";
 import { SHIP, draftScore, scoreCaps } from "./browse/score.mjs";
 import { walk } from "./browse/walk.mjs";
 import { parseOrExplain } from "./browse/args.mjs";
+import { splitList } from "trykeyline/check/args";
 import { target } from "./browse.mjs";
 import { auditProbe } from "./audit/probe.mjs";
 import { strayPages } from "./audit/siblings.mjs";
@@ -202,7 +203,7 @@ export async function run(argv) {
   const out = resolve(opts.out ?? "keyline-report");
   if (existsSync(`${out}/shots`)) rmSync(`${out}/shots`, { recursive: true });
   const quick = Boolean(opts.quick);
-  const routes = opts.routes ? String(opts.routes).split(",").map((s) => s.trim()) : quick ? ["/"] : null;
+  const routes = opts.routes ? splitList(opts.routes) : quick ? ["/"] : null;
 
   try {
     const signatures = new Map();

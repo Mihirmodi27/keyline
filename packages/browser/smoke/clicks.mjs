@@ -15,7 +15,7 @@
  */
 import { add } from "../browse/findings.mjs";
 import { shotKey } from "../browse/capture.mjs";
-import { isDestructive } from "./config.mjs";
+import { isDestructive, isDestructivePath } from "./config.mjs";
 import { PAGE, similarity } from "./page.mjs";
 import { describe, normalUrl, open, openStep, pathOf, sleep } from "./util.mjs";
 
@@ -46,7 +46,7 @@ export function plan(inventory, { base, settings, policy, skipped, route }) {
       if (!c.hashOnly && hrefs.has(target)) continue; // one click per destination is enough
       hrefs.add(target);
     }
-    const destructive = isDestructive(c.text, c.context) || (c.href && isDestructive(pathOf(c.href, base).replace(/[/_-]/g, " ")));
+    const destructive = isDestructive(c.text, c.context) || (c.href && isDestructivePath(c.href, base));
     const why = destructive ? policy.blocks({ write: true, destructive: true }) : null;
     if (why) {
       skipped.push({ what: `${describe(c)} on ${route}`, why });
@@ -247,7 +247,7 @@ export async function checkClicks({ run, context, base, route, inventory, settin
       // The watcher survives only when the click moved without loading a new document.
       const soft = await page.evaluate(() => Boolean(window.__klWatch)).catch(() => false);
       // Moved without a new document: the URL must be enough to get this view back.
-      if (soft && settings.checks.has("stuck")) {
+      if (soft) {
         const wordsAfter = await page.evaluate(PAGE.words).catch(() => []);
         const deep = await open(context, { base, route: urlAfter });
         const wordsDeep = deep.error ? [] : await deep.page.evaluate(PAGE.words).catch(() => []);

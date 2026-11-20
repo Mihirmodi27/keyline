@@ -189,3 +189,15 @@ test("consistency notes don't cost a domain's draft; other notes and a raw colou
   assert.equal(others.patterns, 3, "an ordinary note, widely spread, still costs");
   assert.equal(draftScores([{ rule: "color/raw-color", domain: "color", severity: "warning", tokens: ["--ink"] }]).color, 3);
 });
+
+test("--routes leaves out an empty entry: ',/x' is the one page /x", { timeout: 120000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
+  const site = mkdtempSync(join(tmpdir(), "keyline-audit-routes-"));
+  mkdirSync(join(site, "x"));
+  writeFileSync(join(site, "x", "index.html"), "<!doctype html><html lang=en><title>x</title><main><h1>X</h1></main></html>");
+  const out = mkdtempSync(join(tmpdir(), "keyline-audit-routes-out-"));
+  await run(["--serve", site, "--routes", ",/x", "--quick", "--no-check", "--out", out]);
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "findings.json"), "utf8")).pages.map((p) => p.route), ["/x"]);
+});
