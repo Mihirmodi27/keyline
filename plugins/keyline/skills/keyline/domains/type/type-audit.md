@@ -1,6 +1,6 @@
-# Type audit and sweeps
+# Type audit
 
-The type guide's *Auditing existing code* and the detector find values in source. This file checks what renders, and sweeps a product after a type decision so no instance is left on the old value.
+The type guide's *Auditing existing code* and the detector find values in source. This file checks what renders, and adds the type steps to the one sweep, `domains/patterns/iteration.md`'s, so no instance is left on the old value.
 
 ## Why source isn't enough
 
@@ -78,7 +78,7 @@ export const twMerge = extendTailwindMerge({
 
 Use the project's names, and keep the list beside the theme tokens so a new role is registered in the same edit. To check, pass a role size and a text colour through `cn()` in one component and read the computed `font-size`.
 
-## The sweep
+## Type steps in the sweep
 
 The sweep is `domains/patterns/iteration.md`'s. For a type role, two steps of its own:
 

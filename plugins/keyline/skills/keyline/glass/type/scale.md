@@ -48,7 +48,7 @@ The reference implementation uses `px` throughout (`text-[14px]`, not `text-sm` 
 
 ## Keeping every element on it
 
-Every type change ends in the sweep in `domains/type/type-audit.md`: every route, raw sizes moved onto role tokens, the same element checked across pages. Glass's role names, registered with `tailwind-merge` so `cn()` doesn't file `text-copy` as a colour and drop it:
+Every type change ends in the sweep (`domains/patterns/iteration.md`, with the type steps in `domains/type/type-audit.md`): every route, raw sizes moved onto role tokens, the same element checked across pages. Glass's role names, registered with `tailwind-merge` so `cn()` doesn't file `text-copy` as a colour and drop it:
 
 ```ts
 import { extendTailwindMerge } from "tailwind-merge";
