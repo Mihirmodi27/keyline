@@ -26,7 +26,7 @@ import { dirname, join, relative } from "node:path";
 import { matchKey, split } from "trykeyline/check/findings";
 import { readRun, writeRun } from "./findings.mjs";
 import { shotKey } from "./capture.mjs";
-import { scoreTrail } from "./score.mjs";
+import { scoreTrails } from "./score.mjs";
 import { firstLine, toStderr } from "./util.mjs";
 
 /** The identity of a finding across runs: core's, shared with the baseline and recorded decisions. */
@@ -72,10 +72,10 @@ export function compareRuns(run, prev, { against = null } = {}) {
   };
   run.fixed = left.filter(seen).map(({ change, previous, ...f }, i) => ({ ...f, previous: f.id, id: `x${i + 1}`, change: "fixed" }));
 
-  // An audit compared with an earlier audit of the same pages carries its score trail, so a polish loop shows its progress.
+  // An audit compared with an earlier audit of the same pages carries its score trails, so a polish loop shows its progress.
   if (run.kind === "audit") {
-    const trail = scoreTrail(prev, run.pages.map((p) => p.route));
-    if (trail.length) run.history = trail;
+    const trails = scoreTrails(prev, run.pages.map((p) => p.route));
+    if (trails.history.length) Object.assign(run, trails);
   }
 
   const count = (c) => run.findings.filter((f) => f.change === c).length;

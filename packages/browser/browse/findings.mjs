@@ -15,9 +15,11 @@
  *     "title": "Lumen", "base": "http://localhost:3000", "root": "/abs/project",
  *     "started": ISO, "finished": ISO,
  *     "scores": { "type": 3, … } | null,          // 0–4 per domain, audit only
- *     "scoresDraft": true,                        // audit only: drafted by the runner, not yet settled by the agent
- *     "score": 7.5 | null,                        // out of 10, audit only; 8 is ready to ship (score.mjs)
- *     "history": [6, 7],                          // earlier runs' scores over the same pages, oldest first
+ *     "scoresDraft": true,                        // audit only: both scores drafted by the runner, not yet settled by the agent
+ *     "score": 7.5 | null,                        // the ship score out of 10, audit only, under every cap; 8 is ready to ship (score.mjs)
+ *     "designScore": 8 | null,                    // the design score: the same draft, under only the caps polish can lift
+ *     "history": [6, 7],                          // earlier runs' ship scores over the same pages, oldest first
+ *     "designHistory": [6.5, null],               // their design scores, one a round as in history; null before there was one
  *     "summary": "one paragraph a person reads first" | null,
  *     "pages": [ Page ],
  *     "dynamic": [ { "path": "/projects/[id]", "sample": "/projects/42" | null, "file": … } ],
@@ -27,7 +29,10 @@
  * The smoke test adds what it did: `checks` (the passes run), `stats`
  * ({ clicks, links, forms, tabbed, shiftChecked }), `skipped` ([{ what, why }],
  * actions left out for safety or by the config), `blocked` (requests the
- * guard stopped) and `testHost` (whether writes could run).
+ * guard stopped) and `testHost` (whether writes could run). An audit run with
+ * --smoke keeps the same, with the smoke test's `summary`, as `smoke`, and
+ * its findings beside the audit's: `kind` "smoke", `owner` "call" unless
+ * they say otherwise.
  *
  * A Page:
  *
@@ -59,8 +64,12 @@
  *   fingerprint, lineprint, scope
  *             the detector's (check): what matches it across runs and to a decision
  *   fix       the command that fixes it: "/keyline color", "/keyline polish --from keyline-report"
+ *   owner     who can lift the cap it holds on the scores: "polish" | "call" | "app"; when
+ *             absent, "call" for the flow and runtime domains, "polish" otherwise (score.mjs)
  *   steps     smoke only: the steps that reproduce it, in order
- *   status    "open" (default) | "accepted" | "dismissed" | "fixed" — set by a person, the auditing agent, or polish --from
+ *   status    "open" (default) | "accepted" | "dismissed" | "fixed" — set by a person, the auditing agent, or polish --from.
+ *             "accepted" is a call answered "keep it" on the plan page: still open, and still
+ *             capping the ship score, "kept by your choice"
  *   decided   the id of the recorded decision that keeps it (status "dismissed"), with its `reason` and `by`
  *
  * Compared with an earlier run (`report --compare`, see compare.mjs), each
@@ -113,7 +122,9 @@ export function newRun({ kind, title = null, base = null, root = null }) {
     finished: null,
     scores: null,
     score: null,
+    designScore: null,
     history: [],
+    designHistory: [],
     summary: null,
     pages: [],
     findings: [],

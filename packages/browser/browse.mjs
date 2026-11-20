@@ -1,12 +1,14 @@
 /**
- * Keyline's browser tools: the pages a product has, a walk through them, and
- * the report. The audit and the smoke test are built on these.
+ * Keyline's browser tools: the pages a product has, a walk through them, the
+ * report, and the plan page. The audit and the smoke test are built on these.
  *
  *   keyline pages   [--root .] [--base URL] [--json]
  *   keyline capture (--base URL | --serve DIR) [--root .] [--out keyline-report]
  *   keyline report  [DIR] [--compare PREVIOUS-DIR]
+ *   keyline plan    [DIR] [--inline]
  *
- * Exit codes: 0 done, 1 the walk found errors, 2 a usage error.
+ * Exit codes: 0 done, 1 the walk found errors, 2 a usage error or a plan.json
+ * that doesn't hold.
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -14,13 +16,14 @@ import { parseOrExplain, splitList } from "trykeyline/check/args";
 import { VIEWPORTS, unknownViewport } from "./browse/capture.mjs";
 import { runWalk, target } from "./browse/command.mjs";
 import { compareDirs } from "./browse/compare.mjs";
+import { PlanError, renderPlanDir } from "./browse/plan.mjs";
 import { renderDir, renderRun } from "./browse/report.mjs";
 import { discover } from "./browse/routes.mjs";
 import { walk } from "./browse/walk.mjs";
 
 export { target };
 
-const USAGE = `keyline browse — find a product's pages, walk them, and report.
+const USAGE = `keyline browse — find a product's pages, walk them, report, and plan.
 
   keyline pages   [--root .] [--base URL] [--json]
       Every route: from the router's files, the sitemap and a crawl.
@@ -34,6 +37,13 @@ const USAGE = `keyline browse — find a product's pages, walk them, and report.
       Re-render DIR/index.html from DIR/findings.json (default keyline-report).
       With --compare, first mark each finding new, still or back since the
       run in PREVIOUS-DIR, list what was fixed, and diff the screenshots.
+
+  keyline plan [DIR] [--inline]
+      Check DIR/plan/plan.json (default keyline-report) and render the plan
+      page beside it, plan.html: the scores now and after, the changes ranked
+      by points with before and after sample screens, the calls only you can
+      make, and the ship score the plan reaches. Exits 2 and names each field
+      when plan.json doesn't hold.
 
 Options for pages and capture:
   --base <url>          the running product, e.g. http://localhost:3000
@@ -59,6 +69,11 @@ For report and capture:
                         on a 1440×900 page is about 0.08)
   --no-diff             compare findings only, not screenshots
 
+For plan:
+  --inline              embed each sample screen, cropped to its box, so
+                        plan.html stands alone to publish or attach (it warns
+                        past 5 MB)
+
   -h, --help            this`;
 
 /** The options each command takes: anything else is a usage error, so a flag never goes unread in silence. */
@@ -66,9 +81,10 @@ const SPECS = {
   pages: { values: ["base", "serve", "root", "limit"], switches: ["json"] },
   capture: { values: ["base", "serve", "root", "out", "routes", "limit", "viewports", "themes", "compare", "threshold"], switches: ["headed", "no-diff"] },
   report: { values: ["out", "compare", "threshold"], switches: ["no-diff"] },
+  plan: { values: [], switches: ["inline"] },
 };
 
-/** Every option any of pages, capture and report takes. */
+/** Every option any of pages, capture, report and plan takes. */
 export const BROWSE_OPTIONS = {
   values: [...new Set(Object.values(SPECS).flatMap((s) => s.values))],
   switches: [...new Set(Object.values(SPECS).flatMap((s) => s.switches))],
@@ -90,7 +106,7 @@ function sinceLine(run) {
   return `Since ${c.against}: ${c.new} new · ${c.returned} back · ${c.still} still · ${c.fixed} fixed${v ? ` · ${v.changed} of ${v.compared} screenshots changed` : ""}`;
 }
 
-/** `argv` is the command (pages, capture or report) and its options. */
+/** `argv` is the command (pages, capture, report or plan) and its options. */
 export async function run(argv) {
   const [cmd, ...rest] = argv;
   const opts = parseOrExplain(cmd, rest, SPECS[cmd]);
@@ -101,6 +117,7 @@ export async function run(argv) {
   }
   if (cmd === "pages") return pages(opts);
   if (cmd === "report") return report(opts);
+  if (cmd === "plan") return plan(opts);
   return capture(opts);
 }
 
@@ -135,6 +152,21 @@ async function report(opts) {
   console.log(sinceLine(run));
   console.log(renderRun(dir, run));
   return 0;
+}
+
+function plan(opts) {
+  if (opts._.length > 1) {
+    console.error(`keyline plan: one report folder, got ${opts._.length}: ${opts._.join(" ")} (try --help)`);
+    return 2;
+  }
+  try {
+    console.log(renderPlanDir(resolve(opts._[0] ?? "keyline-report"), { inline: Boolean(opts.inline), warn: (m) => console.error(`keyline plan: ${m}`) }));
+    return 0;
+  } catch (err) {
+    if (!(err instanceof PlanError)) throw err;
+    console.error(`keyline plan: ${err.message}`);
+    return 2;
+  }
 }
 
 async function capture(opts) {
