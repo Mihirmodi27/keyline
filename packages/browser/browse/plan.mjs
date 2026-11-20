@@ -5,7 +5,11 @@
  * `plan/plan.html` beside it, as `keyline report` renders index.html: no
  * browser, no network, one static page that opens from disk.
  *
- *   keyline plan [DIR]      DIR defaults to keyline-report
+ *   keyline plan [DIR] [--inline]      DIR defaults to keyline-report
+ *
+ * With --inline, each sample screen is cropped to its box and embedded in the
+ * page as a data URI, so plan.html stands alone: published as an artifact, or
+ * attached on its own. Without it, the page points at the shots beside it.
  *
  * plan.json:
  *
@@ -47,9 +51,10 @@
  * The projected ship score is `after.ship`, held under the cap of every call
  * kept or not yet answered: a call left null counts as kept.
  */
-import { closeSync, existsSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { PAGE_STYLE, SHOT_STYLE, esc, shotFigure } from "./report.mjs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { extname, join, relative, resolve } from "node:path";
+import { cropPng, pngSize } from "./png.mjs";
+import { PAGE_STYLE, SHOT_STYLE, crop, esc, shotFigure } from "./report.mjs";
 
 export const CHANGE_STATUSES = ["proposed", "approved", "declined", "done"];
 
@@ -181,41 +186,55 @@ export function projectShip(plan) {
   return { ship: Math.min(plan.after.ship, ...held.map((k) => k.cap)), held };
 }
 
-/** The width and height a PNG says in its header; null for any other file. */
-export function pngSize(file) {
-  const head = Buffer.alloc(24);
-  const fd = openSync(file, "r");
-  try {
-    if (readSync(fd, head, 0, 24, 0) < 24) return null;
-  } finally {
-    closeSync(fd);
-  }
-  if (head.readUInt32BE(0) !== 0x89504e47 || head.toString("latin1", 12, 16) !== "IHDR") return null;
-  return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
-}
-
 /** The narrowest crop of a sample screen, in shot pixels: half the report's, since two sit side by side. */
 const SAMPLE_CROP = 640;
 
+/** A plan.html with its screens embedded past this is too big to publish or attach comfortably: --inline warns. */
+export const INLINE_LIMIT = 5 * 1024 * 1024;
+
+const MEDIA_TYPES = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+const dataUri = (bytes, type) => `data:${type};base64,${bytes.toString("base64")}`;
+
+/**
+ * A shot embedded as a data URI: only the region the page shows, cut out of
+ * the PNG (png.mjs), with the box outlined where it falls in that region. A
+ * shot that can't be cut (not a PNG png.mjs decodes, or with no box) goes in
+ * whole, cropped on the page as without --inline, and is named in `whole`.
+ */
+function embedded(file, size, box, whole) {
+  const bytes = readFileSync(file);
+  if (size && box) {
+    const c = crop(box, size, SAMPLE_CROP);
+    const region = { x: Math.floor(c.x), y: Math.floor(c.y), w: Math.floor(c.w), h: Math.floor(c.h) };
+    const cut = cropPng(bytes, region);
+    if (cut) return shotFigure({ path: dataUri(cut, "image/png"), width: region.w, height: region.h }, { ...box, x: box.x - region.x, y: box.y - region.y }, { minWidth: SAMPLE_CROP, link: false });
+  }
+  whole.push(file);
+  return shotFigure({ path: dataUri(bytes, MEDIA_TYPES[extname(file).toLowerCase()] ?? "application/octet-stream"), ...size }, box, { minWidth: SAMPLE_CROP, link: false });
+}
+
 /**
  * One side of a change's pair, cropped to its box as the report crops a
- * finding (report.mjs's shotFigure). A screen that isn't there yet, in
- * plan.json or on disk, is a placeholder that says so, never a broken image.
+ * finding (report.mjs's shotFigure), from the file beside the page or, with
+ * `screens.inline`, embedded. A screen that isn't there yet, in plan.json or
+ * on disk, is a placeholder that says so, never a broken image.
  */
-function sample(side, label, dir) {
-  const file = side?.shot && resolve(dir, side.shot);
+function sample(side, label, screens) {
+  const file = side?.shot && resolve(screens.dir, side.shot);
   const caption = `<figcaption>${esc(label)}</figcaption>`;
   if (!file || !existsSync(file) || !statSync(file).isFile()) {
     return `<figure class="sample"><div class="sample__none">No sample screen yet</div>${caption}</figure>`;
   }
   const size = pngSize(file);
   // A shot whose size can't be read can't be cropped: shown whole.
-  return `<figure class="sample">${shotFigure({ path: side.shot, ...size }, size ? side.box : null, { minWidth: SAMPLE_CROP })}${caption}</figure>`;
+  const box = size ? side.box : null;
+  const shown = screens.inline ? embedded(file, size, box, screens.whole) : shotFigure({ path: side.shot, ...size }, box, { minWidth: SAMPLE_CROP });
+  return `<figure class="sample">${shown}${caption}</figure>`;
 }
 
 const STATUS_WORDS = { proposed: "Proposed", approved: "Approved", declined: "Declined", done: "Done" };
 
-function changeItem(c, rank, dir) {
+function changeItem(c, rank, screens) {
   const meta = [`+${fmt(c.points)}`, c.lifts && `lifts ${c.lifts}`, c.law].filter(Boolean);
   const files = c.files?.length ? `<p class="item__files">${c.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</p>` : "";
   return `<article class="item" id="${esc(c.id)}">
@@ -223,18 +242,20 @@ function changeItem(c, rank, dir) {
 <p class="item__meta">${meta.map((m) => `<span>${esc(m)}</span>`).join("")}<code>${esc(c.id)}</code></p>
 <p class="item__detail">${esc(c.detail)}</p>
 ${c.evidence ? `<p class="item__evidence"><span>Measured</span> ${esc(c.evidence)}</p>` : ""}
-${c.before || c.after ? `<div class="pair">${sample(c.before, "Before", dir)}${sample(c.after, "After", dir)}</div>` : `<p class="sample__none sample__none--both">No sample screen yet</p>`}
+${c.before || c.after ? `<div class="pair">${sample(c.before, "Before", screens)}${sample(c.after, "After", screens)}</div>` : `<p class="sample__none sample__none--both">No sample screen yet</p>`}
 ${files}</article>`;
 }
 
-function callItem(k) {
+/** A call: its cap, what each answer does, and the answer given. `standalone` pages don't link to the report beside them. */
+function callItem(k, { standalone }) {
   const answers = Object.entries(ANSWERS)
     .map(([key, a]) => {
       const chosen = k.answer === key;
       return `<div class="answer${chosen ? " answer--chosen" : ""}"><dt>${esc(a.label)}${chosen ? ` <span class="answer__mark">Your answer</span>` : ""}</dt><dd>${esc(a.does)} <span class="answer__score">${esc(a.score(k.cap))}</span></dd></div>`;
     })
     .join("");
-  const findings = k.findings?.length ? `<p class="item__files">Findings ${k.findings.map((id) => `<a href="../index.html#${esc(id)}"><code>${esc(id)}</code></a>`).join(" ")}</p>` : "";
+  const finding = (id) => (standalone ? `<code>${esc(id)}</code>` : `<a href="../index.html#${esc(id)}"><code>${esc(id)}</code></a>`);
+  const findings = k.findings?.length ? `<p class="item__files">Findings ${k.findings.map(finding).join(" ")}</p>` : "";
   return `<article class="item" id="${esc(k.id)}">
 <header class="item__head"><h3 class="item__title">${esc(k.title)}</h3><span class="item__cap">holds the ship score at ${fmt(k.cap)} while kept</span></header>
 ${k.why ? `<p class="item__detail">${esc(k.why)}</p>` : ""}
@@ -308,8 +329,12 @@ const STYLE = `${PAGE_STYLE}${SHOT_STYLE}
  * each answer does, the ship score the plan reaches, and how to answer. `dir`
  * is the folder plan.json is in, which its shot paths are relative to.
  * Static: approval happens in the chat, so the page has nothing to press.
+ *
+ * With `inline`, the screens are embedded and the page links nowhere beside
+ * itself; any shot embedded whole, uncropped, is added to `whole`.
  */
-export function renderPlan(plan, dir) {
+export function renderPlan(plan, dir, { inline = false, whole = [] } = {}) {
+  const screens = { dir, inline, whole };
   const projection = projectShip(plan);
   const ranked = rankChanges(plan.changes);
   const where = [plan.target, plan.base].filter(Boolean);
@@ -318,10 +343,10 @@ export function renderPlan(plan, dir) {
   const afterWhy = projection.held.length ? "With the calls kept or not yet answered holding the ship score." : "With your calls below answered as shown.";
 
   const changes = ranked.length
-    ? `<p class="intro">What polish would change, most points first. The screens are shot on a scratch copy of the project, never the project itself.</p>${ranked.map((c, i) => changeItem(c, i + 1, dir)).join("\n")}`
+    ? `<p class="intro">What polish would change, most points first. The screens are shot on a scratch copy of the project, never the project itself.</p>${ranked.map((c, i) => changeItem(c, i + 1, screens)).join("\n")}`
     : `<p class="intro">No changes proposed.</p>`;
   const calls = plan.calls.length
-    ? `<p class="intro">What only you can decide. Each holds the ship score at its cap while it's kept.</p>${plan.calls.map(callItem).join("\n")}`
+    ? `<p class="intro">What only you can decide. Each holds the ship score at its cap while it's kept.</p>${plan.calls.map((k) => callItem(k, { standalone: inline })).join("\n")}`
     : `<p class="intro">Nothing waits on you: every cap in this plan is one polish can lift.</p>`;
 
   return `<!doctype html>
@@ -338,16 +363,32 @@ export function renderPlan(plan, dir) {
 <section class="block"><h2>Your calls</h2>${calls}</section>
 <section class="block projection"><p class="label">Ship score this plan reaches</p><p class="big"><b>${fmt(projection.ship)}</b><span>/10</span></p><p class="why">${esc(projectionWhy(plan, projection))}</p></section>
 <p class="ask">${approved ? `Approved ${esc(approved)}: only the approved changes are made.` : esc(ASK)}</p>
-<footer>Made by Keyline from plan.json beside this file. Your answers go into it, and only the approved changes are made.</footer>
+<footer>Made by Keyline from ${inline ? "plan.json, with its sample screens embedded" : "plan.json beside this file"}. Your answers go into it, and only the approved changes are made.</footer>
 </main></body></html>
 `;
 }
 
-/** Check `dir/plan/plan.json` and render it as `dir/plan/plan.html`, as `keyline plan` does. Returns the path; throws a PlanError. */
-export function renderPlanDir(dir) {
+const megabytes = (n) => `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+/**
+ * Check `dir/plan/plan.json` and render it as `dir/plan/plan.html`, as
+ * `keyline plan` does; with `inline`, its screens embedded. Says through
+ * `warn` when an inline page passes `limit` bytes. Returns the path; throws a
+ * PlanError.
+ */
+export function renderPlanDir(dir, { inline = false, warn = () => {}, limit = INLINE_LIMIT } = {}) {
   const plan = readPlan(dir);
   const planDir = join(dir, "plan");
   const file = join(planDir, "plan.html");
-  writeFileSync(file, renderPlan(plan, planDir));
+  const whole = [];
+  const html = renderPlan(plan, planDir, { inline, whole });
+  writeFileSync(file, html);
+  const bytes = Buffer.byteLength(html);
+  if (inline && bytes > limit) {
+    const why = whole.length
+      ? `${whole.length === 1 ? "1 screen went" : `${whole.length} screens went`} in whole, not cropped: ${[...new Set(whole)].map((f) => relative(planDir, f)).join(", ")}`
+      : "the cropped screens are large; tighter boxes make smaller crops";
+    warn(`plan.html is ${megabytes(bytes)} with its screens embedded, over the ${megabytes(limit)} a page to publish or attach should stay under: ${why}.`);
+  }
   return file;
 }

@@ -5,7 +5,7 @@
  *   keyline pages   [--root .] [--base URL] [--json]
  *   keyline capture (--base URL | --serve DIR) [--root .] [--out keyline-report]
  *   keyline report  [DIR] [--compare PREVIOUS-DIR]
- *   keyline plan    [DIR]
+ *   keyline plan    [DIR] [--inline]
  *
  * Exit codes: 0 done, 1 the walk found errors, 2 a usage error or a plan.json
  * that doesn't hold.
@@ -38,7 +38,7 @@ const USAGE = `keyline browse — find a product's pages, walk them, report, and
       With --compare, first mark each finding new, still or back since the
       run in PREVIOUS-DIR, list what was fixed, and diff the screenshots.
 
-  keyline plan [DIR]
+  keyline plan [DIR] [--inline]
       Check DIR/plan/plan.json (default keyline-report) and render the plan
       page beside it, plan.html: the scores now and after, the changes ranked
       by points with before and after sample screens, the calls only you can
@@ -69,6 +69,11 @@ For report and capture:
                         on a 1440×900 page is about 0.08)
   --no-diff             compare findings only, not screenshots
 
+For plan:
+  --inline              embed each sample screen, cropped to its box, so
+                        plan.html stands alone to publish or attach (it warns
+                        past 5 MB)
+
   -h, --help            this`;
 
 /** The options each command takes: anything else is a usage error, so a flag never goes unread in silence. */
@@ -76,7 +81,7 @@ const SPECS = {
   pages: { values: ["base", "serve", "root", "limit"], switches: ["json"] },
   capture: { values: ["base", "serve", "root", "out", "routes", "limit", "viewports", "themes", "compare", "threshold"], switches: ["headed", "no-diff"] },
   report: { values: ["out", "compare", "threshold"], switches: ["no-diff"] },
-  plan: {},
+  plan: { values: [], switches: ["inline"] },
 };
 
 /** Every option any of pages, capture, report and plan takes. */
@@ -155,7 +160,7 @@ function plan(opts) {
     return 2;
   }
   try {
-    console.log(renderPlanDir(resolve(opts._[0] ?? "keyline-report")));
+    console.log(renderPlanDir(resolve(opts._[0] ?? "keyline-report"), { inline: Boolean(opts.inline), warn: (m) => console.error(`keyline plan: ${m}`) }));
     return 0;
   } catch (err) {
     if (!(err instanceof PlanError)) throw err;

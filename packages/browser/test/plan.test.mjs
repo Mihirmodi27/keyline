@@ -6,11 +6,16 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 import { run } from "../browse.mjs";
-import { ASK, planProblems, pngSize, projectShip, rankChanges } from "../browse/plan.mjs";
+import { ASK, planProblems, projectShip, rankChanges } from "../browse/plan.mjs";
+import { cropPng, decodePng, pngHeader, pngSize } from "../browse/png.mjs";
 import { browserOrSkip } from "./helpers.mjs";
 
-/** A real PNG of one flat colour, so the page has a shot to crop and the browser one to decode. */
-function png(width, height) {
+/**
+ * A real PNG, written here rather than with png.mjs so each checks the other:
+ * one flat colour by default, so the page has a shot to crop and the browser
+ * one to decode, or `paint(x, y)`'s [r, g, b] for each pixel.
+ */
+function png(width, height, paint = () => [0xd8, 0xd8, 0xd8]) {
   const crc32 = (buf) => {
     let c = ~0;
     for (const byte of buf) {
@@ -32,9 +37,12 @@ function png(width, height) {
   header.writeUInt32BE(height, 4);
   header[8] = 8; // bits per channel
   header[9] = 2; // RGB
-  const row = Buffer.alloc(1 + width * 3, 0xd8);
-  row[0] = 0; // no filter
-  const pixels = deflateSync(Buffer.concat(Array.from({ length: height }, () => row)));
+  const rows = Array.from({ length: height }, (_, y) => {
+    const row = Buffer.alloc(1 + width * 3); // filter byte 0: none
+    for (let x = 0; x < width; x++) row.set(paint(x, y), 1 + x * 3);
+    return row;
+  });
+  const pixels = deflateSync(Buffer.concat(rows));
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", pixels), chunk("IEND", Buffer.alloc(0))]);
 }
 
@@ -164,6 +172,43 @@ test("an approved plan says when, and asks nothing more", async () => {
   assert.ok(!html.includes(ASK));
 });
 
+test("plan --inline embeds each screen cropped to its box, so plan.html stands alone", async () => {
+  const dir = reportDir();
+  writeFileSync(join(dir, "shots", "index--desktop-light.png"), png(1440, 900, where));
+  const r = await plan(dir, "--inline");
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.stderr, "", "small enough: no warning");
+  const html = readFileSync(join(dir, "plan", "plan.html"), "utf8");
+  assert.doesNotMatch(html, /\.\.\/shots\/|after\/shots\/|\.\.\/index\.html|href=/, "nothing points beside the page");
+  const images = [...html.matchAll(/url\('data:image\/png;base64,([^']+)'\)/g)].map((m) => Buffer.from(m[1], "base64"));
+  assert.equal(images.length, 3, "two befores and one after; the missing after stays a placeholder");
+  // Only the crop the page shows, 744 × 324 at x 0, y 128 (as the test above measures it), not the 1440 × 900 shot.
+  for (const image of images) assert.deepEqual(pngHeader(image), { width: 744, height: 324 });
+  const before = decodePng(images[0]);
+  assert.deepEqual(pixelAt(before, 10, 10), where(10, 138));
+  // Shown whole, the box outlined where it falls in the crop: the same place as on the full shot.
+  assert.match(html, /aspect-ratio:744\/324;background-image:url\('data:image\/png;base64,[^']+'\);background-size:100\.000% auto;background-position:0% 0%"><span class="shot__mark" style="left:5\.376%;top:22\.222%;width:80\.645%;height:55\.556%">/);
+  assert.match(html, /<code>f12<\/code>/);
+
+  // Past the limit, it says so.
+  const warned = [];
+  const { renderPlanDir } = await import("../browse/plan.mjs");
+  renderPlanDir(dir, { inline: true, limit: 1000, warn: (m) => warned.push(m) });
+  assert.match(warned[0], /^plan\.html is 0\.\d MB with its screens embedded, over the 0\.0 MB .*: the cropped screens are large/);
+});
+
+test("plan --inline embeds a shot it can't crop whole, and names it when the page grows too big", async () => {
+  const dir = reportDir({ ...PLAN, changes: [{ ...PLAN.changes[0], before: { shot: "../shots/index--desktop-light.png" } }] });
+  const warned = [];
+  const { renderPlanDir } = await import("../browse/plan.mjs");
+  renderPlanDir(dir, { inline: true, limit: 1000, warn: (m) => warned.push(m) });
+  const html = readFileSync(join(dir, "plan", "plan.html"), "utf8");
+  const whole = html.match(/<div class="shot shot--whole"><img src="data:image\/png;base64,([^"]+)"/);
+  assert.ok(whole, "the shot with no box goes in whole");
+  assert.deepEqual(pngHeader(Buffer.from(whole[1], "base64")), { width: 1440, height: 900 });
+  assert.match(warned[0], /1 screen went in whole, not cropped: \.\.\/shots\/index--desktop-light\.png\.$/);
+});
+
 test("a broken plan.json exits 2, naming each field and the change or call it's in", async () => {
   const broken = {
     ...PLAN,
@@ -230,20 +275,38 @@ test("pngSize reads a PNG's header, and nothing else", () => {
   assert.equal(pngSize(join(dir, "b.png")), null);
 });
 
+/** Each pixel says where it is, so a crop can be checked pixel for pixel. */
+const where = (x, y) => [x & 0xff, y & 0xff, ((x >> 8) << 4) | (y >> 8)];
+const pixelAt = (image, x, y) => [...image.pixels.subarray((y * image.width + x) * image.bpp, (y * image.width + x) * image.bpp + 3)];
+
+test("cropPng cuts the region out, pixel for pixel", () => {
+  const image = png(700, 520, where);
+  const decoded = decodePng(image);
+  assert.deepEqual([decoded.width, decoded.height, decoded.bpp], [700, 520, 3]);
+  assert.deepEqual(pixelAt(decoded, 300, 260), where(300, 260));
+  const cut = cropPng(image, { x: 270, y: 300, w: 400, h: 200 });
+  assert.deepEqual(pngHeader(cut), { width: 400, height: 200 });
+  const back = decodePng(cut);
+  for (const [x, y] of [[0, 0], [399, 199], [123, 45]]) assert.deepEqual(pixelAt(back, x, y), where(270 + x, 300 + y));
+  assert.equal(cropPng(Buffer.from("not a png"), { x: 0, y: 0, w: 1, h: 1 }), null);
+});
+
 test("the plan page opens with no console errors and no sideways scroll at 390px, light and dark", { timeout: 60000 }, async (t) => {
   const browser = await browserOrSkip(t);
   if (!browser) return;
   try {
     const dir = reportDir();
     assert.equal((await plan(dir)).code, 0);
-    for (const colorScheme of ["light", "dark"]) {
+    const inline = reportDir();
+    assert.equal((await plan(inline, "--inline")).code, 0);
+    for (const [folder, colorScheme] of [[dir, "light"], [dir, "dark"], [inline, "light"]]) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme });
       const page = await context.newPage();
       const errors = [];
       page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
       page.on("pageerror", (e) => errors.push(String(e)));
       page.on("requestfailed", (req) => errors.push(`${req.url()} failed`));
-      await page.goto(pathToFileURL(join(dir, "plan", "plan.html")).href);
+      await page.goto(pathToFileURL(join(folder, "plan", "plan.html")).href);
       const { scrollWidth, background, pairColumns } = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         background: getComputedStyle(document.body).backgroundColor,
@@ -255,6 +318,15 @@ test("the plan page opens with no console errors and no sideways scroll at 390px
       assert.equal(background, colorScheme === "dark" ? "rgb(11, 11, 11)" : "rgb(255, 255, 255)");
       await context.close();
     }
+
+    // A browser's own screenshot, with every row filter it chooses, decodes and crops to what it shows.
+    const page = await browser.newPage({ viewport: { width: 400, height: 300 } });
+    await page.setContent(`<body style="margin:0;background:rgb(10,20,30)"><div style="margin:100px 0 0 200px;width:50px;height:40px;background:rgb(250,128,4)"></div>`);
+    const shot = await page.screenshot();
+    const image = decodePng(shot);
+    assert.deepEqual([image.width, image.height], [400, 300]);
+    assert.deepEqual(pixelAt(image, 5, 5), [10, 20, 30]);
+    assert.deepEqual(pixelAt(decodePng(cropPng(shot, { x: 190, y: 90, w: 30, h: 30 })), 15, 15), [250, 128, 4]);
   } finally {
     await browser.close();
   }

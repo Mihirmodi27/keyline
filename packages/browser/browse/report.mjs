@@ -40,7 +40,7 @@ const PAD = 72;
  * `minWidth` is the narrowest crop: the report's is wide enough that its 832px
  * column doesn't enlarge it much.
  */
-function crop(box, shot, minWidth) {
+export function crop(box, shot, minWidth = 880) {
   const w = Math.min(shot.width, Math.max(box.w + PAD * 2, minWidth));
   const h = Math.min(shot.height, Math.max(box.h + PAD * 2, Math.round(w * 0.4)));
   const x = Math.max(0, Math.min(box.x + box.w / 2 - w / 2, shot.width - w));
@@ -53,11 +53,15 @@ function crop(box, shot, minWidth) {
  * shot: `shot` is `{ path, width, height }`, `box` `{ x, y, w, h }`, both in
  * the shot's pixels (CSS pixels: shots are taken at a scale of 1). With no
  * box, or one outside the shot (scrolled away in a strip), the whole shot.
- * The plan page crops its sample screens with it too (plan.mjs).
+ * The plan page crops its sample screens with it too (plan.mjs). With `link`
+ * false it isn't a link to the shot: a page that embeds its shots as data
+ * URIs would otherwise carry each one twice.
  */
-export function shotFigure(shot, box, { minWidth = 880 } = {}) {
+export function shotFigure(shot, box, { minWidth = 880, link = true } = {}) {
+  const close = link ? "</a>" : "</div>";
   if (!box || box.x >= shot.width || box.x + box.w <= 0 || box.y >= shot.height) {
-    return `<a class="shot shot--whole" href="${esc(shot.path)}" target="_blank" rel="noopener"><img src="${esc(shot.path)}" alt="" loading="lazy"></a>`;
+    const frame = link ? `<a class="shot shot--whole" href="${esc(shot.path)}" target="_blank" rel="noopener">` : `<div class="shot shot--whole">`;
+    return `${frame}<img src="${esc(shot.path)}" alt="" loading="lazy">${close}`;
   }
   const c = crop(box, shot, minWidth);
   const pct = (n, d) => ((n / d) * 100).toFixed(3) + "%";
@@ -65,7 +69,9 @@ export function shotFigure(shot, box, { minWidth = 880 } = {}) {
   const bgPos = `${c.w >= shot.width ? "0%" : pct(c.x, shot.width - c.w)} ${c.h >= shot.height ? "0%" : pct(c.y, shot.height - c.h)}`;
   const mark = `left:${pct(box.x - c.x, c.w)};top:${pct(box.y - c.y, c.h)};width:${pct(box.w, c.w)};height:${pct(box.h, c.h)}`;
   // Never wider than 1.25× the pixels it has, so a phone crop stays sharp.
-  return `<a class="shot" href="${esc(shot.path)}" target="_blank" rel="noopener" style="max-width:${Math.round(c.w * 1.25)}px;aspect-ratio:${c.w}/${c.h};background-image:url('${esc(shot.path)}');background-size:${bgSize};background-position:${bgPos}" aria-label="Open the full screenshot"><span class="shot__mark" style="${mark}"></span></a>`;
+  const style = `max-width:${Math.round(c.w * 1.25)}px;aspect-ratio:${c.w}/${c.h};background-image:url('${esc(shot.path)}');background-size:${bgSize};background-position:${bgPos}`;
+  const frame = link ? `<a class="shot" href="${esc(shot.path)}" target="_blank" rel="noopener" style="${style}" aria-label="Open the full screenshot">` : `<div class="shot" style="${style}">`;
+  return `${frame}<span class="shot__mark" style="${mark}"></span>${close}`;
 }
 
 /** The crop of the shot a finding was seen in, or nothing when the page has no such shot. */
