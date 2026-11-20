@@ -5,7 +5,7 @@ An interface inspected as a reader meets it and as its code is written: what the
 - **One screen** — a route, file, component or flow is named, or the conversation is about one screen: a designer's close read, in chat. What the reader notices first, what's working, the few changes that matter most, ranked, each tied to a law. Follow **One screen** below.
 - **The whole product** — nothing is named and no screen is in view, or the user asks for the app, the site, every page: every page at desktop and phone, light and dark, every law checked with evidence, AI slop and accessibility included, scored per domain, and written up as one report a person can read, filter and share. Follow **The whole product** below.
 
-Both end with two scores out of 10 (below) and a **To reach 8–9** section: 8 is the bar a screen clears before it ships, and `polish` plans the way to it (`commands/plan.md`).
+Both end with two scores out of 10 (below) and a **To reach 8–9** section: 8 is the bar a screen clears before it ships, and `polish` plans the way to it (`commands/polish.md`, **The plan**).
 
 Say which in your first line ("Auditing `/settings` as one screen"), so the user can widen or narrow it.
 
@@ -33,12 +33,12 @@ The table and the anchors are the same for both.
 | 8 | **Ready to ship.** No reader meets a broken law: small strays at most, nothing a reader would notice |
 | 7 | Close: one law a reader feels, in one place |
 | 5–6 | Works, but a reader feels the faults: several laws broken, or one broken everywhere |
-| 3–4 | Broken for someone: text they can't read, a control they can't reach, a button that does nothing |
+| 3–4 | Broken for someone across the main task: text they can't read, a main flow they can't complete |
 | 1–2 | Broken across the board |
 
 **Caps.** Evidence holds the score down whatever the judgement says. Never score above the lowest cap that applies:
 
-- **6** while any error is open: broken for someone, whether the audit, the smoke test or your own read found it. Text that fails contrast is always one.
+- **6** while any error is open, whether the audit, the smoke test or your own read found it. Text that fails contrast is always one. So is a single dead control, owned `call` when it was there before the run: it caps the score at 6, and 3–4 stays for a main task that's broken.
 - **7** while a law a reader feels is broken: any open warning (a machine warning you judge wrong is dismissed, with the reason, not ignored), and on the whole product any domain scoring 2.
 - **5** while a domain isn't working as a system: on the whole product, any domain scoring 0 or 1.
 - **7** when the score comes from the code alone. What the reader sees hasn't been looked at.
@@ -46,7 +46,7 @@ The table and the anchors are the same for both.
 **Every cap has an owner**, who can lift it. The report puts it on each cap as a chip:
 
 - **Polish can lift it** (`polish`): a law polish can fix. Contrast, type, layout, overflow and every other domain finding.
-- **Needs your call** (`call`): findings in `flow` and `runtime`, such as dead clicks, broken links, stuck states and console errors, and any finding marked `"owner": "call"`. Polish didn't cause them and doesn't build features unasked, so the plan page asks (`commands/plan.md`, **What a plan holds**).
+- **Needs your call** (`call`): findings in `flow` and `runtime`, such as dead clicks, broken links, stuck states and console errors, and any finding marked `"owner": "call"`. Polish didn't cause them and doesn't build features unasked, so the plan asks (`commands/polish.md`, **The plan**).
 - **Needs a running app** (`app`): any finding marked `"owner": "app"`, such as a page behind sign-in with no test account, and the code-alone cap.
 
 A finding's own `owner` always wins over its domain's. The design score is held only under caps owned `polish`; the ship score under all of them. The domain scores count only what polish can lift too, so a page with three dead clicks can show patterns at 4 of 4: the clicks hold the ship score, as caps.
@@ -112,7 +112,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. The report folder
    - **Accessibility:** controls with no name, images with no alt, missing landmarks, `lang` and headings, tap targets under 24px.
    - **Contrast:** every run of text against what's actually behind it, in each theme.
    - **Layout:** sideways scroll on a phone, text cut off.
-   - **Type:** the sizes and weights actually rendered, text under 12px, lines too long.
+   - **Type:** the sizes and weights actually rendered, text under the preset's readable floor (12px, or 11px under `product`: `domains/type/guide.md`, `## Dials`), lines too long.
    - **Copy:** placeholder text, interjections, "we" in errors, vague labels.
    - **AI slop:** stock phrases, placeholder brands, gradient headlines, purple gradient panels, glass everywhere, emoji bullets, eyebrows on every heading, grids of identical boxed cards.
 
@@ -163,4 +163,4 @@ Don't pad to five. Don't list what's fine as a problem to fix. The report folder
 
 **No `DESIGN.md` yet** (stage 1 of the flow in `SKILL.md`): audit from the code. Both targets run as written. Choose the preset the reader points to (`system/presets.md`) and say which you assumed and why. The detector has no preset to read, so its preset rules fall back to their neutral verdicts; judge those findings, and score the dials, against the preset you assumed. The score out of 10 is unaffected: it scores what the reader meets. Skip the write-back: there's no file yet, and `init` records these findings as its open issues.
 
-**Next** (format in `SKILL.md`, `## The flow`): with no `DESIGN.md`, `init`, so the findings are kept and the fixes land in the project's names. With one, below 8: for one screen, `polish` on that screen, which starts with a plan page for your approval; for the whole product, `polish --from keyline-report`. At 8 or above, the **To reach 9** change's own command, or `audit` on a screen no report has covered.
+**Next** (format in `SKILL.md`, `## The flow`): with no `DESIGN.md`, `init`, so the findings are kept and the fixes land in the project's names. With one, below 8: for one screen, `polish` on that screen, or `polish --deep` when it has to ship; for the whole product, `polish --from keyline-report`. At 8 or above, the **To reach 9** change's own command, or `audit` on a screen no report has covered.

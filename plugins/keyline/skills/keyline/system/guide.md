@@ -48,7 +48,7 @@ From what the reader is mostly doing — reading, working, or being persuaded �
 
 State the evidence: *"Mostly long-form pages under `app/blog`, two weights in use, one accent — this reads as `editorial`."* Mixed projects get a base preset plus areas: `product`, with `app/(marketing)/** → expressive`. Write each area as `` `pattern → preset` `` in the `| Areas |` row, separated by ` · `: a path in the project (`app/blog/**`, or `app/blog` for the folder), or a route starting with `/` (`/docs/**`) for pages whose files the router doesn't name. `**` crosses folders, `*` doesn't, and the most specific match wins. Then `npx trykeyline check` lists the areas it read, so you can see they match.
 
-Code that contradicts the preset — a `product` codebase with five weights — doesn't change the preset. It's a decision to record with its reason, or an issue to list.
+Code that contradicts the preset, such as a `product` codebase with five weights, doesn't change the preset. Where it breaks a dial, §5 says where it goes.
 
 ## 4. Ask only what the code can't answer
 
@@ -67,8 +67,8 @@ Don't ask what you can find out, and don't ask for approval of the whole mapping
 
 Follow `system/design-md.md`: the project's names in `Name here`, canonical roles in `Role`, values as the source states them, measured contrast for every text tier, per-theme columns only where themes exist, nothing for roles the project lacks. Then:
 
-- **`## Decisions`** — every dial set differently from the preset, with its reason, or a question mark if unknown.
-- **`## Open issues`** — every law the code breaks, one line each with evidence (a ratio, a count, a file). Cite each law by the right number (`commands/init.md`).
+- **`## Open issues`**: every law and every dial the code breaks, one line each with evidence (a ratio, a count, a file). Cite each law by the right number (`commands/init.md`).
+- **`## Decisions`**: a dial the code breaks moves here only when the user says it's deliberate, with their reason. Until then it stays an open issue, so a plan can fix it.
 
 ## 6. Generating tokens, only when asked
 
