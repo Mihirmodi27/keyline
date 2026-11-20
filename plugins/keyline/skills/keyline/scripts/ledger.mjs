@@ -29,9 +29,12 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readDesign } from "./check/design.mjs";
 import { check } from "./check.mjs";
+import { dedupeKey } from "./check/findings.mjs";
+import { DOMAINS } from "./check/rules.mjs";
+
+export { DOMAINS };
 
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const DOMAINS = ["type", "color", "layout", "depth", "motion", "patterns"];
 const VERDICTS = ["holds", "broken", "fixed", "n/a"];
 /** A pointer shared by more "holds" than this reads as a rubber stamp. */
 const SAME_POINTER = 5;
@@ -49,20 +52,6 @@ function section(text, heading) {
 
 const clip = (s) => (s.length > 120 ? `${s.slice(0, 117)}…` : s);
 const plain = (s) => s.replace(/\*\*|`/g, "").trim();
-
-/** Body rows of every table in a section: skip each header (the row before `|---`) and the separators. */
-function tableRows(lines) {
-  const rows = [];
-  for (let i = 0; i < lines.length; i++) {
-    const l = lines[i].trim();
-    if (!l.startsWith("|") || /^\|[\s|:-]+\|$/.test(l)) continue;
-    if (/^\|[\s|:-]+\|$/.test((lines[i + 1] ?? "").trim())) continue;
-    rows.push(plain(l.split("|")[1] ?? ""));
-  }
-  return rows.filter(Boolean);
-}
-
-const bullets = (lines) => lines.filter((l) => /^- \[ \] /.test(l)).map((l) => plain(l.slice(6)));
 
 /**
  * Every rule a pass on `domain` answers for, read from the guides as they are now: the domain's
@@ -202,8 +191,7 @@ export function merge(dir, files = null) {
   const file = join(dir, "findings.json");
   const report = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { version: 1, kind: "audit", findings: [] };
   report.findings ??= [];
-  // The same element is the same finding (reports.md: the selector is how runs match); a title only when nothing else points.
-  const key = (f) => [f.rule, f.page, f.selector || (f.file ? `${f.file}:${f.line ?? ""}` : f.title)].join("\u0000");
+  const key = dedupeKey; // the report's own rule for one finding, so merge and report agree
   const have = new Set(report.findings.map(key));
   const passes = join(dir, "passes", "audit");
   const ledgers =

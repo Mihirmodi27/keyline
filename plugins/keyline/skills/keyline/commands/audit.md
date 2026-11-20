@@ -103,7 +103,7 @@ Don't pad to five. Don't list what's fine as a problem to fix. No HTML report fo
 
    **With the agent's own browser instead** (`system/reports.md`), visit the same pages at the same widths and themes: `npx trykeyline probe audit` prints the runner's checks as one expression for its JavaScript evaluation (pass `--arg '{"viewport":"phone","theme":"dark","firstPass":false}'` for each later pass; it fetches no browser). Then run the detector (`node <keyline>/scripts/check.mjs --root <project root> --json`) and add its findings.
 
-3. **Read what the machine can't.** One judge per domain (all six unless the user narrows it), each with an audit ledger (`system/workers.md`, **In the whole-product audit**). With sub-agents they run at the same time. Without them, run them one after another, re-reading each domain's guide sections. Each judge reads its guide's `## Auditing existing code` and `## Checklist`, and the Glass guide's under preset `glass`. It opens the screenshots in `keyline-report/shots/` and the code, and judges:
+3. **Read what the machine can't.** One judge per domain (all six unless the user narrows it), each with an audit ledger (`system/workers.md`, **In the whole-product audit**). Each judge reads its guide's `## Auditing existing code` and `## Checklist`, and the Glass guide's under preset `glass`. It opens the screenshots in `keyline-report/shots/` and the code, and judges:
    - hierarchy, and what the eye lands on first;
    - grouping, and whether a box should exist at all;
    - one style per kind of thing (one table style, one chip shape);
