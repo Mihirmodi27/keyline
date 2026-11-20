@@ -1,53 +1,107 @@
 # `/keyline polish`
 
-All six refining commands on one target: a critique and its score, a plan page the user approves, then only the approved changes, one domain pass at a time, and a fresh score. It's the finishing pass before something ships, and the default when the user says "make this better". `--to 9` raises the bar from 8 (`commands/audit.md`, **The score out of 10**).
+All six refining commands on one target, after a critique and the user's go-ahead. It's the finishing pass, and the default when the user says "make this better". It has two modes:
 
-A round is one approved plan: its passes, the settling pass, the smoke test and the fresh score.
+| | `/keyline polish` | `/keyline polish --deep` |
+|---|---|---|
+| Before changes | A short plan in chat, then the user's go-ahead | A plan page with before and after screens (`commands/plan.md`), then the user's approval |
+| Changes | Six domain passes in one context, no ledger | A worker per domain, each with a full ledger (`system/workers.md`) |
+| Target | As high as one round gets, said honestly | 8 or more on both scores, wherever the calls allow; `--to 9` raises it |
+| Rounds | One | Until the target, each after a new plan page |
+| For | Everyday fixes and tidy-ups, in minutes | A screen that has to ship; an hour or two on one screen |
 
 **Order:** `type` → `color` → `layout` → `depth` → `motion` → `patterns`. Each builds on the one before: type settles the roles colour gives tiers to; spacing groups type that has stopped moving; surfaces sit on finished spacing and colour; motion animates surfaces that exist; words are checked last, in the product as it now stands. If a `patterns` change alters a label's length enough to move the layout, recheck that spot.
 
-**Steps:**
+## Both modes start here
 
 1. Read `DESIGN.md`. If it's missing, run `/keyline init` first and say so: polish without a profile is guessing.
-2. **Agree the target**: the screen, flow or component, and the score it should reach (8, or what `--to` sets). With no screen named, take the one the conversation is about; if there isn't one, ask which. "The whole app" is several polishes; offer to start with the screen readers see most (`commands/plan.md`, **Scope**).
-3. **Critique and score**: the audit, the smoke test and the detector together, with the design score, the ship score and every cap's owner (`commands/audit.md`, **One screen**). Use a critique of this target from this conversation or its report folder only if it ran the smoke test and gave both scores; otherwise run it now.
-4. **Plan** (`commands/plan.md`): the plan page, then wait for the user's approval. With an approved plan for this target whose changes aren't all `done`, start at step 5.
-5. **Implement only the approved changes**, and the calls answered Wire it or Make it honest. Run `commands/refine.md` once per domain, in order, each pass with its own ledger, inline or with workers as `system/workers.md` says (**When to use workers**, **In polish**).
-6. **Settle**: one settling pass over the elements later passes touched, filtered by the properties each changed (`system/workers.md`, **Settling**).
-7. **Smoke the pages you touched, when the round changed behaviour**: markup, script, a control, a route or a state, not only values in a stylesheet. Nothing is called **Ready to ship** unsmoked: if a round skipped the smoke test and its score reaches the bar, smoke then, before the verdict. Run `npx trykeyline smoke --base <url> --routes <the pages>`, or the same checks with your own browser (`commands/smoke.md`). Fix what this round broke before scoring. A bug that was there before the round is a call for the next plan page, not a fix.
-8. **A fresh score**, the same way as the critique: the same pages, widths and themes, rendered and measured again into `<report dir>/round-<n>` (`commands/audit.md`, **A re-score is a fresh look**). The smoke findings are step 7's, or the critique's when step 7 didn't run. Mark each plan change that landed `done`.
-9. **At the target, done**: report.
+2. **Agree the target**: the screen, flow or component. With no screen named, take the one the conversation is about; if there isn't one, ask which. "The whole app" is several polishes; offer to start with the screen readers see most (`commands/plan.md`, **Scope**).
+3. **Critique and score**: the audit with `--smoke` and the detector, giving the design score, the ship score and every cap's owner (`commands/audit.md`, **One screen**). Use a critique of this target from this conversation or its report folder only if it ran the smoke test and gave both scores; otherwise run it now.
+
+## The plan
+
+Both modes plan the same way; fast says it in chat, deep on a page.
+
+- **Changes**, ranked by the points they lift, highest first. Only a law puts a change on the plan. Each names its law (`color law 3`) and its evidence (a ratio, a count, a `file:line`), says what the reader will see, in the project's names, and names the cap it clears, if any. A change that moves a dial off the preset, or knowingly breaks a law, says so: approving it is the user's agreement, and it goes under `## Decisions` when it's made. Hold the changes that reach the target and no more; the rest waits for the next plan.
+- **Calls**, one for every cap owned `call` (`commands/audit.md`, **Caps**): the control or flow, why it holds the score, and the cap. Each offers answers that fit it. A control that does nothing gets these three:
+
+  | Answer | What polish does | Ship score |
+  |---|---|---|
+  | **Wire it** | Builds the smallest real behaviour: a link to a page that exists, a menu from data the page already has | Cap lifted |
+  | **Make it honest** | Removes the control, or disables it and says why: a patterns law 14 fix | Cap lifted |
+  | **Keep it** | Leaves it, and marks its findings `accepted` | Cap stays, named "by your choice" |
+
+  A call that isn't a dead control, such as an order or a priority (an alert fifth in the feed), gets its own answers, each saying whether it lifts the cap: "Pin it above the feed" lifts it, "Keep the order" doesn't. The patterns pass carries out every answer that lifts a cap. A call not answered stays as it is, and so does its cap.
+- **A cap owned `app`** is neither a change nor a call. Say what would lift it: a running app, or a test account.
+- **Scores**: both now, and both expected after the plan. The expected score never sits above a cap the plan leaves standing.
+
+## Fast: `/keyline polish`
+
+4. **Plan in chat**, a few lines in this shape:
+
+   ```
+   <Screen> · design <n> · ship <n>. <What holds each score, with its cap.>
+   I'd make these changes, most points first:
+   - <what the reader will see>: <evidence> (<law>)
+   - …and <n> smaller ones, by domain
+   Expected: design <n> · ship <n>. <Each call, with its answers. Unanswered, it stays as it is.>
+   Go ahead with all <n>? Yes / Choose / Not now
+   ```
+
+   Then wait. **Yes** approves every change; **Choose** approves the ones the user names; **Not now** ends the run with nothing changed. The user answers calls in the same reply.
+5. **Six passes, one context.** Run `commands/refine.md` once per domain, in order, reading each domain's guide when its turn comes. Each pass makes the approved changes for its domain and holds the rest of the page to its laws: anything else it finds broken goes in the report and under `## Open issues`, not into the code.
+6. **Smoke** when the round changed behaviour, then **a fresh score** (**Smoke and a fresh score**, below).
+
+One round. Below 8, the report says what holds it, and **Next** offers `--deep`, or the calls when they're what holds it.
+
+## Deep: `/keyline polish --deep`
+
+A round is one approved plan page: its passes, the recheck, the smoke test and the fresh score.
+
+4. **The plan page** (`commands/plan.md`), then wait for the user's approval. With an approved plan for this target whose changes aren't all `done`, start at step 5.
+5. **A worker per domain**, in order, one at a time, each with its full ledger, as `system/workers.md` says (**In deep polish**). Each makes only its domain's approved changes; the patterns worker also carries out the calls' answers.
+6. **One recheck** over the elements later passes touched, filtered by the properties each changed (`system/workers.md`, **The recheck**).
+7. **Smoke** when the round changed behaviour, then **a fresh score** (below). Mark each plan change that landed `done`.
+8. **At the target, done**: report.
 
 **Below the target with work left**, go back to step 4 with a new plan page, made from the fresh score's folder. Never start another round without one.
 
 **Stop and report** when the target is reached; when what's left needs a call the user didn't give; or when a round moved neither score. Name what's holding it: usually a cap kept by the user's choice, a dial off the preset, the brand colour, a feature, or a fix outside this target.
 
-**Decisions hold** (`commands/audit.md`, **Decisions already made**): don't undo one with a fix. What you couldn't fix is named as what's holding the score.
+## Smoke and a fresh score
 
-**During a round**, carry on through every domain without asking: the approval covers it. Stop only for a law that must be broken or a dial moved that the plan didn't show. Anything else that needs the user goes on the next plan page.
+**Smoke the pages you touched, when the round changed behaviour**: markup, script, a control, a route or a state, not only values in a stylesheet. Nothing is called **Ready to ship** unsmoked: if a round skipped the smoke test and its score reaches the bar, smoke then, before the verdict. Run `npx trykeyline smoke --base <url> --routes <the pages>`, or the same checks with your own browser (`commands/smoke.md`). Fix what this round broke before scoring. A bug that was there before the round is a call for the next plan, not a fix.
+
+**A fresh score**, the same way as the critique: the same pages, widths and themes, rendered and measured again into `<report dir>/round-<n>` (`commands/audit.md`, **A re-score is a fresh look**). The smoke findings are this round's, or the critique's when the round didn't smoke.
+
+## In both modes
+
+**Once approved, carry on through every domain without asking.** Stop only for a law that must be broken or a dial moved that the plan didn't show. Anything else that needs the user goes on the next plan.
+
+**Decisions hold** (`commands/audit.md`, **Decisions already made**): don't undo one with a fix. What you couldn't fix is named as what's holding the score.
 
 **Nothing to render.** A score from the code alone is capped below the bar (`commands/audit.md`, **Caps**), the plan page has no sample screens (`commands/plan.md`, **Without a browser**), and the smoke test can't run. Run one round, say the target can't reach the bar without something running, and ask for it.
 
-Polish improves the screen it's given; it doesn't move navigation or add features (`commands/refine.md`, the limits), beyond what a call answered Wire it asks for.
+Polish improves the screen it's given; it doesn't move navigation or add features (`commands/refine.md`, the limits), beyond what a call's answer asks for.
 
 **Report**, once at the end of the whole polish:
 
 - **The trail**: both scores at each round, with what earned each gain (design `5 → 8`, ship `5 → 8`).
 - **The verdict**: **Ready to ship** when the ship score reaches the bar, or **Below the bar**, held at the score by the cap or call named ("held at 6 by your choice to keep Switch workspace"). Never call a target below the bar ready, or finished.
 - **The plan**: changes approved and changes made ("17 approved, 17 made").
-- **Per domain, in order**: what changed and why, in a line or two each. A domain with nothing to change says so. Then what the settling pass changed.
+- **Per domain, in order**: what changed and why, in a line or two each. A domain with nothing to change says so. Under `--deep`, then what the recheck changed.
 - **What the smoke test found**, and what was fixed.
 - **The cost** of each round, where the agent can see it: time, and tokens or workers used.
 - What was measured, what went into `DESIGN.md`, and anything left for later, with its command.
 
-**Next** (format in `SKILL.md`, `## The flow`), once, at the end of the whole polish rather than after each round or domain. At the bar: `polish` on the next screen with open issues; with none left, `audit` on a screen no report has covered. Below it with work left: the new plan page's approval. Stopped: the call that's blocking it, put as the question.
+**Next** (format in `SKILL.md`, `## The flow`), once, at the end of the whole polish rather than after each round or domain. At the bar: `polish` on the next screen with open issues; with none left, `audit` on a screen no report has covered. Fast, below 8: `polish --deep` on the same target, or the call holding it, put as the question. Deep, below the target with work left: the new plan page's approval. Stopped: the call that's blocking it, put as the question.
 
 ## From a report: `/keyline polish --from keyline-report`
 
-After a whole-product audit, the report is the critique (step 3). Read `<dir>/findings.json`. Take every finding whose `status` is `open`; skip `dismissed` ones, which include those a recorded decision keeps (`decided`). An `accepted` finding is a call already answered Keep it: it goes on the plan as answered and still caps the ship score. When the report has no smoke findings, smoke its pages first and add them (`commands/audit.md`, **One screen**, step 1). When it has no `designScore`, settle both scores (`commands/audit.md`, whole product, step 5).
+After a whole-product audit, the report is the critique (step 3), in either mode. Read `<dir>/findings.json`. Take every finding whose `status` is `open`; skip `dismissed` ones, which include those a recorded decision keeps (`decided`). An `accepted` finding is a call already answered Keep it: it goes on the plan as answered and still caps the ship score. When the report has no smoke findings, smoke its pages first and add them (`commands/audit.md`, **One screen**, step 1). When it has no `designScore`, settle both scores (`commands/audit.md`, whole product, step 5).
 
-- **Plan** from the findings (step 4), ranked by points, then wait for approval.
-- **Implement** the approved changes in polish order, as above, each pass on the pages and files they name, then settle and smoke.
+- **Plan** from the findings (**The plan**), ranked by points, then wait for the go-ahead, or the approval under `--deep`.
+- **Implement** the approved changes in polish order, as above, each pass on the pages and files they name, then smoke.
 - **Mark each finding** an approved change fixed `status: "fixed"`. One you couldn't fix stays `open`, with a line in `detail` saying why.
 - **Re-measure**, into a round folder inside the report over the same pages, then compare: `npx trykeyline audit --out keyline-report/round-2 --routes <the report's pages>`, then `npx trykeyline report keyline-report/round-2 --compare keyline-report`. Round 3 goes in `round-3` and compares with `round-2`. Inside the report folder, the rounds stay out of git and out of the detector. Re-running into the old folder would lose your own findings and dismissals. For source findings, the detector is enough. A finding that comes back is not fixed.
 - **Judge again** (`commands/audit.md`, whole product, steps 3–5). Your own findings from the last round don't carry over: re-check each one and add back any that still stands. Then settle both scores and re-render the round's folder with `npx trykeyline report`. A new plan page, when one is due, is made from that folder.
