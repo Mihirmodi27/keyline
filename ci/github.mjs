@@ -21,7 +21,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isMain } from "../plugins/keyline/skills/keyline/scripts/check/cli.mjs";
 import { toAnnotate } from "../plugins/keyline/skills/keyline/scripts/check/github.mjs";
 
 export const MARKER = "<!-- keyline-check -->";
@@ -87,8 +87,8 @@ export function prFromEvent(path = process.env.GITHUB_EVENT_PATH) {
  * Post the summary as the PR's Keyline comment, or edit the one already
  * there. A clean run with no earlier comment posts nothing.
  */
-export function comment(report, { repo, pr, sha, run = gh, log = (m) => console.log(m) }) {
-  const body = summary(report, { repo, sha });
+export function comment(report, { repo, pr, sha, server, run = gh, log = (m) => console.log(m) }) {
+  const body = summary(report, { repo, sha, server });
   const ids = run(["api", `repos/${repo}/issues/${pr}/comments`, "--paginate", "--jq", `.[] | select(.body | contains("${MARKER}")) | .id`]).split("\n").filter(Boolean);
   const clean = report.baseline ? report.summary.new.error + report.summary.new.warning + report.summary.new.info === 0 : report.findings.length === 0;
   if (!ids.length && clean) {
@@ -126,8 +126,10 @@ export function main(argv) {
   const report = JSON.parse(readFileSync(resolve(file), "utf8"));
   const repo = opt("repo") ?? process.env.GITHUB_REPOSITORY ?? null;
   const sha = opt("sha") ?? process.env.KEYLINE_SHA ?? process.env.GITHUB_SHA ?? null;
+  // GitHub Enterprise Server links to its own host; the runner says which.
+  const server = process.env.GITHUB_SERVER_URL || undefined;
   if (cmd === "summary") {
-    process.stdout.write(summary(report, { repo, sha }));
+    process.stdout.write(summary(report, { repo, sha, server }));
     return 0;
   }
   const pr = opt("pr") ?? prFromEvent();
@@ -135,11 +137,11 @@ export function main(argv) {
     console.error("comment needs a pull request: run it on a pull_request event, or pass --pr and --repo");
     return 2;
   }
-  comment(report, { repo, pr, sha });
+  comment(report, { repo, pr, sha, server });
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {

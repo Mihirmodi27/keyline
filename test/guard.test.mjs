@@ -211,6 +211,14 @@ test("the pre-commit hook stops a commit with errors in staged files, and the of
   sh(root, "add", ".");
   assert.equal(spawnSync("git", ["commit", "-qm", "off"], { cwd: root, encoding: "utf8", env }).status, 0, "DESIGN.md switch");
 
+  // The hook's script reads the project from --root in either spelling, wherever it runs from.
+  writeFileSync(join(root, "c.css"), ".c { font-size: 4vw; }\n");
+  sh(root, "add", "c.css");
+  for (const args of [["--root", root], [`--root=${root}`]]) {
+    const r = spawnSync(process.execPath, [GUARD, "--staged", ...args], { cwd: tmpdir(), encoding: "utf8", env });
+    assert.equal(r.status, 0, `${args.join(" ")}: DESIGN.md turns the guard off for that project`);
+  }
+
   assert.equal(guard("--pre-commit", "--uninstall").status, 0);
   assert.equal(readFileSync(join(hooks, "pre-commit"), "utf8"), "#!/bin/sh\necho theirs\n", "their hook is left as it was");
 });

@@ -68,3 +68,15 @@ test("scan and check read the same files, bar the extras an inventory wants", ()
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("scan finds the reduced-motion signals the detector accepts, Motion's reducedMotion setting among them", () => {
+  const root = mkdtempSync(join(tmpdir(), "keyline-files-"));
+  try {
+    writeFileSync(join(root, "App.tsx"), '<MotionConfig reducedMotion="user"><a className="transition-opacity" /></MotionConfig>\n');
+    const scan = JSON.parse(spawnSync(process.execPath, [SCAN, root, "--json"], { encoding: "utf8" }).stdout);
+    assert.deepEqual(scan.signals["a11y: prefers-reduced-motion"], ["App.tsx"]);
+    assert.ok(!check({ root }).findings.some((f) => f.rule === "motion/reduced-motion"), "and the detector agrees");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

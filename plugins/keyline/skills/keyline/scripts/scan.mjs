@@ -19,6 +19,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
 import { walk, STYLE as CHECKED_STYLE, MARKUP as CHECKED_MARKUP } from "./check/files.mjs";
+import { FOCUS_VISIBLE, REDUCED_MOTION, REDUCED_TRANSPARENCY } from "./check/signals.mjs";
 
 const argv = process.argv.slice(2);
 const json = argv.includes("--json");
@@ -120,10 +121,11 @@ const SIGNALS = [
   ["theme: data-theme attribute", /data-theme/],
   ["theme: .dark class / dark: variant", /\.dark\b|(?<![\w-])dark:/],
   ["theme: color-scheme declared", /color-scheme\s*:/],
-  ["a11y: prefers-reduced-motion", /prefers-reduced-motion|useReducedMotion|motion-reduce:|motion-safe:/],
-  ["a11y: prefers-reduced-transparency", /prefers-reduced-transparency/],
+  // The same tests the detector makes, so the inventory and the verdict agree.
+  ["a11y: prefers-reduced-motion", REDUCED_MOTION],
+  ["a11y: prefers-reduced-transparency", REDUCED_TRANSPARENCY],
   ["a11y: prefers-contrast", /prefers-contrast/],
-  ["a11y: :focus-visible", /:focus-visible|focus-visible:/],
+  ["a11y: :focus-visible", FOCUS_VISIBLE],
   ["a11y: bare :focus (check it isn't the ring)", /:focus(?![-\w])/],
   ["a11y: outline removed", /outline\s*:\s*(none|0)\b|outline-none/],
   ["tailwind v4 @theme block", /@theme\b/],

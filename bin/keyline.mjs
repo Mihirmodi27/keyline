@@ -6,6 +6,7 @@
  *   npx trykeyline install --tool codex,cursor  answers up front
  *   npx trykeyline install --user               for every project on this machine
  *   npx trykeyline update                       refresh every copy already installed
+ *   npx trykeyline update --tool codex --user   only Codex's, only for this machine
  *   npx trykeyline check                        the detector (see scripts/check.mjs)
  *   npx trykeyline audit | smoke | pages | capture | report | probe
  *                                               the browser tools, from the trykeyline-browser
@@ -86,7 +87,8 @@ const SUPERSEDED = [
 const USAGE = `Keyline ${version} — interface design laws for coding agents.
 
   npx trykeyline install [options]   install the skill
-  npx trykeyline update  [options]   refresh every copy already installed
+  npx trykeyline update  [options]   refresh the copies already installed: every one,
+                                     or only --tool's, or only --user's
   npx trykeyline check  [paths…]     the laws that can be checked without a model
                                      (--json, --strict, --baseline; see npx trykeyline check --help)
   npx trykeyline keep <finding> --reason "…"
@@ -275,11 +277,15 @@ if (!existsSync(join(SOURCE, "SKILL.md"))) die("the package is missing its SKILL
 /* ── update ─────────────────────────────────────────────────────────────── */
 
 if (command === "update") {
-  // Every place Keyline is already installed — in this project and on this machine.
-  const scopes = dir ? [{ path: dir, label: shown(dir) }] : [...destinations(TOOL_IDS, false), ...destinations(TOOL_IDS, true)];
+  // Every place Keyline is already installed for the agents named (all of them, unless --tool
+  // says), in this project and for this user (only for this user, with --user). An update
+  // always overwrites, so --force changes nothing here.
+  const ids = tools.length ? tools : TOOL_IDS;
+  const scopes = dir ? [{ path: dir, label: shown(dir) }] : [...(user ? [] : destinations(ids, false)), ...destinations(ids, true)];
   const found = scopes.filter((d) => installedAt(d.path));
   if (found.length === 0) {
-    console.log("Keyline isn't installed here or for this user — run `npx trykeyline install`.");
+    const agents = tools.length ? ` for ${tools.map((id) => TOOLS[id].title).join(", ")}` : "";
+    console.log(`Keyline isn't installed${agents} ${user ? "for this user" : "here or for this user"} — run \`npx trykeyline install\`.`);
     process.exit(0);
   }
   for (const d of found) {

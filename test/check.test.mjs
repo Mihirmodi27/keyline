@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check } from "../plugins/keyline/skills/keyline/scripts/check.mjs";
 import { RULES } from "../plugins/keyline/skills/keyline/scripts/check/rules.mjs";
@@ -83,4 +86,22 @@ test("the CLI exits 1 on errors, 0 when clean, 2 on bad usage", () => {
 
   const json = JSON.parse(run("--root", fixture("sloppy"), "--json").stdout);
   assert.equal(json.findings.length, json.summary.error + json.summary.warning + json.summary.info);
+});
+
+test("the scripts run when reached through a symlink, as from node_modules/.bin", () => {
+  const dir = mkdtempSync(join(tmpdir(), "keyline-link-"));
+  const link = (rel, name) => {
+    const path = join(dir, name);
+    symlinkSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), path);
+    return path;
+  };
+  const run = (path, ...args) => spawnSync(process.execPath, [path, ...args], { encoding: "utf8" });
+
+  const check = run(link("plugins/keyline/skills/keyline/scripts/check.mjs", "check.mjs"), "--root", fixture("sloppy"), "--json");
+  assert.equal(check.status, 1);
+  assert.ok(JSON.parse(check.stdout).findings.length > 0);
+  assert.match(run(link("plugins/keyline/skills/keyline/scripts/keep.mjs", "keep.mjs"), "--help").stdout, /keyline keep/);
+  const ci = run(link("ci/github.mjs", "github.mjs"));
+  assert.equal(ci.status, 2);
+  assert.match(ci.stderr, /usage: ci\/github\.mjs/);
 });

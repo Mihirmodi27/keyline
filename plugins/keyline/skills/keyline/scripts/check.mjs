@@ -26,7 +26,6 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { collect, isInterfaceFile, STYLE } from "./check/files.mjs";
 import { indexTokens } from "./check/tokens.mjs";
 import { lineIndex, parseCss } from "./check/css.mjs";
@@ -38,6 +37,8 @@ import { bySeverity, tally } from "./check/findings.mjs";
 import { changedFiles, repoOf, stagedFiles } from "./check/git.mjs";
 import { annotations } from "./check/github.mjs";
 import { DECISIONS_FILE, applyDecisions, readDecisions } from "./check/decisions.mjs";
+import { isMain } from "./check/cli.mjs";
+import { FOCUS_VISIBLE, REDUCED_MOTION, REDUCED_TRANSPARENCY } from "./check/signals.mjs";
 
 const USAGE = `keyline check — the interface laws that can be checked without a model.
 
@@ -146,10 +147,10 @@ function readFile(f) {
     }
   }
 
-  if (/prefers-reduced-motion|useReducedMotion|reducedMotion|motion-reduce:|motion-safe:/.test(source)) sig.reducedMotion = true;
-  if (/prefers-reduced-transparency/.test(source)) sig.reducedTransparency = true;
+  if (REDUCED_MOTION.test(source)) sig.reducedMotion = true;
+  if (REDUCED_TRANSPARENCY.test(source)) sig.reducedTransparency = true;
   if (/supports-\[backdrop-filter|supports-backdrop|CSS\.supports\(\s*["']backdrop-filter/.test(source)) sig.backdropSupports = true;
-  if (/:focus-visible|focus-visible:/.test(source)) sig.focusVisible = true;
+  if (FOCUS_VISIBLE.test(source)) sig.focusVisible = true;
   if (/:focus-within|focus-within:/.test(source)) sig.focusWithin = true;
   return x;
 }
@@ -615,6 +616,6 @@ export function run(argv) {
   return verdict.error > 0 || (opts.strict && verdict.warning > 0) ? 1 : 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   process.exitCode = run(process.argv.slice(2));
 }

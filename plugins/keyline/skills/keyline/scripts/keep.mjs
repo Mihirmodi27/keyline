@@ -16,8 +16,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { check } from "./check.mjs";
+import { isMain } from "./check/cli.mjs";
 import { DECISIONS_FILE, decide, drop, keyOf, noteInDesign, placed, projectWide, readDecisions, unnoteInDesign } from "./check/decisions.mjs";
 
 const USAGE = `keyline keep — record that a finding is deliberate, so Keyline stops raising it.
@@ -172,6 +172,6 @@ export function run(argv) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   process.exitCode = run(process.argv.slice(2));
 }

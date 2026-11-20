@@ -20,7 +20,8 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { check, run } from "./check.mjs";
+import { check, parseCheckArgs, run } from "./check.mjs";
+import { isMain } from "./check/cli.mjs";
 import { readDesign } from "./check/design.mjs";
 import { isInterfaceFile } from "./check/files.mjs";
 
@@ -152,9 +153,9 @@ async function readStdin() {
 export async function main(argv) {
   if (argv[0] === "--staged" || argv[0] === "--changed") {
     // The pre-commit path: the same off switches, then the detector on git's files.
-    const rootArg = argv.indexOf("--root");
-    const root = rootArg >= 0 ? argv[rootArg + 1] : ".";
-    if (guardOff() || !readDesign(resolve(root)).guard) return 0;
+    // The project is the detector's --root, in any spelling it takes; a usage error is the detector's to report.
+    const opts = parseCheckArgs(argv);
+    if (guardOff() || (!opts.error && !readDesign(resolve(opts.root)).guard)) return 0;
     return run(argv);
   }
   if (argv[0] === "-h" || argv[0] === "--help") {
@@ -173,14 +174,6 @@ export async function main(argv) {
   return 0;
 }
 
-// Run as a script — also through a symlink (node_modules/.bin, /tmp on macOS), where argv names the link.
-const invoked = (() => {
-  try {
-    return process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
-  } catch {
-    return false;
-  }
-})();
-if (invoked) {
+if (isMain(import.meta.url)) {
   process.exitCode = await main(process.argv.slice(2));
 }
