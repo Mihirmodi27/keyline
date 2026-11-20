@@ -3,7 +3,8 @@
  * The pass ledger: one verdict for every rule a domain pass is held to, with no dependencies.
  *
  *   node ledger.mjs new <domain> --kind fix|audit [--root <project>] [--preset <preset>]
- *                   [--round <n>] [--target <route or file>] [--report <dir>] [--out <file>] [--no-detector]
+ *                   [--round <n>] [--target <route or file>] [--report <dir>] [--out <file>]
+ *                   [--from <report dir>] [--only <id,id>] [--no-detector]
  *                                   write a blank ledger listing every rule, read from the guides now,
  *                                   to <report dir>/passes/ (default <project>/keyline-report)
  *   node ledger.mjs check <file …> [--json]
@@ -11,15 +12,18 @@
  *   node ledger.mjs merge <report dir> [ledger …]
  *                                   add complete audit ledgers' findings to <report dir>/findings.json
  *
- * A pass that works from memory of a guide skips the laws it doesn't remember. The ledger
- * makes skipping visible: it lists every numbered law of the domain (and, under preset glass,
- * Glass's numbered recipes for it), with the detector's findings for each attached as leads,
- * and `check` fails until each one has a verdict:
+ * A pass that works from memory of a guide skips the rules it doesn't remember. The ledger
+ * makes skipping visible: it lists the domain's laws, dial rows and checklist lines (and, under
+ * preset glass, Glass's recipes and checklist), with the detector's findings and the critique's
+ * measurements (`--from`) attached as leads, and `check` fails until each one has a verdict:
  *
  *   holds    seen: what was looked at — a file:line, a route, a measurement
  *   broken   seen + evidence; in a fix pass, why it was left (it goes to ## Open issues)
  *   fixed    seen + evidence (fix passes only)
  *   n/a      why it doesn't apply to this target
+ *
+ * Each `touched` entry names the element and the `props` the pass changed, so the settling pass
+ * goes only to the domains that own those properties (`system/workers.md`).
  *
  * The script checks the form, not the judgement. It can't tell a true "holds" from a
  * rubber stamp; it can only refuse an empty one and flag one pointer reused across many.
@@ -28,7 +32,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readDesign, section } from "./check/design.mjs";
-import { parseOrExplain } from "./check/args.mjs";
+import { parseOrExplain, splitList } from "./check/args.mjs";
 import { isMain } from "./check/cli.mjs";
 import { check } from "./check.mjs";
 import { dedupeKey } from "./check/findings.mjs";
@@ -44,12 +48,25 @@ const SAME_POINTER = 5;
 const clip = (s) => (s.length > 120 ? `${s.slice(0, 117)}…` : s);
 const plain = (s) => s.replace(/\*\*|`/g, "").trim();
 
+/** Body rows of every table in a section's lines: skip each header (the row before `|---`) and the separators. */
+function tableRows(lines) {
+  const sep = (l) => /^\|[\s|:-]+\|$/.test(l.trim());
+  return lines
+    .filter((l, i) => l.trim().startsWith("|") && !sep(l) && !sep(lines[i + 1] ?? ""))
+    .map((l) => plain(l.split("|")[1] ?? ""))
+    .filter(Boolean);
+}
+
+const bullets = (lines) => lines.filter((l) => /^- \[ \] /.test(l)).map((l) => plain(l.slice(6)));
+
 /**
  * Every rule a pass on `domain` answers for, read from the guides as they are now: the domain's
- * numbered laws, and under preset glass, Glass's numbered recipes for it. Dials and checklist lines
- * restate a law or are what the detector checks, so they aren't listed; the laws are what get skipped.
+ * numbered laws, each row of its dials and each line of its checklist, and under preset glass,
+ * Glass's numbered recipes and checklist for it. In the first full trial the dials found 36 of
+ * 87 fixes and the checklists 8, so they stay; the pass's own steps found none and aren't listed.
+ * `only` keeps just the ids named (`law-3` or `type/law-3`), for a settling pass.
  */
-export function items(domain, { preset = null } = {}) {
+export function items(domain, { preset = null, only = null } = {}) {
   if (!DOMAINS.includes(domain)) throw new Error(`unknown domain "${domain}" (one of ${DOMAINS.join(", ")})`);
   const guide = readFileSync(join(SKILL, "domains", domain, "guide.md"), "utf8");
   const list = [];
@@ -57,14 +74,43 @@ export function items(domain, { preset = null } = {}) {
     const m = l.match(/^### (\d+)\. (.+)/);
     if (m) list.push({ id: `${domain}/law-${m[1]}`, title: clip(plain(m[2])) });
   }
+  tableRows(section(guide, "Dials").split("\n")).forEach((t, i) => list.push({ id: `${domain}/dial-${i + 1}`, title: clip(t) }));
+  bullets(section(guide, "Checklist").split("\n")).forEach((t, i) => list.push({ id: `${domain}/check-${i + 1}`, title: clip(t) }));
   const glass = join(SKILL, "glass", domain, "guide.md");
   if (preset === "glass" && existsSync(glass)) {
-    for (const l of readFileSync(glass, "utf8").split("\n")) {
+    const text = readFileSync(glass, "utf8");
+    for (const l of text.split("\n")) {
       const m = l.match(/^## (\d+)\. (.+)/);
       if (m) list.push({ id: `glass-${domain}/rule-${m[1]}`, title: clip(plain(m[2])) });
     }
+    bullets(section(text, "Checklist").split("\n")).forEach((t, i) => list.push({ id: `glass-${domain}/check-${i + 1}`, title: clip(t) }));
   }
-  return list;
+  if (!only?.length) return list;
+  const wanted = new Set(only.map((id) => (id.includes("/") ? id : `${domain}/${id}`)));
+  const unknown = [...wanted].filter((id) => !list.some((it) => it.id === id));
+  if (unknown.length) throw new Error(`--only names rules this ledger doesn't have: ${unknown.join(", ")}`);
+  return list.filter((it) => wanted.has(it.id));
+}
+
+/**
+ * What the critique's audit already measured for each law (\`findings.json\` in a report folder):
+ * the shared inventory every pass starts from, so a worker re-measures only what it changes.
+ */
+export function audited(domain, reportDir) {
+  const byLaw = new Map();
+  const file = join(reportDir, "findings.json");
+  if (!existsSync(file)) return byLaw;
+  const report = JSON.parse(readFileSync(file, "utf8"));
+  for (const f of report.findings ?? []) {
+    if (f.status === "dismissed" || f.status === "fixed" || f.decided) continue;
+    const m = String(f.law ?? "").match(/^(\w+) law (\d+)/);
+    if (!m || m[1] !== domain) continue;
+    const id = `${m[1]}/law-${m[2]}`;
+    const at = [f.page, f.viewport, f.theme].filter(Boolean).join(" ");
+    if (!byLaw.has(id)) byLaw.set(id, []);
+    byLaw.get(id).push(`${f.rule}${at ? ` (${at})` : ""}${f.selector ? ` ${f.selector}` : ""}: ${clip(f.evidence || f.title || "")}`);
+  }
+  return byLaw;
 }
 
 /**
@@ -85,7 +131,7 @@ export function detected(domain, { root, paths = null } = {}) {
 }
 
 /** A blank ledger for one pass. */
-export function blank(domain, { kind = "fix", preset = null, round = null, target = null, detector = new Map() } = {}) {
+export function blank(domain, { kind = "fix", preset = null, round = null, target = null, only = null, detector = new Map(), audit = new Map() } = {}) {
   return {
     keyline: "ledger",
     version: 1,
@@ -94,9 +140,11 @@ export function blank(domain, { kind = "fix", preset = null, round = null, targe
     preset,
     round,
     target,
-    items: items(domain, { preset }).map((it) => ({
+    ...(only?.length ? { only } : {}),
+    items: items(domain, { preset, only }).map((it) => ({
       ...it,
       ...(detector.get(it.id) ? { detector: detector.get(it.id) } : {}),
+      ...(audit.get(it.id) ? { audit: audit.get(it.id) } : {}),
       verdict: null,
       seen: "",
       evidence: "",
@@ -113,7 +161,7 @@ export function blank(domain, { kind = "fix", preset = null, round = null, targe
 export function verify(ledger) {
   const problems = [];
   const warnings = [];
-  const expected = items(ledger.domain, { preset: ledger.preset });
+  const expected = items(ledger.domain, { preset: ledger.preset, only: ledger.only });
   const byId = new Map((ledger.items ?? []).map((it) => [it.id, it]));
   const filled = (s) => typeof s === "string" && s.trim().length >= 3;
 
@@ -140,6 +188,12 @@ export function verify(ledger) {
 
   for (const o of ledger.outside ?? []) {
     if (!DOMAINS.includes(o.domain) || !filled(o.note)) problems.push(`an outside note needs a domain and a note: ${JSON.stringify(o)}`);
+  }
+  // Settling is filtered by which properties a pass changed, so each touched element says which.
+  for (const t of ledger.touched ?? []) {
+    if (!filled(t.where) || !Array.isArray(t.props) || !t.props.length) {
+      problems.push(`a touched entry needs where and props (the properties or attributes changed): ${JSON.stringify(t)}`);
+    }
   }
 
   const seen = new Map();
@@ -208,7 +262,7 @@ export function merge(dir, files = null) {
 
 const USAGE = "usage: ledger.mjs new <domain> --kind fix|audit … | check <file …> [--json] | merge <report dir> [ledger …]";
 const SPECS = {
-  new: { values: ["kind", "root", "target", "preset", "round", "report", "out"], switches: ["no-detector"] },
+  new: { values: ["kind", "root", "target", "preset", "round", "report", "out", "from"], lists: ["only"], switches: ["no-detector"] },
   check: { switches: ["json"] },
   merge: {},
 };
@@ -239,15 +293,21 @@ function run(argv) {
     // The detector's findings for this domain, on the target when it is a path, else the whole project.
     const paths = target && !target.startsWith("/") && existsSync(join(root, target)) ? [target] : null;
     const detector = opts["no-detector"] ? new Map() : detected(domain, { root, paths });
-    const ledger = blank(domain, { kind, preset, round: round == null ? null : Number(round), target, detector });
-    const report = opts.report ?? join(root, "keyline-report");
-    const out =
-      opts.out ??
-      join(report, "passes", kind === "audit" ? "audit" : round != null ? `round-${round}` : ".", `${domain}.json`);
+    // The critique's measurements, attached to the law each cites: the inventory every pass starts from.
+    const audit = opts.from ? audited(domain, resolve(root, opts.from)) : new Map();
+    const only = splitList(opts.only);
+    const ledger = blank(domain, { kind, preset, round: round == null ? null : Number(round), target, only, detector, audit });
+    const report = resolve(root, opts.report ?? "keyline-report");
+    const out = opts.out
+      ? resolve(root, opts.out)
+      : join(report, "passes", kind === "audit" ? "audit" : round != null ? `round-${round}` : ".", `${domain}.json`);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, `${JSON.stringify(ledger, null, 2)}\n`);
-    const leads = ledger.items.filter((it) => it.detector).length;
-    console.log(`${out}: ${ledger.items.length} rules to answer${preset ? ` (preset ${preset})` : ""}, ${leads} with detector findings attached`);
+    const leads = (key) => ledger.items.filter((it) => it[key]).length;
+    console.log(
+      `${out}: ${ledger.items.length} rules to answer${preset ? ` (preset ${preset})` : ""}, ` +
+        `${leads("detector")} with detector findings, ${leads("audit")} with the audit's measurements`
+    );
     return 0;
   }
   if (cmd === "check") {

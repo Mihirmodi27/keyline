@@ -22,7 +22,8 @@ test("a ledger lists every numbered law in the guide, so none can be skipped sil
     const listed = items(domain).filter((it) => it.id.startsWith(`${domain}/law-`)).length;
     assert.ok(laws > 0, `${domain} has laws`);
     assert.equal(listed, laws, `${domain}: every law is in the ledger`);
-    assert.equal(items(domain).length, laws, `${domain}: the laws and nothing else, outside glass`);
+    assert.ok(items(domain).some((it) => it.id === `${domain}/dial-1`), `${domain}: dial rows found 36 of 87 fixes in the trial, so they stay`);
+    assert.ok(!items(domain).some((it) => it.id.startsWith("pass/")), `${domain}: the pass's own steps found none, so they're gone`);
   }
 });
 
@@ -136,6 +137,47 @@ test("the detector's findings arrive on the law they cite, as leads, not verdict
     const lead = ledger.items.find((it) => it.detector);
     assert.ok(lead && lead.verdict === null, "attached, still to be answered");
     assert.match(lead.detector[0], /styles\.css:\d/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--only narrows a ledger to the rules a settling pass needs, and check holds it to that list", () => {
+  const ledger = blank("type", { only: ["law-3", "type/dial-2"] });
+  assert.deepEqual(ledger.items.map((it) => it.id), ["type/law-3", "type/dial-2"]);
+  assert.deepEqual(verify(answered(ledger)).problems, []);
+  assert.throws(() => items("type", { only: ["law-99"] }), /doesn't have: type\/law-99/);
+});
+
+test("a touched entry has to say which properties changed, so settling goes only where they're owned", () => {
+  const ledger = answered(blank("color"));
+  ledger.touched = [{ where: "styles.css:12", what: "caption tier" }];
+  assert.match(verify(ledger).problems.join(), /needs where and props/);
+  ledger.touched = [{ where: "styles.css:12", what: "caption tier", props: ["color"] }];
+  assert.deepEqual(verify(ledger).problems, []);
+});
+
+test("--from attaches the critique's own measurements to the law each cites", () => {
+  const root = project({
+    "keyline-report/findings.json": JSON.stringify({
+      version: 1,
+      findings: [
+        { rule: "color/contrast", law: "color law 3", page: "/", viewport: "desktop", theme: "light", selector: ".caption", evidence: "3.55:1, needs 4.5:1", title: "Faint captions" },
+        { rule: "color/contrast", law: "color law 3", page: "/", status: "dismissed", evidence: "inside an illustration", title: "Art" },
+        { rule: "type/tiny", law: "type law 2", page: "/", evidence: "10px", title: "Tiny text" },
+      ],
+    }),
+  });
+  try {
+    const out = join(root, "color.json");
+    const r = spawnSync(process.execPath, [LEDGER, "new", "color", "--root", root, "--from", "keyline-report", "--out", "color.json", "--no-detector"], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    const ledger = JSON.parse(readFileSync(out, "utf8"));
+    const law3 = ledger.items.find((it) => it.id === "color/law-3");
+    assert.equal(law3.audit.length, 1, "a dismissed finding isn't a lead");
+    assert.match(law3.audit[0], /\.caption: 3\.55:1/);
+    assert.ok(!ledger.items.some((it) => it.audit && it.id !== "color/law-3"), "another domain's finding stays with that domain");
+    assert.match(r.stdout, /1 with the audit's measurements/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
