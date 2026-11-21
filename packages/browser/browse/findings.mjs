@@ -31,8 +31,9 @@
  * actions left out for safety or by the config), `blocked` (requests the
  * guard stopped) and `testHost` (whether writes could run). An audit run with
  * --smoke keeps the same, with the smoke test's `summary`, as `smoke`, and
- * its findings beside the audit's: `kind` "smoke", `owner` "call" unless
- * they say otherwise.
+ * its findings beside the audit's, `owner` "call" unless they say otherwise,
+ * and `kind` "smoke" unless the smoke test sorted them as a question or a
+ * fix (smoke/clicks.mjs, its dead clicks).
  *
  * A Page:
  *
@@ -46,7 +47,18 @@
  * A Finding (only `rule` and `title` are required):
  *
  *   id        stable within the run, e.g. "f12"
- *   kind      "audit" | "smoke" | "capture" | "check"
+ *   kind      what it asks of the owner (kindOf, below):
+ *               "fix"       a reader can't read, reach or trust something, or the
+ *                           system contradicts itself. The default: it caps the
+ *                           scores and counts in the domain scores
+ *               "optional"  the law's answer depends on the design's theme or taste:
+ *                           offered, never capping a score or counting in one
+ *               "question"  content or a feature only the owner can decide, such as
+ *                           a link to a page that doesn't exist yet: asked, never
+ *                           capping a score or counting in one, whatever its `owner`
+ *             A finding from before kinds names the run it came from here instead
+ *             ("audit" | "smoke" | "capture" | "check"), as add() still fills it,
+ *             and reads as a fix
  *   domain    type | color | layout | depth | motion | patterns | a11y | slop | flow | copy | states | runtime | visual
  *   rule      "a11y/name", "flow/dead-click", "slop/purple-hero" …
  *   law       "patterns law 1" — the law it comes from, when there is one
@@ -178,9 +190,25 @@ export function sortFindings(findings) {
 /** Whether a finding still counts: not dismissed (by a person or a decision), not fixed. */
 export const isOpen = (f) => f.status !== "dismissed" && f.status !== "fixed";
 
+/** The three kinds a finding is, in the order a report lists them. */
+export const KINDS = ["fix", "optional", "question"];
+
+/** A finding's kind: "optional" or "question" when it says so, else "fix", which a finding without one is. */
+export const kindOf = (f) => (f.kind === "optional" || f.kind === "question" ? f.kind : "fix");
+
+/** Whether a finding is a fix: the only kind that caps a score, counts in one, or fails a run. */
+export const isFix = (f) => kindOf(f) === "fix";
+
 /** Open findings by severity and domain. */
 export function counts(findings) {
   return tally(findings, { skip: (f) => !isOpen(f) });
+}
+
+/** Open findings by kind: `{ fix, optional, question }`. */
+export function kindCounts(findings) {
+  const c = Object.fromEntries(KINDS.map((k) => [k, 0]));
+  for (const f of findings) if (isOpen(f)) c[kindOf(f)]++;
+  return c;
 }
 
 /**

@@ -2,6 +2,12 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { render } from "../browse/report.mjs";
 import { designScore, draftScore, ownerOf, scoreCaps } from "../browse/score.mjs";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { countsLine, runWalk } from "../browse/command.mjs";
+import { newRun } from "../browse/findings.mjs";
+import { draftScores } from "../audit.mjs";
 
 const all = (n) => ({ type: n, color: n, layout: n, depth: n, motion: n, patterns: n });
 const deadClick = { rule: "flow/dead-click", title: "Switch workspace does nothing", severity: "error" };
@@ -111,4 +117,72 @@ test("a report from a runner without the design score shows the ship score alone
   assert.match(html, /Works, but a reader feels the faults · the bar is 8 · <span class="headline__trail">rounds 5 → 6<\/span>/);
   assert.match(html, /At most 6: 1 open error/);
   assert.doesNotMatch(html, /Design score|Ship score|class="headline__pair"/);
+});
+
+test("only fixes cap: an optional finding and a question hold no score, whatever their severity or owner", () => {
+  const optional = { ...contrast, kind: "optional", title: "Field edges at 1.47:1" };
+  const question = { ...deadClick, kind: "question", owner: "call" };
+  assert.deepEqual(scoreCaps(all(4), [optional, question]), []);
+  assert.equal(draftScore(all(4), [optional, question]), 10);
+  assert.equal(designScore(all(4), [optional, question]), 10);
+  // Kept by choice changes nothing: a question still caps nothing.
+  assert.deepEqual(scoreCaps(all(4), [{ ...question, status: "accepted" }]), []);
+  // A finding from before kinds, or one whose kind names the run it came from, is a fix, as it always was.
+  for (const kind of [undefined, "fix", "smoke", "audit", "check"]) assert.equal(draftScore(all(4), [{ ...deadClick, kind }]), 6, String(kind));
+  // Beside a fix, only the fix caps.
+  assert.deepEqual(scoreCaps(all(4), [optional, question, deadClick]), [{ max: 6, owner: "call", why: "1 open error: broken for someone" }]);
+});
+
+test("an optional finding and a question don't count in the domain scores", () => {
+  const optional = { ...contrast, domain: "color", kind: "optional", status: "open" };
+  assert.equal(draftScores([optional]).color, 4);
+  assert.equal(draftScores([{ ...optional, kind: "question" }]).color, 4);
+  assert.equal(draftScores([{ ...optional, kind: undefined }]).color, 3, "the same finding as a fix marks colour down");
+});
+
+test("the report marks each finding Fix, Optional or Question, and counts only the fixes in its totals", () => {
+  const findings = [
+    { id: "f1", ...contrast, domain: "color", status: "open" },
+    { id: "f2", ...contrast, title: "Field edges at 1.47:1", severity: "warning", domain: "color", kind: "optional", status: "open" },
+    { id: "f3", ...deadClick, domain: "flow", kind: "question", status: "open" },
+    { id: "f4", ...deadClick, title: "Notifications bell does nothing", domain: "flow", kind: "question", status: "open" },
+  ];
+  const html = render({ ...base, score: 6, designScore: 6, findings });
+  const card = (id) => html.slice(html.indexOf(`id="${id}"`), html.indexOf("</article>", html.indexOf(`id="${id}"`)));
+  assert.match(card("f1"), /<span class="kind kind--fix"><span class="mk mk--fix" aria-hidden="true"><\/span>Fix<\/span>/);
+  assert.match(card("f2"), /<span class="kind kind--optional"><span class="mk mk--optional" aria-hidden="true"><\/span>Optional<\/span>/);
+  assert.match(card("f3"), /<span class="kind kind--question"><span class="mk mk--question" aria-hidden="true"><\/span>Question<\/span>/);
+  assert.match(html, /data-kind="question"/);
+  // One error and no warnings among the fixes; the optional finding and the two questions are named beside them.
+  assert.match(html, /<li><b>1<\/b><span>Errors<\/span><\/li><li><b>0<\/b><span>Warnings<\/span><\/li><li><b>0<\/b><span>Notes<\/span><\/li><li class="totals__aside"><b>1<\/b><span>Optional<\/span><\/li><li class="totals__aside"><b>2<\/b><span>Questions<\/span><\/li><\/ul>/);
+  assert.match(html, /<select name="kind" aria-label="Kind">/);
+  // Only the fix caps.
+  assert.match(html, /At most 6: 1 open error/);
+  assert.doesNotMatch(html, /open warning|2 open errors/);
+
+  // A run without kinds reads as before: every finding a fix, and nothing beside the totals.
+  const plain = render({ ...base, score: 6, findings: [findings[0]] });
+  assert.match(plain, /<li><b>0<\/b><span>Notes<\/span><\/li><\/ul>/);
+  assert.doesNotMatch(plain, /class="totals__aside"|<select name="kind"/);
+});
+
+test("the counts line counts the fixes; optional findings and questions are named after them", () => {
+  const run = { pages: [{ route: "/" }], findings: [{ ...deadClick, kind: "question" }, { ...contrast, kind: "optional" }, { ...contrast, severity: "warning" }] };
+  assert.equal(countsLine(run), "1 page · 0 errors · 1 warning · 0 notes · 1 optional · 1 question");
+  assert.equal(countsLine({ ...run, findings: [deadClick] }), "1 page · 1 error · 0 warnings · 0 notes");
+});
+
+test("a run whose only errors are questions exits 0; a fix error still fails it", async () => {
+  const walkOnce = async (findings) => {
+    const out = mkdtempSync(join(tmpdir(), "keyline-exit-"));
+    const { log } = console;
+    console.log = () => {};
+    try {
+      return await runWalk("smoke", { base: "http://localhost:1", out }, { usage: "", walk: async () => ({ ...newRun({ kind: "smoke" }), findings }) });
+    } finally {
+      console.log = log;
+    }
+  };
+  assert.equal(await walkOnce([{ ...deadClick, kind: "question" }, { ...contrast, kind: "optional" }]), 0);
+  assert.equal(await walkOnce([{ ...deadClick, kind: "question" }, { ...deadClick, title: "A second Save does nothing" }]), 1);
 });

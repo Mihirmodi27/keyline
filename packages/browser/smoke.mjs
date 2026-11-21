@@ -19,7 +19,8 @@
  * `keyline probe <name>` prints the page functions it runs, for an agent's own
  * browser, and `keyline report smoke-report` re-renders the report.
  *
- * Exit codes: 0 nothing broken, 1 errors found, 2 a usage error.
+ * Exit codes: 0 nothing broken, 1 errors found that are fixes (a question,
+ * such as a placeholder link, never fails a run), 2 a usage error.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

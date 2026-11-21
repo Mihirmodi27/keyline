@@ -7,7 +7,8 @@
  *   keyline report  [DIR] [--compare PREVIOUS-DIR]
  *   keyline plan    [DIR] [--inline]
  *
- * Exit codes: 0 done, 1 the walk found errors, 2 a usage error or a plan.json
+ * Exit codes: 0 done, 1 the walk found errors that are fixes (an optional
+ * finding or a question never fails a run), 2 a usage error or a plan.json
  * that doesn't hold.
  */
 import { existsSync } from "node:fs";

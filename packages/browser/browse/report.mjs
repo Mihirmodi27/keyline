@@ -12,7 +12,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { where } from "trykeyline/check/decisions";
 import { plural } from "trykeyline/check/findings";
-import { DOMAIN_NAMES, counts, isOpen, readRun, remember, saveRun, sortFindings } from "./findings.mjs";
+import { DOMAIN_NAMES, counts, isFix, isOpen, kindCounts, kindOf, readRun, remember, saveRun, sortFindings } from "./findings.mjs";
 import { SHIP, designCaps, scoreCaps } from "./score.mjs";
 
 /**
@@ -31,6 +31,27 @@ function keptSection(run) {
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const CHANGE_WORDS = { new: "New", returned: "Back", still: "Still" };
+
+/** What each kind of finding (findings.mjs's kindOf) is called on its chip and in a filter. */
+export const KIND_WORDS = { fix: "Fix", optional: "Optional", question: "Question" };
+
+/**
+ * A kind's marker, the same shape wherever Keyline draws one (the plan page
+ * too, plan.mjs): a filled square for a fix, a hollow one for optional, a
+ * dashed circle for a question. The shape carries the kind, never the colour
+ * alone; the word beside it says it too.
+ */
+export const marker = (kind) => `<span class="mk mk--${esc(kind)}" aria-hidden="true"></span>`;
+
+/** The marker shapes, shared with the plan page. */
+export const MARKER_STYLE = `
+.mk{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px}
+.mk--fix{background:var(--info)}
+.mk--optional{border:1.5px solid var(--faint)}
+.mk--question{border:1.5px dashed var(--faint);border-radius:50%}
+`;
+
+const kindChip = (kind) => `<span class="kind kind--${esc(kind)}">${marker(kind)}${esc(KIND_WORDS[kind])}</span>`;
 const KIND_TITLES = { audit: "Audit", smoke: "Smoke test", capture: "Capture", check: "Detector" };
 const SCORE_WORDS = ["Broken", "Weak", "Mixed", "Good", "Excellent"];
 const PAD = 72;
@@ -99,9 +120,10 @@ function card(f, page) {
   const source = f.file ? `${f.file}${f.line ? `:${f.line}` : ""}` : "";
   const change = f.rule?.startsWith("visual/") ? "changed" : f.change;
   const badge = change === "changed" ? `<span class="chg chg--changed">Changed</span>` : CHANGE_WORDS[change] ? `<span class="chg chg--${esc(change)}">${CHANGE_WORDS[change]}</span>` : "";
-  return `<article class="f" data-severity="${esc(f.severity)}" data-domain="${esc(f.domain)}" data-page="${esc(f.page ?? "")}" data-status="${esc(f.status ?? "open")}" data-change="${esc(change ?? "")}" id="${esc(f.id)}">
+  const kind = kindOf(f);
+  return `<article class="f" data-severity="${esc(f.severity)}" data-kind="${kind}" data-domain="${esc(f.domain)}" data-page="${esc(f.page ?? "")}" data-status="${esc(f.status ?? "open")}" data-change="${esc(change ?? "")}" id="${esc(f.id)}">
   <header class="f__head">
-    <span class="sev sev--${esc(f.severity)}">${esc(f.severity)}</span>${badge}
+    <span class="sev sev--${esc(f.severity)}">${esc(f.severity)}</span>${kindChip(kind)}${badge}
     <h3 class="f__title">${esc(f.title)}</h3>
   </header>
   <p class="f__meta"><span>${esc(DOMAIN_NAMES[f.domain] ?? f.domain)}</span><code>${esc(f.rule)}</code>${f.law ? `<span>${esc(f.law)}</span>` : ""}${where ? `<span>${esc(where)}</span>` : ""}</p>
@@ -231,11 +253,17 @@ export const SHOT_STYLE = `
 .shot__mark{position:absolute;outline:2px solid var(--mark);outline-offset:2px;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.18)}
 `;
 
-const STYLE = `${PAGE_STYLE}${SHOT_STYLE}
+const STYLE = `${PAGE_STYLE}${SHOT_STYLE}${MARKER_STYLE}
 .summary{margin:24px 0 0;max-width:62ch}
 .totals{display:flex;flex-wrap:wrap;gap:24px;margin:32px 0 0;padding:0;list-style:none}
 .totals b{display:block;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
 .totals span{font-size:13px;color:var(--faint)}
+.totals__aside{padding-left:24px;border-left:.5px solid var(--line)}
+.totals__aside+.totals__aside{padding-left:0;border-left:0}
+.totals__aside b{color:var(--muted)}
+.kind{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.kind .mk{width:8px;height:8px;border-radius:2px}
+.kind .mk--question{border-radius:50%}
 .headline__score{margin:0;display:flex;align-items:baseline;gap:4px}
 .headline__score b{font-size:48px;font-weight:500;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 .headline__score span{font-size:20px;color:var(--faint)}
@@ -267,7 +295,7 @@ const STYLE = `${PAGE_STYLE}${SHOT_STYLE}
 .page-group>h2 small{font-size:13px;font-weight:400;color:var(--faint)}
 .f{padding:24px 0;border-top:.5px solid var(--line)}
 .f[hidden]{display:none}
-.f__head{display:flex;gap:12px;align-items:baseline}
+.f__head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 .f__title{margin:0;font-size:16px;font-weight:500;letter-spacing:-.01em}
 .sev{flex:none;font-size:12px;padding:1px 8px;border-radius:999px}
 .sev--error{color:var(--err);background:var(--err-bg)}
@@ -311,8 +339,8 @@ const STYLE = `${PAGE_STYLE}${SHOT_STYLE}
 
 const SCRIPT = `
 const sel=(n)=>document.querySelector('[name="'+n+'"]');
-function apply(){const s=sel('severity').value,d=sel('domain').value,p=sel('page').value,c=sel('change')?sel('change').value:'';let n=0;
-document.querySelectorAll('.f').forEach(f=>{const show=(!s||f.dataset.severity===s)&&(!d||f.dataset.domain===d)&&(!p||f.dataset.page===p)&&(!c||f.dataset.change===c);f.hidden=!show;if(show)n++;});
+function apply(){const s=sel('severity').value,d=sel('domain').value,p=sel('page').value,c=sel('change')?sel('change').value:'',k=sel('kind')?sel('kind').value:'';let n=0;
+document.querySelectorAll('.f').forEach(f=>{const show=(!s||f.dataset.severity===s)&&(!k||f.dataset.kind===k)&&(!d||f.dataset.domain===d)&&(!p||f.dataset.page===p)&&(!c||f.dataset.change===c);f.hidden=!show;if(show)n++;});
 document.querySelectorAll('.page-group').forEach(g=>{g.hidden=!g.querySelector('.f:not([hidden])');});
 document.querySelector('.count').textContent=n+(n===1?' finding':' findings');}
 document.querySelectorAll('.filters select').forEach(x=>x.addEventListener('change',apply));apply();
@@ -321,7 +349,9 @@ document.querySelectorAll('.filters select').forEach(x=>x.addEventListener('chan
 export function render(run) {
   const findings = sortFindings(run.findings.filter(isOpen));
   const mixed = run.pages.some((p) => p.area);
-  const c = counts(findings);
+  // The totals count the fixes; the optional findings and the questions are named beside them, not in them.
+  const c = counts(findings.filter(isFix));
+  const k = kindCounts(findings);
   const pagesByRoute = new Map(run.pages.map((p) => [p.route, p]));
   const groups = new Map();
   for (const f of findings) {
@@ -352,13 +382,14 @@ export function render(run) {
 <h1>${esc(title)}</h1>
 <p class="lede">${esc(run.base ?? run.root ?? "")} · ${esc(when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }))} · ${plural(run.pages.length, "page")}</p>
 ${run.summary ? `<p class="summary">${esc(run.summary)}</p>` : ""}
-<ul class="totals"><li><b>${c.error}</b><span>Errors</span></li><li><b>${c.warning}</b><span>Warnings</span></li><li><b>${c.info}</b><span>Notes</span></li></ul>
+<ul class="totals"><li><b>${c.error}</b><span>Errors</span></li><li><b>${c.warning}</b><span>Warnings</span></li><li><b>${c.info}</b><span>Notes</span></li>${k.optional ? `<li class="totals__aside"><b>${k.optional}</b><span>Optional</span></li>` : ""}${k.question ? `<li class="totals__aside"><b>${k.question}</b><span>${k.question === 1 ? "Question" : "Questions"}</span></li>` : ""}</ul>
 ${keptSection(run)}
 ${sinceSection(run)}
 ${headline(run)}
 ${typeof run.score === "number" ? scoreTable(run.scores, false, "By area") : scoreTable(run.scores, run.scoresDraft)}
 <nav class="filters" aria-label="Filter findings">
 <select name="severity" aria-label="Severity">${option("", "Every severity")}${option("error", "Errors")}${option("warning", "Warnings")}${option("info", "Notes")}</select>
+${k.optional || k.question ? `<select name="kind" aria-label="Kind">${option("", "Every kind")}${option("fix", "Fixes")}${k.optional ? option("optional", "Optional") : ""}${k.question ? option("question", "Questions") : ""}</select>` : ""}
 <select name="domain" aria-label="Area">${option("", "Every area")}${domains.map((d) => option(d, DOMAIN_NAMES[d] ?? d)).join("")}</select>
 <select name="page" aria-label="Page">${option("", "Every page")}${[...groups.keys()].map((p) => option(p, p)).join("")}</select>
 ${run.compare ? `<select name="change" aria-label="Since last run">${option("", "Old and new")}${option("new", "New")}${option("returned", "Back again")}${option("still", "Still open")}${run.compare.visual ? option("changed", "Visual changes") : ""}</select>` : ""}

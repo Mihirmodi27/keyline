@@ -6,7 +6,7 @@
 import { existsSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { plural } from "trykeyline/check/findings";
-import { counts, writeRun } from "./findings.mjs";
+import { counts, isFix, kindCounts, writeRun } from "./findings.mjs";
 import { renderRun } from "./report.mjs";
 import { serve } from "./serve.mjs";
 
@@ -22,10 +22,16 @@ export async function target(opts) {
   return null;
 }
 
-/** What a run found, in a line: `3 pages · 1 error · 2 warnings · 4 notes`. Open findings only. */
+/**
+ * What a run found, in a line: `3 pages · 1 error · 2 warnings · 4 notes`, the
+ * fixes, then the optional findings and questions when there are any
+ * (`· 1 optional · 2 questions`). Open findings only.
+ */
 export function countsLine(run) {
-  const c = counts(run.findings);
-  return [plural(run.pages.length, "page"), plural(c.error, "error"), plural(c.warning, "warning"), plural(c.info, "note")].join(" · ");
+  const c = counts(run.findings.filter(isFix));
+  const k = kindCounts(run.findings);
+  const others = [k.optional && `${k.optional} optional`, k.question && plural(k.question, "question")].filter(Boolean);
+  return [plural(run.pages.length, "page"), plural(c.error, "error"), plural(c.warning, "warning"), plural(c.info, "note"), ...others].join(" · ");
 }
 
 /**
@@ -40,8 +46,9 @@ export function countsLine(run) {
  *      `settle(run, out)`), and `compare(out)` it with an earlier one if asked
  *   6. render index.html, print `head(run)`, the counts and `tail(run)`
  *
- * Returns 2 for a usage error, 1 when the run has open errors (`failing`
- * picks the ones that count), 0 otherwise. A static server started for
+ * Returns 2 for a usage error, 1 when the run has open errors that are fixes
+ * (`failing` picks the ones that count; an optional finding or a question
+ * never fails a run), 0 otherwise. A static server started for
  * --serve is stopped however the run ends.
  */
 export async function runWalk(name, opts, { usage, need = "--base <url> or --serve <dir>", out: defaultOut, check, walk, settle, compare, head = () => [], tail = () => [], failing = (run) => run.findings }) {
@@ -63,7 +70,7 @@ export async function runWalk(name, opts, { usage, need = "--base <url> or --ser
     if (compare) run = await compare(out);
     const file = renderRun(out, run);
     console.log(["", ...head(run), countsLine(run), ...tail(run), file].join("\n"));
-    return counts(failing(run)).error ? 1 : 0;
+    return counts(failing(run).filter(isFix)).error ? 1 : 0;
   } finally {
     await t.stop();
   }

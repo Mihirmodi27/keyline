@@ -20,9 +20,13 @@
  * A finding's own `owner` always wins over its domain's. A finding the owner
  * chose to keep (status "accepted", a call answered "keep it") still caps the
  * scores its owner's cap holds, in a cap of its own, "kept by your choice".
+ *
+ * Only fixes cap (findings.mjs's kindOf): an optional finding is the design's
+ * taste and a question is the owner's to decide, so neither holds a score,
+ * whatever its severity or `owner`.
  */
 import { plural } from "trykeyline/check/findings";
-import { DOMAIN_NAMES, isOpen } from "./findings.mjs";
+import { DOMAIN_NAMES, isFix, isOpen } from "./findings.mjs";
 
 /** The score out of 10 a product has to reach before it ships. */
 export const SHIP = 8;
@@ -62,7 +66,7 @@ export function scoreCaps(scores, findings, { pages } = {}) {
   for (const { severity, max, noun, feel } of SEVERITY_CAPS) {
     const groups = new Map();
     for (const f of findings) {
-      if (!isOpen(f) || f.severity !== severity) continue;
+      if (!isOpen(f) || !isFix(f) || f.severity !== severity) continue;
       const key = `${ownerOf(f)} ${f.status === "accepted" ? "kept" : "open"}`;
       groups.set(key, (groups.get(key) ?? 0) + 1);
     }
