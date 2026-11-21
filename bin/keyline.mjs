@@ -68,7 +68,7 @@ const USAGE = `Keyline ${version} — interface design laws for coding agents.
   npx trykeyline pages | capture | report
                                      the walk under them: list the pages, visit
                                      and shoot each, re-render or --compare a report
-  npx trykeyline plan [DIR]          render the plan page you approve before polish
+  npx trykeyline plan [DIR]          render the plan page you approve before polish --deep
                                      changes anything (--inline: one file to share)
   npx trykeyline probe <name>        print a page check to run in your own browser
                                      (the browser commands come from the

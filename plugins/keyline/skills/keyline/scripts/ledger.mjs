@@ -22,7 +22,7 @@
  *   fixed    seen + evidence (fix passes only)
  *   n/a      why it doesn't apply to this target
  *
- * Each `touched` entry names the element and the `props` the pass changed, so the settling pass
+ * Each `touched` entry names the element and the `props` the pass changed, so the recheck
  * goes only to the domains that own those properties (`system/workers.md`).
  *
  * The script checks the form, not the judgement. It can't tell a true "holds" from a
@@ -64,7 +64,7 @@ const bullets = (lines) => lines.filter((l) => /^- \[ \] /.test(l)).map((l) => p
  * numbered laws, each row of its dials and each line of its checklist, and under preset glass,
  * Glass's numbered recipes and checklist for it. In the first full trial the dials found 36 of
  * 87 fixes and the checklists 8, so they stay; the pass's own steps found none and aren't listed.
- * `only` keeps just the ids named (`law-3` or `type/law-3`), for a settling pass.
+ * `only` keeps just the ids named (`law-3` or `type/law-3`), for the recheck.
  */
 export function items(domain, { preset = null, only = null } = {}) {
   if (!DOMAINS.includes(domain)) throw new Error(`unknown domain "${domain}" (one of ${DOMAINS.join(", ")})`);
@@ -189,7 +189,7 @@ export function verify(ledger) {
   for (const o of ledger.outside ?? []) {
     if (!DOMAINS.includes(o.domain) || !filled(o.note)) problems.push(`an outside note needs a domain and a note: ${JSON.stringify(o)}`);
   }
-  // Settling is filtered by which properties a pass changed, so each touched element says which.
+  // The recheck is filtered by which properties a pass changed, so each touched element says which.
   for (const t of ledger.touched ?? []) {
     if (!filled(t.where) || !Array.isArray(t.props) || !t.props.length) {
       problems.push(`a touched entry needs where and props (the properties or attributes changed): ${JSON.stringify(t)}`);

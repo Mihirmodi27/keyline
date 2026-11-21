@@ -142,14 +142,14 @@ test("the detector's findings arrive on the law they cite, as leads, not verdict
   }
 });
 
-test("--only narrows a ledger to the rules a settling pass needs, and check holds it to that list", () => {
+test("--only narrows a ledger to the rules the recheck needs, and check holds it to that list", () => {
   const ledger = blank("type", { only: ["law-3", "type/dial-2"] });
   assert.deepEqual(ledger.items.map((it) => it.id), ["type/law-3", "type/dial-2"]);
   assert.deepEqual(verify(answered(ledger)).problems, []);
   assert.throws(() => items("type", { only: ["law-99"] }), /doesn't have: type\/law-99/);
 });
 
-test("a touched entry has to say which properties changed, so settling goes only where they're owned", () => {
+test("a touched entry has to say which properties changed, so the recheck goes only where they're owned", () => {
   const ledger = answered(blank("color"));
   ledger.touched = [{ where: "styles.css:12", what: "caption tier" }];
   assert.match(verify(ledger).problems.join(), /needs where and props/);
