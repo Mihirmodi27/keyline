@@ -19,7 +19,7 @@ Paths in these files are relative to this skill's folder. In shell commands it i
 | `sync` | Reconciles `DESIGN.md` with code that has moved |
 | `audit` | On a screen: a designer's ranked read. On the whole product: every page in a browser and every law in the code, with evidence, scored per domain, in one HTML report. Both score it out of 10 and say what would take it to 8–9 |
 | `smoke` | Uses the running product like a tester and reports broken flows with steps to reproduce |
-| `plan` | The `polish --deep` plan page: ranked changes with before and after sample screens, and the calls only the user can make |
+| `plan` | The `polish --deep` plan page: ranked fixes, optional changes and the questions only the user can answer, with before and after sample screens |
 | `type` | Scale, weights, leading, tracking, numerals, fonts |
 | `color` | Tokens, contrast, status colours, themes |
 | `layout` | Measure, spacing, radii, lines, z-index, breakpoints |
@@ -38,7 +38,7 @@ Users shouldn't need to know the commands. A project goes through Keyline in fou
 |---|---|---|
 | 1. Review | `audit` on one screen for a ranked read, or on the whole product for every law, scored | What's wrong, a design score and a ship score, and what would take it to 8–9, before anything is written down or changed |
 | 2. Set up | `init`, or `sync` when `DESIGN.md` already exists | `DESIGN.md`: the project's names, its preset, and the review's findings as `## Open issues` |
-| 3. Plan | `polish`, `polish --deep`, or one domain command when one domain holds the problem; each starts with a critique and both scores | Fast: the changes ranked in chat, with any calls. Deep: a plan page (`commands/plan.md`), with before and after sample screens |
+| 3. Plan | `polish`, `polish --deep`, or one domain command when one domain holds the problem; each starts with a critique and both scores | Fast: the fixes ranked in chat, with any optional changes and questions. Deep: a plan page (`commands/plan.md`), with before and after sample screens |
 | 4. Change | The same command, once the user approves | Only the approved changes, smoke-tested, a fresh score, and what was learned recorded back to `DESIGN.md`. Fast runs one round in one context; deep runs a worker per domain |
 
 Fast stops after one round and offers `--deep` below 8. Deep, below the target with work left, goes back to stage 3 with a new plan page, never a silent round (`commands/polish.md`). 8 out of 10 is the bar a screen clears before it ships (`commands/audit.md`, **The score out of 10**).
@@ -74,6 +74,7 @@ Then start nothing until the user picks. An approved plan is the user picking, a
 - **One component per job.** Before writing a button, field, dialog, card or any piece the product repeats, look under `## Components` in `DESIGN.md` and in the code for the one that does that job, and use it — with a new variant if this case differs. Write a new component only for a new job, and add it to the table.
 - **Measure, don't estimate.** Mechanical laws are checked by `<keyline>/scripts/check.mjs`; contrast comes from `<keyline>/scripts/contrast.mjs`; inventories from `<keyline>/scripts/scan.mjs`; counts from the code. A finding carries its evidence: a ratio, a count, a `file:line`.
 - **Laws hold under every preset; dials move between them.** A change that would break a law, or move a dial off the preset, is said out loud and asked about first, on the plan. When the user agrees, it goes under `## Decisions` with its date and reason.
+- **Taste is offered, not imposed.** A change of look whose answer depends on the design's theme goes on a plan as optional, never as a fix (`commands/plan.md`, **What's optional**).
 - **Keep what the design already chose.** An existing interface keeps its brand colour and gradients wherever they do a job, and its corners stay at least as round. Only a law removes something, and the report names that law: a pass that leaves the screen greyer or boxier than it found it has to say why.
 - **Under `polish --deep` and in the whole-product audit, every rule gets a verdict**: each law, dial row and checklist line, in a ledger that `scripts/ledger.mjs check` passes, with workers and models as `system/workers.md` says.
 - **Findings are not fixes.** `init`, `sync`, `audit`, `smoke` and `plan` change no code; they write only `DESIGN.md` and their reports.

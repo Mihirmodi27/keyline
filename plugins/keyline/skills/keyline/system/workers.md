@@ -63,7 +63,7 @@ Read these first, and work from them, not from memory:
 3. DESIGN.md: ## Profile, ## <Domain>, ## Decisions. A decision beats a dial.
    <No DESIGN.md yet: "There is no DESIGN.md. Judge against preset <assumed preset>, chosen because <reason>.">
 
-Approved changes for <domain> (from <report dir>/plan/plan.json): <for each: id, title, law, files, detail; the answer to any call it carries out>. Make these and no others.
+Approved changes for <domain> (from <report dir>/plan/plan.json): <for each: id, title, law, files, detail; the answer to any question it carries out>. Make these and no others.
 From the conversation: <what the user asked for and ruled out; decisions agreed this session that aren't in DESIGN.md yet>.
 
 Your ledger: <path>. Start from the findings attached to each row, answer every row, then run

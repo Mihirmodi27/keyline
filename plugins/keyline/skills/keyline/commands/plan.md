@@ -1,11 +1,11 @@
 # `/keyline plan`
 
-The page the user approves before `polish --deep` changes anything: the plan (`commands/polish.md`, **The plan**), with a before and after sample screen for each change. `polish --deep` makes one after its critique; run alone, `/keyline plan` makes one from the last critique of the target. Fast polish and the refining commands plan in chat instead.
+The page the user approves before `polish --deep` changes anything: the plan (`commands/polish.md`, **The plan**), with its fixes, optional changes and questions, and a before and after sample screen for each change. `polish --deep` makes one after its critique; run alone, `/keyline plan` makes one from the last critique of the target. Fast polish and the refining commands plan in chat instead.
 
 ## Inputs
 
 - **The critique's report folder**, `keyline-report/` unless the critique wrote elsewhere: its `shots/`, and `findings.json` with the ship score (`score`), the design score (`designScore`) and the findings behind every cap, each cap with its owner (`commands/audit.md`, **Caps**). With no critique of this target, or one without a smoke test or both scores, run the critique first (`commands/audit.md`, **One screen**).
-- **`DESIGN.md`**: the domains' sections and `## Decisions`. A change never undoes a decision.
+- **`DESIGN.md`**: the domains' sections and `## Decisions`. A change never undoes a decision, and an optional change a decision already answers isn't offered again (`commands/polish.md`, **Remembered answers**).
 
 ## Sample screens
 
@@ -58,11 +58,26 @@ Write `<report dir>/plan/plan.json`:
       "detail": "The bars fade in instead of growing when reduced motion is on.",
       "files": ["Chart.tsx"],
       "status": "proposed"
+    },
+    {
+      "id": "c3",
+      "kind": "optional",
+      "title": "Panels flat, no shadow",
+      "domain": "depth",
+      "law": "depth law 2",
+      "points": 0,
+      "why": "Shadowed panels are a valid style; flat reads calmer in a product.",
+      "detail": "The three settings panels keep their edge and lose the shadow.",
+      "files": ["Panel.tsx"],
+      "before": { "shot": "../shots/index--desktop-light.png", "box": { "x": 40, "y": 420, "w": 600, "h": 240 } },
+      "after":  { "shot": "after/shots/index--desktop-light.png", "box": { "x": 40, "y": 420, "w": 600, "h": 240 } },
+      "status": "proposed"
     }
   ],
   "calls": [
     {
       "id": "k1",
+      "kind": "question",
       "title": "Switch workspace",
       "why": "Button does nothing; broken before polish ran",
       "cap": 6,
@@ -71,6 +86,7 @@ Write `<report dir>/plan/plan.json`:
     },
     {
       "id": "k2",
+      "kind": "question",
       "title": "Bounce-rate alert, fifth in the feed",
       "why": "Nothing broken; a choice about order",
       "cap": 7,
@@ -86,33 +102,57 @@ Write `<report dir>/plan/plan.json`:
 }
 ```
 
-- A change's `status` is `proposed`, `approved`, `declined` or `done`.
+- A change's `kind` is `fix`, the default when it's left out, or `optional`. An optional change has `points: 0` and no `lifts`, a `why` (its row's line in **What's optional**, below) and, when the row names one, a `standard` (`"WCAG 1.4.11: 3:1 for control boundaries"`).
+- A change's `status` is `proposed`, `approved`, `declined` or `done`. The page shows a fix ticked and an optional change unticked until it's `approved`.
 - `points` is what a change lifts the score by. A change that clears a cap without moving the score has `points: 0` and the cap in `lifts` (`"cap 7"`); the page shows "Needed for cap 7".
 - `visible: false` marks a change the sample screens can't show, such as a reduced-motion branch. It has no `before` or `after`, and the page says "Nothing visible changes".
+- A call's `kind` is `question`. It may leave out `cap`, and then it has no score effect and needs its `options`, each saying what it `does`.
 - A call's `options` are its answers, each `{ id, label, does, lifts }`, where `lifts` is `true` when the answer clears the cap. Left out, they are `wire`, `honest` and `keep` (`commands/polish.md`, **The plan**). Give a call that isn't a dead control its own, as `k2` above.
 - A call's `answer` is one of its option ids, `null` until answered.
-- `after` counts a call as holding its cap while its answer is `null` or an option with `lifts: false`. It never sits above a cap the plan leaves standing.
+- `after` is the scores once the fixes land and the questions are answered. Optional changes don't count in it. It counts a call with a `cap` as holding it while its answer is `null` or an option with `lifts: false`, and never sits above a cap the plan leaves standing.
 - `approved` is the ISO date the user approved, `null` until then.
 
-Render it with `npx trykeyline plan <report dir>`, which writes `plan/plan.html`, needs no browser, and names any field it can't read. Look at the page yourself before showing it.
+Render it with `npx trykeyline plan <report dir>`, which writes `plan/plan.html`, needs no browser, and names any field it can't read. The page shows the three kinds as three groups in this order, each heading with its count: Fixes, Optional and Questions (`Fixes · 11`). Look at the page yourself before showing it.
+
+## What's optional
+
+A change is optional when it changes how the design looks, not whether a reader can use it. This table is the list, read by both modes of polish (`commands/polish.md`, **The plan**) and by the audit when it marks its findings (`commands/audit.md`). A change of one of these kinds goes on the plan as optional, with its row's line in `why`:
+
+| The change | From | Why it's a choice |
+|---|---|---|
+| Surface treatment: shadow or flat panels | Layout law 3; depth law 2 (a section panel is `elevation.flat`) and the depth dial "`elevation.flat` separates by" | Shadowed panels are a valid style. Flat reads calmer in a product, but either can be right for the design |
+| How the current item is marked: a tint, a rule or weight | Colour law 7 and the colour dial "Current location" | Each one shows the reader where they are. Which one fits is the theme's choice |
+| Decorative containers, such as logo tiles | Depth law 2 (an icon never sits in its own tile) | A tile adds a box but hides nothing from the reader. Whether the design wants it is taste |
+| Ornament, such as a dialog's icon | Depth law 1 (every dialog is the system's dialog) | Some people like icons. It changes the look, not what the dialog says |
+| How strongly controls are edged | Colour law 2 (an edge a user must see to operate a control) and `border.control` (`system/roles.md`) | It depends on the theme. Standard: WCAG 1.4.11 asks 3:1 for control boundaries, so the plan names it in `standard` and the choice is made knowing it |
+
+**Anything a reader is stopped by is never optional**, whatever row it seems to fit. These are always fixes:
+
+- text below its floor;
+- a target too small or out of reach;
+- a control that lies;
+- lost work with no undo;
+- the system contradicting itself: stray sizes, weights, raw colours.
+
+Only these rows are optional. Any other law gives a fix.
 
 ## Showing it
 
-When the agent can publish pages (an artifact, a doc), publish `plan.html`; otherwise give its path. In the chat beside it: both scores now and after, each call as a question with its answers, and any cap owned `app`. Then wait for the answer.
+When the agent can publish pages (an artifact, a doc), publish `plan.html`; otherwise give its path. In the chat beside it: both scores now and after the fixes, the optional changes by name, each question with its answers, and any cap owned `app`. Then wait for the answer.
 
 ## Recording the answer
 
 The user answers in the chat:
 
-- **Approve all:** every change `approved`, each call's `answer` as given, and `approved` set to today's date.
-- **Approve some:** the changes they chose `approved`, the rest `declined`, and `approved` set.
+- **Approve all:** every fix `approved`, and the optional changes the user names ("all, and flat panels"); the other optional changes `declined`. Each call's `answer` as given, and `approved` set to today's date.
+- **Approve some:** the fixes and optional changes they chose `approved`, the rest `declined`, and `approved` set.
 - **Send back:** change the plan as asked, shoot again what moved, and show the page again. Nothing is approved.
 
-Write the answers into `plan.json`, set `after` from the calls as answered, and render the page again, so it records what was agreed. A call answered with an option that doesn't lift its cap marks its findings `accepted` in `findings.json`. Then implementation makes the `approved` changes and nothing else, marking each `done` as it lands.
+Write the answers into `plan.json`, set `after` from the calls as answered, and render the page again, so it records what was agreed. An optional change the user answered in words, yes or no, also goes under `## Decisions` (`commands/polish.md`, **Remembered answers**). A call answered with an option that doesn't lift its cap marks its findings `accepted` in `findings.json`. Then implementation makes the `approved` changes and nothing else, marking each `done` as it lands.
 
 ## Without a browser
 
-Never skip the plan. With nothing to render, the critique left no report folder: write the plan to `keyline-report/plan/plan.json` all the same, with the scores from the code alone. The page has no sample screens: leave out `before` and `after`, and say plainly in the chat that the changes are described, not shown. The changes, the calls and the scores still go on it, and it still waits for approval.
+Never skip the plan. With nothing to render, the critique left no report folder: write the plan to `keyline-report/plan/plan.json` all the same, with the scores from the code alone. The page has no sample screens: leave out `before` and `after`, and say plainly in the chat that the changes are described, not shown. The fixes, the optional changes, the questions and the scores still go on it, and it still waits for approval.
 
 ## Scope
 
