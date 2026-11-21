@@ -30,15 +30,15 @@ Both modes plan the same way; fast says it in chat, deep on a page. Every item o
 
 - **Fixes**, ranked by the points they lift, highest first. Only a law puts a fix on the plan. Each names its law (`color law 3`) and its evidence (a ratio, a count, a `file:line`), says what the reader will see, in the project's names, and names the cap it clears, if any. A fix that moves a dial off the preset, or knowingly breaks a law, says so: approving it is the user's agreement, and it goes under `## Decisions` when it's made. Hold the fixes that reach the target and no more; the rest waits for the next plan.
 - **Optional changes**, each with its law, its evidence, what the reader would see, and its row's line on why it's a choice, with the standard beside it when the row names one. One the user approves is made like a fix, in its domain's pass.
-- **Questions**, one for every finding marked `question`, and one for every fix owned `call` (`commands/audit.md`, **Caps**), which is asked as a question that carries its cap: the owner decides how it's fixed. Each says what the control or content is, why it's asked, and the cap if it carries one. Each offers answers that fit it, and says what each answer does. A control that does nothing gets these three:
+- **Questions**, one for every finding marked `question`, and one for every fix owned `call` whose fix only the owner can choose, such as a top bar with no way to the nav on a phone, or an alert's place in the feed (`commands/audit.md`, **Caps**). That one is asked as a question that carries its cap. Each question says what the control or content is, why it's asked, and the cap if it carries one, and offers answers that fit it, each saying what it does. A dead control or placeholder link asked as a question (`commands/audit.md`, **Dead controls and placeholder links**) usually gets these three, and none of them moves the score:
 
-  | Answer | What polish does | Ship score |
-  |---|---|---|
-  | **Wire it** | Builds the smallest real behaviour: a link to a page that exists, a menu from data the page already has | Cap lifted |
-  | **Make it honest** | Removes the control, or disables it and says why: a patterns law 14 fix | Cap lifted |
-  | **Keep it** | Leaves it, and marks its findings `accepted` | Cap stays, named "by your choice" |
+  | Answer | What polish does |
+  |---|---|
+  | **Wire it** | Builds the smallest real behaviour: a link to a page that exists, a menu from data the page already has |
+  | **Make it honest** | Removes the control, or disables it and says why: a patterns law 14 fix |
+  | **Keep it** | Leaves it as it is |
 
-  A call that isn't a dead control, such as an order or a priority (an alert fifth in the feed), gets its own answers, each saying whether it lifts the cap: "Pin it above the feed" lifts it, "Keep the order" doesn't. The patterns pass carries out every answer that lifts a cap. A call not answered stays as it is, and so does its cap.
+  A question that carries a cap gets answers that each say whether they lift it: "Pin it above the feed" lifts it, "Keep the order" doesn't, and an answer that doesn't marks its findings `accepted`, so the cap stays, named "by your choice". The patterns pass carries out every answer that changes something. A question not answered stays as it is, and so does any cap it carries.
 - **A cap owned `app`** is neither a change nor a question. Say what would lift it: a running app, or a test account.
 - **Scores**: both now, and both expected after the fixes and the answered questions. The expected score never sits above a cap the plan leaves standing.
 
@@ -100,7 +100,7 @@ Polish improves the screen it's given; it doesn't move navigation or add feature
 **Report**, once at the end of the whole polish:
 
 - **The trail**: both scores at each round, with what earned each gain (design `5 → 8`, ship `5 → 8`).
-- **The verdict**: **Ready to ship** when the ship score reaches the bar, or **Below the bar**, held at the score by the cap or question named ("held at 6 by your choice to keep Switch workspace"). Never call a target below the bar ready, or finished.
+- **The verdict**: **Ready to ship** when the ship score reaches the bar, or **Below the bar**, held at the score by the cap or question named ("held at 7 by your choice to keep the feed's order"). Never call a target below the bar ready, or finished.
 - **The plan**: changes approved and changes made ("17 approved, 17 made").
 - **Per domain, in order**: what changed and why, in a line or two each. A domain with nothing to change says so. Under `--deep`, then what the recheck changed.
 - **What the smoke test found**, and what was fixed.

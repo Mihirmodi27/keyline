@@ -36,9 +36,9 @@ The table and the anchors are the same for both.
 | 3–4 | Broken for someone across the main task: text they can't read, a main flow they can't complete |
 | 1–2 | Broken across the board |
 
-**Caps.** Evidence holds the score down whatever the judgement says. Never score above the lowest cap that applies:
+**Caps.** Evidence holds the score down whatever the judgement says. Only an open fix sets a cap (**Fix, optional or question**, below). Never score above the lowest cap that applies:
 
-- **6** while any error is open, whether the audit, the smoke test or your own read found it. Text that fails contrast is always one. So is a single dead control, owned `call` when it was there before the run: it caps the score at 6, and 3–4 stays for a main task that's broken.
+- **6** while any error is open, whether the audit, the smoke test or your own read found it. Text that fails contrast is always one. So is a single dead control that's a fix (**Dead controls and placeholder links**, below), owned `call` when it was there before the run: it caps the score at 6, and 3–4 stays for a main task that's broken.
 - **7** while a law a reader feels is broken: any open warning (a machine warning you judge wrong is dismissed, with the reason, not ignored), and on the whole product any domain scoring 2.
 - **5** while a domain isn't working as a system: on the whole product, any domain scoring 0 or 1.
 - **7** when the score comes from the code alone. What the reader sees hasn't been looked at.
@@ -46,12 +46,25 @@ The table and the anchors are the same for both.
 **Every cap has an owner**, who can lift it. The report puts it on each cap as a chip:
 
 - **Polish can lift it** (`polish`): a law polish can fix. Contrast, type, layout, overflow and every other domain finding.
-- **Needs your call** (`call`): findings in `flow` and `runtime`, such as dead clicks, broken links, stuck states and console errors, and any finding marked `"owner": "call"`. Polish didn't cause them and doesn't build features unasked, so the plan asks (`commands/polish.md`, **The plan**).
+- **Needs your call** (`call`): findings in `flow` and `runtime`, such as dead clicks, broken links, stuck states and console errors, and any finding marked `"owner": "call"`. Polish didn't cause them and doesn't build features unasked, so the plan puts them to the owner (`commands/polish.md`, **The plan**).
 - **Needs a running app** (`app`): any finding marked `"owner": "app"`, such as a page behind sign-in with no test account, and the code-alone cap.
 
-A finding's own `owner` always wins over its domain's. The design score is held only under caps owned `polish`; the ship score under all of them. The domain scores count only what polish can lift too, so a page with three dead clicks can show patterns at 4 of 4: the clicks hold the ship score, as caps.
+A finding's own `owner` always wins over its domain's. The design score is held only under caps owned `polish`; the ship score under all of them. The domain scores count only fixes polish can lift, so a page with three dead clicks can show patterns at 4 of 4: the clicks hold the ship score, as caps, when they're fixes.
 
-**`accepted`** is how a call answered Keep it is recorded. The finding stays open, still caps the ship score, and the cap says "kept by your choice". It isn't a decision: `keep` (**Decisions already made**) records that a finding is wrong for the product and stops raising it, while `accepted` records that the user chose to ship with a real problem.
+**Fix, optional or question.** Every finding has a `kind`, one of the three a plan holds (`commands/polish.md`, **The plan**). Mark it `optional` when its change is a row of the taste table (`commands/plan.md`, **What's optional**), and `question` when the rule for dead controls below says so. Everything else is a `fix`, which a finding with no `kind` is too. Only fixes cap the scores and count in the domain scores. An optional finding never does, and neither does a question: a question carries a cap on the plan only when a fix behind it does.
+
+**Dead controls and placeholder links** are scored by what the control is:
+
+| The control is | Kind | Score |
+|---|---|---|
+| The only place its feature lives: a bell not repeated anywhere else, a workspace switcher | Question: wire it, or leave it | No change either way |
+| A repeat of something that works elsewhere | Fix: remove the repeat | Held until it's removed |
+| A link to a page that doesn't exist yet | Question: point it somewhere, or leave it | No change either way |
+| A control that says it does something it doesn't, such as a range that only relabels | Fix: make it do it, or stop saying it | Held until it's fixed |
+
+The smoke runner marks the first three (`commands/smoke.md`, **Fix or question**). The fourth is your judgement: a click can't tell that a control lies, so mark it a fix when you find one. An answer of "leave it" means leave it: nothing changes and the score doesn't move.
+
+**`accepted`** is how a question that carries a cap, answered Keep it, is recorded. The finding stays open, still caps the ship score, and the cap says "kept by your choice". It isn't a decision: `keep` (**Decisions already made**) records that a finding is wrong for the product and stops raising it, while `accepted` records that the user chose to ship with a real problem.
 
 **Consistency notes don't score.** A note that names what the project already has — the token a raw value equals (`*/raw-*` as info), a component copied or hand-rolled (`depth/component-copy`, `depth/hand-rolled`), a page that strays from its siblings (`*/stray-page`) — guides the next change and goes in the report, but costs no domain anything, in the draft or in your judgement. What the reader feels from the same cause (a corner that visibly doesn't match) is scored as that, from what you see.
 
@@ -77,13 +90,14 @@ At 8 or above, the section is **To reach 9**, or says what keeps it from 10 when
    - `node <keyline>/scripts/check.mjs --root <project root> --json <the screen's files>` adds the detector's findings with file and line.
 2. **Name what the screen is for and who reads it**, in one sentence. Everything below is measured against it.
 3. **Read it as its reader would, in order:** what the eye lands on first, second, third — and whether that order matches what matters. Then how it groups, what competes, what's missing, what's noise.
-4. **Tie each problem to a law**, by domain and number (`layout law 3`), so the fix is a rule rather than a taste. Where a named UX law explains *why* the reader feels it, name that too (`layout law 13, Fitts's law`) — it tells the owner the problem is about people, not preference. The names, and where Keyline holds each, are in `commands/ux-laws.md`.
+4. **Tie each problem to a law**, by domain and number (`layout law 3`), so the fix is a rule rather than a taste. Then mark its kind (**Fix, optional or question**). Where a named UX law explains *why* the reader feels it, name that too (`layout law 13, Fitts's law`) — it tells the owner the problem is about people, not preference. The names, and where Keyline holds each, are in `commands/ux-laws.md`.
 5. **Score it**, as **The score out of 10** says: the anchor first, then the caps, each with its owner. Write both scores into `<report dir>/findings.json` (`score`, `designScore`, `scoresDraft: false`) and re-render it with `npx trykeyline report <report dir>`.
 
 **Report:**
 
 - **The read** — two or three sentences: what the screen gets right, and the one thing that most undercuts it.
-- **Changes, most important first** — at most five. Each: what's wrong, as the reader feels it; the law; the evidence where there is a measurement (a ratio, a size, a `file:line`); the fix in a sentence, in the project's names; and the command that makes it (`/keyline layout`).
+- **Changes, most important first** — at most five, all fixes. Each: what's wrong, as the reader feels it; the law; the evidence where there is a measurement (a ratio, a size, a `file:line`); the fix in a sentence, in the project's names; and the command that makes it (`/keyline layout`).
+- **Optional and questions**, after the changes, one line each: an optional change with its line on why it's a choice, a question with what each answer does.
 - **Keep** — what's working and shouldn't be touched by the fixes.
 - **Score**: the design score and the ship score (`7 design · 6 ship`), the anchor's words, and each cap holding them down, with its owner.
 - **To reach 8–9** — as **The score out of 10** says.
@@ -128,9 +142,9 @@ Don't pad to five. Don't list what's fine as a problem to fix. The report folder
    - whether the copy keeps one voice (patterns law 23);
    - whether the page looks designed for its reader or assembled from a template.
 
-   Each judge answers every rule in its ledger and adds each problem to the ledger's `findings` (format in `system/reports.md`). When all six pass `ledger.mjs check`, `ledger.mjs merge` adds them to `findings.json`, as `system/workers.md` says. A finding has `kind: "audit"`, the domain, a rule id of your own (`layout/hierarchy`, `states/empty-missing`, `slop/template-feel`), the law, the page, a `selector` for the element whenever there is one (`system/reports.md` says why), and a `shot` and `box` when you can point at it. Where a UX law explains why the reader feels it, name it in `detail` (`commands/ux-laws.md`).
+   Each judge answers every rule in its ledger and adds each problem to the ledger's `findings` (format in `system/reports.md`). When all six pass `ledger.mjs check`, `ledger.mjs merge` adds them to `findings.json`, as `system/workers.md` says. A finding has its `kind` (**Fix, optional or question**), the domain, a rule id of your own (`layout/hierarchy`, `states/empty-missing`, `slop/template-feel`), the law, the page, a `selector` for the element whenever there is one (`system/reports.md` says why), and a `shot` and `box` when you can point at it. Where a UX law explains why the reader feels it, name it in `detail` (`commands/ux-laws.md`).
 
-4. **Judge the machine's findings too.** A measurement is a lead, not a verdict. A finding that is right by the numbers but wrong for this product gets `status: "dismissed"` with the reason in `detail`. Examples: an uppercase eyebrow under the `expressive` preset, which allows them; small text inside an illustration; a tap target the user has signed off. Never dismiss a contrast failure on text people read. A finding the report already marks `decided` is kept by a recorded decision: leave it as it is.
+4. **Judge the machine's findings too.** A measurement is a lead, not a verdict. A finding that is right by the numbers but wrong for this product gets `status: "dismissed"` with the reason in `detail`. Examples: an uppercase eyebrow under the `expressive` preset, which allows them; small text inside an illustration; a tap target the user has signed off. Never dismiss a contrast failure on text people read. A finding the report already marks `decided` is kept by a recorded decision: leave it as it is. Then mark each finding's kind (**Fix, optional or question**): the runner marks only dead clicks, so a measured change on the taste table, such as a control edge, comes to you as a fix.
 
 5. **Score each domain** 0–4 and replace the draft in `scores`:
 

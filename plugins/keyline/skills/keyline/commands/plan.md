@@ -31,7 +31,7 @@ Write `<report dir>/plan/plan.json`:
   "target": "/",
   "base": "http://localhost:4321",
   "now":   { "design": 5, "ship": 4 },
-  "after": { "design": 8, "ship": 6 },
+  "after": { "design": 8, "ship": 7 },
   "changes": [
     {
       "id": "c1",
@@ -79,9 +79,13 @@ Write `<report dir>/plan/plan.json`:
       "id": "k1",
       "kind": "question",
       "title": "Switch workspace",
-      "why": "Button does nothing; broken before polish ran",
-      "cap": 6,
+      "why": "The button does nothing, and it's the only place workspaces would be switched",
       "findings": ["f12"],
+      "options": [
+        { "id": "wire", "label": "Wire it", "does": "Opens a menu of the workspaces the page already lists" },
+        { "id": "honest", "label": "Make it honest", "does": "Removes the button until switching exists" },
+        { "id": "keep", "label": "Keep it", "does": "Leaves the button as it is" }
+      ],
       "answer": null
     },
     {
@@ -107,7 +111,7 @@ Write `<report dir>/plan/plan.json`:
 - `points` is what a change lifts the score by. A change that clears a cap without moving the score has `points: 0` and the cap in `lifts` (`"cap 7"`); the page shows "Needed for cap 7".
 - `visible: false` marks a change the sample screens can't show, such as a reduced-motion branch. It has no `before` or `after`, and the page says "Nothing visible changes".
 - A call's `kind` is `question`. It may leave out `cap`, and then it has no score effect and needs its `options`, each saying what it `does`.
-- A call's `options` are its answers, each `{ id, label, does, lifts }`, where `lifts` is `true` when the answer clears the cap. Left out, they are `wire`, `honest` and `keep` (`commands/polish.md`, **The plan**). Give a call that isn't a dead control its own, as `k2` above.
+- A call's `options` are its answers, each `{ id, label, does, lifts }`, where `lifts` is `true` when the answer clears the cap; a call without a cap leaves `lifts` out. A dead control's are usually `wire`, `honest` and `keep` (`commands/polish.md`, **The plan**), as `k1` above; a call that isn't one gets its own, as `k2`.
 - A call's `answer` is one of its option ids, `null` until answered.
 - `after` is the scores once the fixes land and the questions are answered. Optional changes don't count in it. It counts a call with a `cap` as holding it while its answer is `null` or an option with `lifts: false`, and never sits above a cap the plan leaves standing.
 - `approved` is the ISO date the user approved, `null` until then.
@@ -116,7 +120,7 @@ Render it with `npx trykeyline plan <report dir>`, which writes `plan/plan.html`
 
 ## What's optional
 
-A change is optional when it changes how the design looks, not whether a reader can use it. This table is the list, read by both modes of polish (`commands/polish.md`, **The plan**) and by the audit when it marks its findings (`commands/audit.md`). A change of one of these kinds goes on the plan as optional, with its row's line in `why`:
+A change is optional when it changes how the design looks, not whether a reader can use it. This table is the list, read by both modes of polish (`commands/polish.md`, **The plan**) and by the audit when it marks its findings (`commands/audit.md`, **Fix, optional or question**). A change of one of these kinds goes on the plan as optional, with its row's line in `why`:
 
 | The change | From | Why it's a choice |
 |---|---|---|
@@ -148,7 +152,7 @@ The user answers in the chat:
 - **Approve some:** the fixes and optional changes they chose `approved`, the rest `declined`, and `approved` set.
 - **Send back:** change the plan as asked, shoot again what moved, and show the page again. Nothing is approved.
 
-Write the answers into `plan.json`, set `after` from the calls as answered, and render the page again, so it records what was agreed. An optional change the user answered in words, yes or no, also goes under `## Decisions` (`commands/polish.md`, **Remembered answers**). A call answered with an option that doesn't lift its cap marks its findings `accepted` in `findings.json`. Then implementation makes the `approved` changes and nothing else, marking each `done` as it lands.
+Write the answers into `plan.json`, set `after` from the calls as answered, and render the page again, so it records what was agreed. An optional change the user answered in words, yes or no, also goes under `## Decisions` (`commands/polish.md`, **Remembered answers**). A call with a cap, answered with an option that doesn't lift it, marks its findings `accepted` in `findings.json`. Then implementation makes the `approved` changes and nothing else, marking each `done` as it lands.
 
 ## Without a browser
 
