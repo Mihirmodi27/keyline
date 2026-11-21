@@ -7,9 +7,11 @@
  *
  *   keyline plan [DIR] [--inline]      DIR defaults to keyline-report
  *
- * With --inline, each sample screen is cropped to its box and embedded in the
- * page as a data URI, so plan.html stands alone: published as an artifact, or
- * attached on its own. Without it, the page points at the shots beside it.
+ * Each sample screen is cropped to its box and enlarged to fill the page's
+ * column, one per row. With --inline, the crop is cut out of the shot here and
+ * embedded in the page as a data URI, so plan.html stands alone: published as
+ * an artifact, or attached on its own. Without it, the page points at the
+ * shots beside it.
  *
  * plan.json:
  *
@@ -28,7 +30,9 @@
  *
  *   id, title       "c1", "One readable quiet tier"
  *   law             the law it answers: "color law 3"
- *   points          what it adds to the score: 1, 0.5
+ *   points          what it adds to the score: 1, 0.5. A change worth 0 that
+ *                   a cap still needs says so with `lifts`: the page shows
+ *                   "Needed for cap 7" in place of "+0"
  *   detail          what changes, and where
  *   status          "proposed" | "approved" | "declined" | "done"
  *   domain, lifts, evidence, files
@@ -39,6 +43,9 @@
  *                   run on a scratch copy of the project); `box`
  *                   { x, y, w, h } crops it to the change, in CSS pixels, as
  *                   the report crops a finding
+ *   visible         optional: false when nothing a reader sees changes (a
+ *                   token rename, a fallback). The page says so, and the
+ *                   change has no `before` or `after`
  *
  * A Call, what only the owner can decide, such as a control that does nothing:
  *
@@ -46,10 +53,16 @@
  *   why             what's wrong: "Button does nothing; broken before polish ran"
  *   cap             the ship score it holds the page to while kept: 6
  *   findings        the findings it answers, by id: ["f12"]
- *   answer          null (not yet) | "wire" | "honest" | "keep"
+ *   options         optional: the answers it offers, when the three below
+ *                   don't fit, each { id, label, does, lifts }: `does` says
+ *                   what polish does for it, `lifts` whether it lifts the cap
+ *                   (true) or holds it (false). Ids unique within the call
+ *   answer          null (not yet), or one of its options' ids: by default
+ *                   "wire", "honest" (both lift the cap) or "keep" (holds it)
  *
  * The projected ship score is `after.ship`, held under the cap of every call
- * kept or not yet answered: a call left null counts as kept.
+ * not yet answered, or answered with an option that doesn't lift its cap: a
+ * call left null counts as kept.
  */
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, relative, resolve } from "node:path";
@@ -58,12 +71,18 @@ import { PAGE_STYLE, SHOT_STYLE, crop, esc, shotFigure } from "./report.mjs";
 
 export const CHANGE_STATUSES = ["proposed", "approved", "declined", "done"];
 
-/** The three answers to a call: what polish does for each, and what it does to the ship score. */
-export const ANSWERS = {
-  wire: { label: "Wire it", does: "Polish builds the smallest real behaviour: a link to a page that exists, a menu from data the page has.", score: () => "Cap lifted." },
-  honest: { label: "Make it honest", does: "Polish removes the control, or disables it and says why: a design fix, under patterns law 14.", score: () => "Cap lifted." },
-  keep: { label: "Keep it", does: "Polish leaves it, and records your decision with its date.", score: (cap) => `The ship score stays at ${fmt(cap)} at most, named “by your choice”.` },
-};
+/** The three answers a call offers unless it names its own `options`: what polish does for each, and whether it lifts the call's cap. */
+export const ANSWERS = [
+  { id: "wire", label: "Wire it", does: "Polish builds the smallest real behaviour: a link to a page that exists, a menu from data the page has.", lifts: true },
+  { id: "honest", label: "Make it honest", does: "Polish removes the control, or disables it and says why: a design fix, under patterns law 14.", lifts: true },
+  { id: "keep", label: "Keep it", does: "Polish leaves it, and records your decision with its date.", lifts: false },
+];
+
+/** The answers a call offers: its own, or the three. */
+export const optionsOf = (k) => k.options ?? ANSWERS;
+
+/** Whether a call holds its cap: not answered yet, or answered with an option that doesn't lift it. */
+export const holdsCap = (k) => k.answer == null || optionsOf(k).find((o) => o.id === k.answer)?.lifts === false;
 
 /** The instruction the page ends on: approval happens in the chat, never on the page. */
 export const ASK = "Approve, choose changes, or send back: answer in the chat.";
@@ -134,10 +153,12 @@ export function planProblems(plan) {
     if (!CHANGE_STATUSES.includes(c.status)) say(where, "status", `must be one of ${CHANGE_STATUSES.join(", ")}, got ${show(c.status)}`);
     for (const field of ["domain", "lifts", "evidence"]) if (c[field] != null && typeof c[field] !== "string") say(where, field, `must be a string when given, got ${show(c[field])}`);
     if (c.files != null && !(Array.isArray(c.files) && c.files.every(isText))) say(where, "files", `must be a list of paths when given, got ${show(c.files)}`);
+    if (c.visible != null && typeof c.visible !== "boolean") say(where, "visible", `must be true or false when given, got ${show(c.visible)}`);
     for (const side of ["before", "after"]) {
       const s = c[side];
       if (s == null) continue;
-      if (!isObject(s)) say(where, side, `must be { "shot": path, "box": { x, y, w, h } } when given, got ${show(s)}`);
+      if (c.visible === false) say(where, side, "must be left out when visible is false: nothing a reader sees changes, so there's no screen to show");
+      else if (!isObject(s)) say(where, side, `must be { "shot": path, "box": { x, y, w, h } } when given, got ${show(s)}`);
       else {
         if (!isText(s.shot)) say(where, `${side}.shot`, "must be the path of a screenshot, relative to plan.json");
         if (s.box != null && !isBox(s.box)) say(where, `${side}.box`, `must be { x, y, w, h } in the shot's CSS pixels, w and h above 0, got ${show(s.box)}`);
@@ -151,11 +172,36 @@ export function planProblems(plan) {
     if (k.why != null && typeof k.why !== "string") say(where, "why", `must be a string when given, got ${show(k.why)}`);
     if (!isScore(k.cap)) say(where, "cap", `must be the ship score it holds while kept, a number from 0 to 10, got ${show(k.cap)}`);
     if (k.findings != null && !(Array.isArray(k.findings) && k.findings.every(isText))) say(where, "findings", `must be a list of finding ids when given, got ${show(k.findings)}`);
-    if (k.answer != null && !Object.hasOwn(ANSWERS, k.answer)) say(where, "answer", `must be null, ${Object.keys(ANSWERS).map((a) => `"${a}"`).join(", ")}, got ${show(k.answer)}`);
+    if (k.options != null) optionProblems(k.options, (field, rule) => say(where, field, rule));
+    // The answer is one the call offers: its own options when it lists them, the three otherwise.
+    const offered = [...new Set((Array.isArray(k.options) ? k.options : ANSWERS).filter((o) => isObject(o) && isText(o.id)).map((o) => o.id))];
+    if (k.answer != null && !offered.includes(k.answer)) say(where, "answer", `must be ${["null", ...offered.map((id) => JSON.stringify(id))].join(", ")}, got ${show(k.answer)}`);
   }
 
   if (plan.approved != null && !(typeof plan.approved === "string" && !Number.isNaN(Date.parse(plan.approved)))) say("", "approved", `must be null, or the ISO date it was approved (2026-11-21), got ${show(plan.approved)}`);
   return problems;
+}
+
+/** What's wrong with a call's own `options`, each said through `say(field, rule)`. */
+function optionProblems(options, say) {
+  if (!Array.isArray(options) || !options.length) {
+    say("options", `must be a list of { "id", "label", "does", "lifts" } when given, at least one, got ${show(options)}`);
+    return;
+  }
+  const ids = new Map();
+  options.forEach((o, i) => {
+    const at = `options[${i}]`;
+    if (!isObject(o)) {
+      say(at, `must be { "id", "label", "does", "lifts" }, got ${show(o)}`);
+      return;
+    }
+    if (!isText(o.id)) say(`${at}.id`, "must be a non-empty string");
+    else if (ids.has(o.id)) say(`${at}.id`, `${JSON.stringify(o.id)} is already used by options[${ids.get(o.id)}]: option ids must be unique within a call`);
+    else ids.set(o.id, i);
+    if (!isText(o.label)) say(`${at}.label`, "must be a non-empty string");
+    if (!isText(o.does)) say(`${at}.does`, "must say what polish does for this answer, a non-empty string");
+    if (typeof o.lifts !== "boolean") say(`${at}.lifts`, `must be true (the answer lifts the cap) or false (it holds it), got ${show(o.lifts)}`);
+  });
 }
 
 /** Read and check `dir/plan/plan.json`. Throws a PlanError when it's missing, isn't JSON, or breaks the format. */
@@ -178,16 +224,24 @@ export const rankChanges = (changes) => [...changes].sort((a, b) => b.points - a
 
 /**
  * The ship score the plan reaches: `after.ship`, held under the cap of every
- * call kept or not yet answered (an unanswered call counts as kept). `held`
+ * call that holds it (holdsCap: an unanswered call counts as kept). `held`
  * are the calls that hold it lower than `after.ship` would be without them.
  */
 export function projectShip(plan) {
-  const held = plan.calls.filter((k) => (k.answer == null || k.answer === "keep") && k.cap < plan.after.ship);
+  const held = plan.calls.filter((k) => holdsCap(k) && k.cap < plan.after.ship);
   return { ship: Math.min(plan.after.ship, ...held.map((k) => k.cap)), held };
 }
 
-/** The narrowest crop of a sample screen, in shot pixels: half the report's, since two sit side by side. */
-const SAMPLE_CROP = 640;
+/**
+ * The narrowest crop of a sample screen, and the margin kept around its box,
+ * in shot pixels. Each sample fills the page's column, one per row, so the
+ * crop's width decides how large the change reads: a phone's width shows on a
+ * phone at its own size, and in the 832px desktop column at about twice, large
+ * enough to see a caption's colour change.
+ */
+const SAMPLE_CROP = 390;
+const SAMPLE_PAD = 32;
+const SAMPLE = { minWidth: SAMPLE_CROP, pad: SAMPLE_PAD, fill: true };
 
 /** A plan.html with its screens embedded past this is too big to publish or attach comfortably: --inline warns. */
 export const INLINE_LIMIT = 5 * 1024 * 1024;
@@ -204,13 +258,13 @@ const dataUri = (bytes, type) => `data:${type};base64,${bytes.toString("base64")
 function embedded(file, size, box, whole) {
   const bytes = readFileSync(file);
   if (size && box) {
-    const c = crop(box, size, SAMPLE_CROP);
+    const c = crop(box, size, SAMPLE_CROP, SAMPLE_PAD);
     const region = { x: Math.floor(c.x), y: Math.floor(c.y), w: Math.floor(c.w), h: Math.floor(c.h) };
     const cut = cropPng(bytes, region);
-    if (cut) return shotFigure({ path: dataUri(cut, "image/png"), width: region.w, height: region.h }, { ...box, x: box.x - region.x, y: box.y - region.y }, { minWidth: SAMPLE_CROP, link: false });
+    if (cut) return shotFigure({ path: dataUri(cut, "image/png"), width: region.w, height: region.h }, { ...box, x: box.x - region.x, y: box.y - region.y }, { ...SAMPLE, link: false });
   }
   whole.push(file);
-  return shotFigure({ path: dataUri(bytes, MEDIA_TYPES[extname(file).toLowerCase()] ?? "application/octet-stream"), ...size }, box, { minWidth: SAMPLE_CROP, link: false });
+  return shotFigure({ path: dataUri(bytes, MEDIA_TYPES[extname(file).toLowerCase()] ?? "application/octet-stream"), ...size }, box, { ...SAMPLE, link: false });
 }
 
 /**
@@ -228,30 +282,42 @@ function sample(side, label, screens) {
   const size = pngSize(file);
   // A shot whose size can't be read can't be cropped: shown whole.
   const box = size ? side.box : null;
-  const shown = screens.inline ? embedded(file, size, box, screens.whole) : shotFigure({ path: side.shot, ...size }, box, { minWidth: SAMPLE_CROP });
+  const shown = screens.inline ? embedded(file, size, box, screens.whole) : shotFigure({ path: side.shot, ...size }, box, SAMPLE);
   return `<figure class="sample">${shown}${caption}</figure>`;
 }
 
 const STATUS_WORDS = { proposed: "Proposed", approved: "Approved", declined: "Declined", done: "Done" };
 
+/** Before and after, one per row; a change nothing visible marks says so; one without its screens yet, that they're to come. */
+function samples(c, screens) {
+  if (c.visible === false) return `<p class="item__invisible">Nothing visible changes</p>`;
+  if (!c.before && !c.after) return `<p class="sample__none sample__none--both">No sample screen yet</p>`;
+  return `<div class="pair">${sample(c.before, "Before", screens)}${sample(c.after, "After", screens)}</div>`;
+}
+
 function changeItem(c, rank, screens) {
-  const meta = [`+${fmt(c.points)}`, c.lifts && `lifts ${c.lifts}`, c.law].filter(Boolean);
+  // A change worth no points that a cap still needs says which, rather than "+0".
+  const needed = c.points === 0 && c.lifts;
+  const meta = [needed ? `Needed for ${c.lifts}` : `+${fmt(c.points)}`, !needed && c.lifts && `lifts ${c.lifts}`, c.law].filter(Boolean);
   const files = c.files?.length ? `<p class="item__files">${c.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</p>` : "";
   return `<article class="item" id="${esc(c.id)}">
 <header class="item__head"><span class="item__rank">${rank}</span><h3 class="item__title">${esc(c.title)}</h3><span class="status status--${esc(c.status)}">${STATUS_WORDS[c.status]}</span></header>
 <p class="item__meta">${meta.map((m) => `<span>${esc(m)}</span>`).join("")}<code>${esc(c.id)}</code></p>
 <p class="item__detail">${esc(c.detail)}</p>
 ${c.evidence ? `<p class="item__evidence"><span>Measured</span> ${esc(c.evidence)}</p>` : ""}
-${c.before || c.after ? `<div class="pair">${sample(c.before, "Before", screens)}${sample(c.after, "After", screens)}</div>` : `<p class="sample__none sample__none--both">No sample screen yet</p>`}
+${samples(c, screens)}
 ${files}</article>`;
 }
 
-/** A call: its cap, what each answer does, and the answer given. `standalone` pages don't link to the report beside them. */
+/** What an answer does to the ship score. */
+const outcome = (o, cap) => (o.lifts ? "Cap lifted." : `The ship score stays at ${fmt(cap)} at most, named “by your choice”.`);
+
+/** A call: its cap, what each of its answers does, and the answer given. `standalone` pages don't link to the report beside them. */
 function callItem(k, { standalone }) {
-  const answers = Object.entries(ANSWERS)
-    .map(([key, a]) => {
-      const chosen = k.answer === key;
-      return `<div class="answer${chosen ? " answer--chosen" : ""}"><dt>${esc(a.label)}${chosen ? ` <span class="answer__mark">Your answer</span>` : ""}</dt><dd>${esc(a.does)} <span class="answer__score">${esc(a.score(k.cap))}</span></dd></div>`;
+  const answers = optionsOf(k)
+    .map((o) => {
+      const chosen = k.answer === o.id;
+      return `<div class="answer${chosen ? " answer--chosen" : ""}"><dt>${esc(o.label)}${chosen ? ` <span class="answer__mark">Your answer</span>` : ""}</dt><dd>${esc(o.does)} <span class="answer__score">${esc(outcome(o, k.cap))}</span></dd></div>`;
     })
     .join("");
   const finding = (id) => (standalone ? `<code>${esc(id)}</code>` : `<a href="../index.html#${esc(id)}"><code>${esc(id)}</code></a>`);
@@ -303,22 +369,23 @@ const STYLE = `${PAGE_STYLE}${SHOT_STYLE}
 .item__files{display:flex;flex-wrap:wrap;gap:4px 10px;margin:12px 0 0;font-size:13px;color:var(--faint);overflow-wrap:anywhere}
 .item__files a{color:inherit}
 .item__pending{margin:12px 0 0;font-size:14px;color:var(--warn)}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.pair{display:grid;gap:20px;margin-top:16px}
 .sample{display:flex;flex-direction:column;margin:0;min-width:0}
-.sample .shot{margin-top:0}
+.sample .shot{margin-top:0;max-height:none}
 .sample figcaption{margin-top:6px;font-size:13px;color:var(--faint)}
 .sample__none{flex:1;display:grid;place-items:center;min-height:96px;padding:12px;border-radius:12px;border:.5px dashed var(--faint);background:var(--chip);font-size:13px;color:var(--muted);text-align:center}
 .sample__none--both{min-height:56px;margin:16px 0 0}
+.item__invisible{margin:12px 0 0;font-size:14px;color:var(--muted)}
 .answers{margin:14px 0 0;font-size:14px}
 .answer{display:grid;grid-template-columns:10em minmax(0,1fr);gap:2px 16px;padding:8px 0 8px 12px;border-left:2px solid var(--line)}
 .answer--chosen{border-left-color:var(--fg)}
 .answer dt{font-weight:500}
 .answer dd{margin:0;color:var(--muted)}
 .answer__mark{display:inline-block;margin-left:4px;font-size:12px;font-weight:400;padding:0 8px;border-radius:999px;color:var(--bg);background:var(--fg)}
-.answer__score{color:var(--fg)}
+.answer__score{display:block;color:var(--fg)}
 .projection{padding-top:24px;border-top:.5px solid var(--line)}
 .ask{margin:32px 0 0;font-size:16px;font-weight:500;letter-spacing:-.01em}
-@media (max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}.answer{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.sample .shot{margin:0 -24px;border-radius:0;border-width:.5px 0}.answer{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.now{grid-template-columns:minmax(0,1fr)}.now>div+div{margin-top:20px;padding:20px 0 0;border-left:0;border-top:.5px solid var(--line)}}
 @media print{.item{break-inside:avoid}}
 `;

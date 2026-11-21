@@ -61,6 +61,22 @@ test("the domain scores' caps are polish's: a weak domain holds both scores", ()
   assert.equal(designScore({ ...all(4), layout: 1 }, [deadClick]), 5);
 });
 
+test("a domain at 2 caps a run over more than one page only: one screen isn't the whole product", () => {
+  const scores = { ...all(4), type: 2, color: 2 };
+  const felt = (caps) => caps.filter((c) => /a law a reader feels is broken in/.test(c.why));
+  assert.deepEqual(felt(scoreCaps(scores, [], { pages: 2 })), [{ max: 7, owner: "polish", why: "a law a reader feels is broken in type, colour" }]);
+  assert.deepEqual(felt(scoreCaps(scores, [], { pages: 1 })), []);
+  assert.equal(draftScore(scores, [], { pages: 1 }), 8.5, "2 + 2 × 20/6, to the half point, and no cap");
+  assert.equal(draftScore(scores, [], { pages: 3 }), 7);
+  assert.equal(designScore(scores, [], { pages: 1 }), draftScore(scores, [], { pages: 1 }));
+  // A domain at 1 still caps one screen: it isn't working as a system anywhere.
+  assert.deepEqual(scoreCaps({ ...all(4), type: 1 }, [], { pages: 1 }).map((c) => c.max), [5]);
+  // The report draws its caps the same way, from the pages the run covers.
+  const run = { version: 1, kind: "audit", title: "T", finished: "2026-11-21T10:00:00.000Z", scores, score: 8.5, designScore: 8.5, findings: [] };
+  assert.doesNotMatch(render({ ...run, pages: [{ route: "/", shots: {} }] }), /a law a reader feels is broken in/);
+  assert.match(render({ ...run, pages: [{ route: "/", shots: {} }, { route: "/a", shots: {} }] }), /At most 7: a law a reader feels is broken in type, colour/);
+});
+
 const base = { version: 1, kind: "audit", title: "T", pages: [], finished: "2026-11-21T10:00:00.000Z", scores: all(4), scoresDraft: true };
 
 test("the report shows the design score and the ship score, each cap with who can lift it", () => {

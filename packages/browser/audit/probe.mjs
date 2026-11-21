@@ -10,11 +10,14 @@
  * checks run depends on the pass: contrast in every theme, target size and
  * overflow at phone width, structure, type, copy and slop once per page.
  *
+ * `floor` is the readable floor in px, from the preset that judges the page
+ * (audit.mjs's typeFloor): 12 when none is given.
+ *
  * Everything here is a measurement a machine can make. Judgement (hierarchy,
  * grouping, whether a box should exist, whether the copy sounds like the
  * product) is the agent's, from the screenshots, written into the same report.
  */
-export function auditProbe({ viewport, theme, firstPass, limit = 12 }) {
+export function auditProbe({ viewport, theme, firstPass, floor = 12, limit = 12 }) {
   const out = [];
   const { sel, box, measurable: visible, label: accessibleName, overflow } = window.__kl;
   const push = (f) => out.push(f);
@@ -129,10 +132,11 @@ export function auditProbe({ viewport, theme, firstPass, limit = 12 }) {
     .sort((a, b) => a.r - b.r)
     .slice(0, limit)
     .forEach((g) =>
+      // Text under its contrast floor is always an error, whatever the ratio: colour law 3, the ladder clears the floor.
       push({
         rule: "color/contrast",
-        law: "color law 2",
-        severity: g.r < 3 ? "error" : "warning",
+        law: "color law 3",
+        severity: "error",
         title: g.r < 3 ? "Text too faint to read" : "Text below its contrast floor",
         detail: `"${g.sample}" and ${g.count - 1 || "no"} other${g.count === 2 ? "" : "s"} like it: ${g.fg} on ${g.bg} at ${Math.round(g.size)}px.`,
         evidence: `${g.r.toFixed(2)}:1, needs ${g.floor}:1`,
@@ -251,8 +255,8 @@ export function auditProbe({ viewport, theme, firstPass, limit = 12 }) {
       const s = Math.round(parseFloat(cs.fontSize) * 2) / 2;
       sizes.set(s, (sizes.get(s) ?? 0) + 1);
       weights.add(Number(cs.fontWeight) || 400);
-      if (s < 12 && !el.closest("sup, sub, svg") && tiny++ < 3)
-        push({ rule: "type/tiny-text", law: "type law 1", severity: "warning", title: "Text below the 12px floor", detail: `"${el.textContent.trim().slice(0, 40)}" is set at ${s}px.`, evidence: `${s}px`, selector: sel(el), box: box(el) });
+      if (s < floor && !el.closest("sup, sub, svg") && tiny++ < 3)
+        push({ rule: "type/tiny-text", law: "type law 1", severity: "warning", title: `Text below the ${floor}px floor`, detail: `"${el.textContent.trim().slice(0, 40)}" is set at ${s}px.`, evidence: `${s}px`, selector: sel(el), box: box(el) });
     }
     // Display sizes (32px and up) are their own tier; the ladder is what sits under them.
     const ladder = [...sizes.keys()].filter((s) => s < 32).sort((a, b) => a - b);

@@ -8,8 +8,9 @@
  * statuses, console errors, uncaught exceptions and failed requests. Callers
  * pass `probes` to measure more inside each page and `judge` to turn what they
  * measured into findings: the audit and the smoke test are both a walk plus
- * their own probes and judges. `probeFor(viewport, theme, route)` adds probes
- * that depend on the pass.
+ * their own probes and judges. `probeFor(viewport, theme, route, file)` adds
+ * probes that depend on the pass or the page, `file` being the page's source
+ * file when the router names one.
  */
 import { add, at, newRun } from "./findings.mjs";
 import { THEMES, openPass, shotKey, visit } from "./capture.mjs";
@@ -79,7 +80,7 @@ export async function walk({
         for (let i = 0; i < queue.length; i++) {
           const route = queue[i];
           log(`  ${viewport} ${theme}  ${route}`);
-          const v = await visit(context, { base, route, out, viewport, theme, probes: probeFor ? [...probes, ...probeFor(viewport, theme, route)] : probes });
+          const v = await visit(context, { base, route, out, viewport, theme, probes: probeFor ? [...probes, ...probeFor(viewport, theme, route, sourceOf.get(route))] : probes });
           if (first) {
             for (const link of v.links) {
               if (!known.has(link) && known.size < limit && allow(link)) {

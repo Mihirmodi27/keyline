@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { carryTrails, draftScores, placePages, scoreDomain, run } from "../audit.mjs";
+import { carryTrails, draftScores, placePages, scoreDomain, run, typeFloor } from "../audit.mjs";
 import { compareRuns } from "../browse/compare.mjs";
 import { newRun } from "../browse/findings.mjs";
 import { render } from "../browse/report.mjs";
@@ -98,6 +98,7 @@ const SLOPPY = `<!doctype html><html><head><meta charset="utf-8"><meta name="vie
   .hero { height: 420px; background: linear-gradient(135deg, rgb(124, 58, 237), rgb(79, 70, 229)); }
   .grad { background: linear-gradient(90deg, #f0f, #0ff); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 48px; }
   .faint { color: #c8c8c8; font-size: 14px; }
+  .quiet { color: #888; font-size: 14px; }
   .tiny { font-size: 10px; }
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; }
@@ -106,6 +107,7 @@ const SLOPPY = `<!doctype html><html><head><meta charset="utf-8"><meta name="vie
 </style></head><body>
 <div class="hero"><h1 class="grad">Unlock the power of seamless work</h1></div>
 <p class="faint">Updated two minutes ago by the system.</p>
+<p class="quiet">A caption under its floor, though not by much.</p>
 <p class="tiny">Small print nobody can read.</p>
 <button class="icon-btn"></button>
 <a href="/x">Click here</a>
@@ -150,6 +152,14 @@ test("the audit finds the problems planted in a page", { timeout: 120000 }, asyn
   }
   assert.ok(report.findings.some((f) => f.rule === "layout/viewport-meta" && f.page === "/x"), "the page with no viewport tag is the one flagged");
   assert.ok(!report.findings.some((f) => f.rule === "layout/viewport-meta" && f.page === "/"));
+  // Text under its contrast floor is an error citing colour law 3, however near the floor it sits.
+  const quiet = report.findings.find((f) => f.rule === "color/contrast" && /under its floor/.test(f.detail));
+  assert.ok(quiet, "the #888 caption is measured");
+  assert.equal(quiet.evidence, "3.54:1, needs 4.5:1");
+  assert.equal(quiet.severity, "error");
+  assert.ok(report.findings.filter((f) => f.rule === "color/contrast").every((f) => f.severity === "error" && f.law === "color law 3"));
+  // With no DESIGN.md, the readable floor is 12px.
+  assert.ok(report.findings.some((f) => f.rule === "type/tiny-text" && f.title === "Text below the 12px floor" && f.evidence === "10px"));
   // Text inside role="img" is an illustration: not measured.
   assert.ok(!report.findings.some((f) => f.rule === "color/contrast" && /inside a picture/.test(f.detail)));
   // A page without a dark theme isn't reported twice.
@@ -178,6 +188,33 @@ test("placePages: each page takes its area's preset, by its source file or else 
   ]);
   run.findings.push({ id: "f1", rule: "layout/hierarchy", title: "Flat", page: "/about", severity: "warning", status: "open", domain: "layout" });
   assert.match(render(run), /<small class="area">expressive · app\/\(marketing\)\/\*\*<\/small>/);
+});
+
+test("the readable floor is the preset's, from the type guide's dials: 11px under product, 12px otherwise", () => {
+  assert.equal(typeFloor("product"), 11);
+  assert.equal(typeFloor("editorial"), 12);
+  assert.equal(typeFloor("expressive"), 12);
+  assert.equal(typeFloor(null), 12);
+  assert.equal(typeFloor(undefined), 12);
+});
+
+test("the audit holds each page's type to its preset's floor", { timeout: 120000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
+  const site = mkdtempSync(join(tmpdir(), "keyline-audit-floor-"));
+  writeFileSync(join(site, "DESIGN.md"), "## Profile\n\n| | |\n|---|---|\n| Preset | `product` |\n");
+  writeFileSync(
+    join(site, "index.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Floor</title></head>
+<body><main><h1>Floor</h1><p style="font-size:11px">A column head at the product floor</p><p style="font-size:10px">A footnote under it</p></main></body></html>`,
+  );
+  const out = mkdtempSync(join(tmpdir(), "keyline-audit-floor-out-"));
+  await run(["--serve", site, "--quick", "--no-check", "--out", out]);
+  const report = JSON.parse(readFileSync(join(out, "findings.json"), "utf8"));
+  assert.equal(report.pages[0].preset, "product");
+  const tiny = report.findings.filter((f) => f.rule === "type/tiny-text");
+  assert.deepEqual(tiny.map((f) => [f.title, f.evidence]), [["Text below the 11px floor", "10px"]], "11px clears the product floor; 10px doesn't");
 });
 
 test("consistency notes don't cost a domain's draft; other notes and a raw colour's warning still do", () => {

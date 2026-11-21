@@ -143,8 +143,10 @@ test("keyline plan renders plan.html: changes ranked by points, the calls, the p
   assert.equal(projectShip({ ...PLAN, calls: [{ ...PLAN.calls[1], answer: "keep" }] }).ship, 7);
 
   // The crop is the report's: the shot as a background, sized and offset to the box, the box outlined.
-  assert.match(html, /aspect-ratio:744\/324;background-image:url\('\.\.\/shots\/index--desktop-light\.png'\);background-size:193\.548% auto/);
-  assert.match(html, /<span class="shot__mark" style="left:5\.376%;top:22\.222%;width:80\.645%;height:55\.556%"><\/span>/);
+  // Tighter than the report's, 32px around the box and at least a phone's width, and enlarged to fill the column: no max-width.
+  assert.match(html, /class="shot" href="\.\.\/shots\/index--desktop-light\.png" target="_blank" rel="noopener" style="aspect-ratio:664\/266;background-image:url\('\.\.\/shots\/index--desktop-light\.png'\);background-size:216\.867% auto/);
+  assert.match(html, /<span class="shot__mark" style="left:4\.819%;top:16\.165%;width:90\.361%;height:67\.669%"><\/span>/);
+  assert.doesNotMatch(html, /class="shot"[^>]*max-width/, "a sample fills its column");
   assert.match(html, /background-image:url\('after\/shots\/index--desktop-light\.png'\)/);
   // A sample screen not made yet is a placeholder, never a link to a missing file.
   assert.equal(html.match(/No sample screen yet/g)?.length, 1);
@@ -182,12 +184,12 @@ test("plan --inline embeds each screen cropped to its box, so plan.html stands a
   assert.doesNotMatch(html, /\.\.\/shots\/|after\/shots\/|\.\.\/index\.html|href=/, "nothing points beside the page");
   const images = [...html.matchAll(/url\('data:image\/png;base64,([^']+)'\)/g)].map((m) => Buffer.from(m[1], "base64"));
   assert.equal(images.length, 3, "two befores and one after; the missing after stays a placeholder");
-  // Only the crop the page shows, 744 × 324 at x 0, y 128 (as the test above measures it), not the 1440 × 900 shot.
-  for (const image of images) assert.deepEqual(pngHeader(image), { width: 744, height: 324 });
+  // Only the crop the page shows, 664 × 266 at x 8, y 157 (as the test above measures it), not the 1440 × 900 shot.
+  for (const image of images) assert.deepEqual(pngHeader(image), { width: 664, height: 266 });
   const before = decodePng(images[0]);
-  assert.deepEqual(pixelAt(before, 10, 10), where(10, 138));
+  assert.deepEqual(pixelAt(before, 10, 10), where(18, 167));
   // Shown whole, the box outlined where it falls in the crop: the same place as on the full shot.
-  assert.match(html, /aspect-ratio:744\/324;background-image:url\('data:image\/png;base64,[^']+'\);background-size:100\.000% auto;background-position:0% 0%"><span class="shot__mark" style="left:5\.376%;top:22\.222%;width:80\.645%;height:55\.556%">/);
+  assert.match(html, /style="aspect-ratio:664\/266;background-image:url\('data:image\/png;base64,[^']+'\);background-size:100\.000% auto;background-position:0% 0%"><span class="shot__mark" style="left:4\.819%;top:16\.165%;width:90\.361%;height:67\.669%">/);
   assert.match(html, /<code>f12<\/code>/);
 
   // Past the limit, it says so.
@@ -207,6 +209,93 @@ test("plan --inline embeds a shot it can't crop whole, and names it when the pag
   assert.ok(whole, "the shot with no box goes in whole");
   assert.deepEqual(pngHeader(Buffer.from(whole[1], "base64")), { width: 1440, height: 900 });
   assert.match(warned[0], /1 screen went in whole, not cropped: \.\.\/shots\/index--desktop-light\.png\.$/);
+});
+
+test("a change worth no points that a cap needs says so, instead of +0", async () => {
+  const needed = { ...PLAN.changes[0], id: "c3", title: "Token names for raw colours", points: 0, lifts: "cap 7 (with c4)" };
+  const unneeded = { ...PLAN.changes[0], id: "c4", title: "A rename", points: 0, lifts: undefined };
+  const dir = reportDir({ ...PLAN, changes: [...PLAN.changes, needed, unneeded] });
+  assert.equal((await plan(dir)).code, 0);
+  const html = readFileSync(join(dir, "plan", "plan.html"), "utf8");
+  const item = (id) => html.slice(html.indexOf(`id="${id}"`), html.indexOf("</article>", html.indexOf(`id="${id}"`)));
+  assert.match(item("c3"), /<p class="item__meta"><span>Needed for cap 7 \(with c4\)<\/span><span>layout law 13<\/span>/);
+  assert.doesNotMatch(item("c3"), /\+0|lifts cap/, "the cap is said once, and no +0");
+  assert.match(item("c1"), /<span>\+0\.5<\/span><span>lifts cap 6<\/span>/, "points above 0 show as before");
+  assert.match(item("c4"), /<span>\+0<\/span><span>layout law 13<\/span>/, "0 points with no cap to lift stays +0");
+});
+
+test("a change nothing visible marks says so plainly, and has no screens", async () => {
+  const quiet = { ...PLAN.changes[0], id: "c3", title: "Colours become tokens", points: 0, lifts: "cap 7", visible: false, before: undefined, after: undefined };
+  const dir = reportDir({ ...PLAN, changes: [quiet] });
+  const r = await plan(dir);
+  assert.equal(r.code, 0, r.stderr);
+  const html = readFileSync(join(dir, "plan", "plan.html"), "utf8");
+  assert.match(html, /<p class="item__invisible">Nothing visible changes<\/p>/);
+  assert.doesNotMatch(html, /No sample screen yet|<div class="pair"|class="sample__none/);
+
+  assert.deepEqual(planProblems({ ...PLAN, changes: [{ ...PLAN.changes[0], visible: false }] }), [
+    "change c1: before must be left out when visible is false: nothing a reader sees changes, so there's no screen to show",
+    "change c1: after must be left out when visible is false: nothing a reader sees changes, so there's no screen to show",
+  ]);
+  assert.deepEqual(planProblems({ ...PLAN, changes: [{ ...PLAN.changes[0], visible: "no" }] }), ['change c1: visible must be true or false when given, got "no"']);
+  assert.deepEqual(planProblems({ ...PLAN, changes: [{ ...PLAN.changes[0], visible: true }] }), [], "visible: true is the default, said");
+});
+
+/** A call that isn't a dead control: its own answers, one that lifts the cap and one that holds it. */
+const ALERT = {
+  id: "k3",
+  title: "The bounce-rate alert",
+  why: "The only item asking for action sits fifth in the feed.",
+  cap: 7,
+  findings: ["f40"],
+  options: [
+    { id: "pin", label: "Pin it above the feed", does: "Open alerts sit above the activity feed", lifts: true },
+    { id: "keep", label: "Keep the order", does: "The feed stays in time order", lifts: false },
+  ],
+  answer: null,
+};
+
+test("a call can offer its own answers: the page lists them, and the projection holds its cap until one that lifts it", async () => {
+  const dir = reportDir({ ...PLAN, calls: [ALERT] });
+  assert.equal((await plan(dir)).code, 0);
+  const html = readFileSync(join(dir, "plan", "plan.html"), "utf8");
+  const call = html.slice(html.indexOf('id="k3"'));
+  assert.match(call, /<dt>Pin it above the feed<\/dt><dd>Open alerts sit above the activity feed <span class="answer__score">Cap lifted\.<\/span>/);
+  assert.match(call, /<dt>Keep the order<\/dt><dd>The feed stays in time order <span class="answer__score">The ship score stays at 7 at most, named “by your choice”\.<\/span>/);
+  assert.doesNotMatch(call, /Wire it|Make it honest|Keep it/, "only the call's own answers");
+  assert.match(html, /Held at 7 by The bounce-rate alert \(not answered yet, so counted as kept\)/);
+
+  assert.equal(projectShip({ ...PLAN, calls: [ALERT] }).ship, 7, "not answered yet: kept");
+  assert.equal(projectShip({ ...PLAN, calls: [{ ...ALERT, answer: "keep" }] }).ship, 7, "an answer that doesn't lift the cap holds it");
+  assert.equal(projectShip({ ...PLAN, calls: [{ ...ALERT, answer: "pin" }] }).ship, 8, "one that does lifts it");
+  // The chosen answer is marked, by its own id.
+  const pinned = reportDir({ ...PLAN, calls: [{ ...ALERT, answer: "pin" }] });
+  assert.equal((await plan(pinned)).code, 0);
+  assert.match(readFileSync(join(pinned, "plan", "plan.html"), "utf8"), /<div class="answer answer--chosen"><dt>Pin it above the feed <span class="answer__mark">Your answer<\/span>/);
+});
+
+test("a call's own answers are checked: unique ids, a label and what it does, lifts true or false, and the answer one of them", () => {
+  const broken = {
+    ...ALERT,
+    options: [
+      { id: "pin", label: "", does: "Open alerts sit above the activity feed", lifts: "yes" },
+      { id: "pin", label: "Pin it again", lifts: true },
+      "keep",
+    ],
+    answer: "wire",
+  };
+  assert.deepEqual(planProblems({ ...PLAN, calls: [broken] }), [
+    "call k3: options[0].label must be a non-empty string",
+    'call k3: options[0].lifts must be true (the answer lifts the cap) or false (it holds it), got "yes"',
+    'call k3: options[1].id "pin" is already used by options[0]: option ids must be unique within a call',
+    "call k3: options[1].does must say what polish does for this answer, a non-empty string",
+    'call k3: options[2] must be { "id", "label", "does", "lifts" }, got "keep"',
+    'call k3: answer must be null, "pin", got "wire"',
+  ]);
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...ALERT, options: [] }] }), ['call k3: options must be a list of { "id", "label", "does", "lifts" } when given, at least one, got []']);
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...ALERT, answer: "keep" }] }), []);
+  // Without options, the three answers.
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...PLAN.calls[0], answer: "pin" }] }), ['call k1: answer must be null, "wire", "honest", "keep", got "pin"']);
 });
 
 test("a broken plan.json exits 2, naming each field and the change or call it's in", async () => {
@@ -291,7 +380,7 @@ test("cropPng cuts the region out, pixel for pixel", () => {
   assert.equal(cropPng(Buffer.from("not a png"), { x: 0, y: 0, w: 1, h: 1 }), null);
 });
 
-test("the plan page opens with no console errors and no sideways scroll at 390px, light and dark", { timeout: 60000 }, async (t) => {
+test("the plan page fills its column with each crop, one per row, at 1440 and 390, light and dark, with no console errors or sideways scroll", { timeout: 60000 }, async (t) => {
   const browser = await browserOrSkip(t);
   if (!browser) return;
   try {
@@ -299,23 +388,48 @@ test("the plan page opens with no console errors and no sideways scroll at 390px
     assert.equal((await plan(dir)).code, 0);
     const inline = reportDir();
     assert.equal((await plan(inline, "--inline")).code, 0);
-    for (const [folder, colorScheme] of [[dir, "light"], [dir, "dark"], [inline, "light"]]) {
-      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme });
+    for (const [folder, colorScheme, width] of [[dir, "light", 390], [dir, "dark", 390], [inline, "light", 390], [dir, "light", 1440], [inline, "dark", 1440]]) {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, colorScheme });
       const page = await context.newPage();
       const errors = [];
       page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
       page.on("pageerror", (e) => errors.push(String(e)));
       page.on("requestfailed", (req) => errors.push(`${req.url()} failed`));
       await page.goto(pathToFileURL(join(folder, "plan", "plan.html")).href);
-      const { scrollWidth, background, pairColumns } = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        background: getComputedStyle(document.body).backgroundColor,
-        pairColumns: getComputedStyle(document.querySelector(".pair")).gridTemplateColumns.split(" ").length,
-      }));
-      assert.deepEqual(errors, [], colorScheme);
-      assert.ok(scrollWidth <= 390, `${colorScheme}: the page is ${scrollWidth}px wide at 390`);
-      assert.equal(pairColumns, 1, "before and after stack on a phone");
+      const { scrollWidth, background, pairColumns, column, shots, marks } = await page.evaluate(() => {
+        const rect = (el) => el.getBoundingClientRect();
+        const wrap = getComputedStyle(document.querySelector(".wrap"));
+        const shots = [...document.querySelectorAll(".sample .shot")];
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          background: getComputedStyle(document.body).backgroundColor,
+          pairColumns: getComputedStyle(document.querySelector(".pair")).gridTemplateColumns.split(" ").length,
+          column: rect(document.querySelector(".wrap")).width - parseFloat(wrap.paddingLeft) - parseFloat(wrap.paddingRight),
+          shots: shots.map((s) => ({ width: rect(s).width, height: rect(s).height })),
+          // Where each outline sits in the crop it's drawn on (inside the frame's border), as fractions of it.
+          marks: shots.map((s) => {
+            const [o, m] = [rect(s), rect(s.querySelector(".shot__mark"))];
+            const [x, y] = [o.left + s.clientLeft, o.top + s.clientTop];
+            return [(m.left - x) / s.clientWidth, (m.top - y) / s.clientHeight, m.width / s.clientWidth, m.height / s.clientHeight];
+          }),
+        };
+      });
+      const where = `${colorScheme} at ${width}`;
+      assert.deepEqual(errors, [], where);
+      assert.ok(scrollWidth <= width, `${where}: the page is ${scrollWidth}px wide`);
+      assert.equal(pairColumns, 1, `${where}: before and after, one per row`);
       assert.equal(background, colorScheme === "dark" ? "rgb(11, 11, 11)" : "rgb(255, 255, 255)");
+      assert.equal(shots.length, 3);
+      for (const shot of shots) {
+        // The crop fills the column, on a phone the screen's width, at its own shape, whole.
+        assert.equal(Math.round(shot.width), width === 390 ? 390 : column, `${where}: a sample fills the column`);
+        assert.ok(Math.abs(shot.height - (shot.width * 266) / 664) < 1, `${where}: the crop isn't cut short (${shot.width} × ${shot.height})`);
+      }
+      // The outline lands on the box: 32px in from the crop's left, 43px down, 600 × 180 of 664 × 266.
+      for (const mark of marks) {
+        const expected = [32 / 664, 43 / 266, 600 / 664, 180 / 266];
+        assert.ok(mark.every((n, i) => Math.abs(n - expected[i]) < 0.01), `${where}: the outline is at ${mark.map((n) => n.toFixed(3))}`);
+      }
       await context.close();
     }
 

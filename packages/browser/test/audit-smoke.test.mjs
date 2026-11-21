@@ -51,6 +51,22 @@ test("addSmoke runs the smoke test on the audit's pages and adds its findings, o
   assert.equal(designScore(scores, audit.findings), 10);
 });
 
+test("a phone overflow is reported once: the audit's, which polish can lift, not the smoke test's beside it", async () => {
+  const audit = newRun({ kind: "audit", base: "http://localhost:4321" });
+  audit.pages = [{ route: "/", shots: {} }, { route: "/about", shots: {} }];
+  const overflow = { kind: "audit", rule: "layout/horizontal-overflow", severity: "error", title: "The page scrolls sideways on a phone", page: "/", viewport: "phone", theme: "light" };
+  audit.findings.push({ id: "f1", ...overflow });
+  const phoneOverflow = (page) => ({ kind: "smoke", rule: "flow/phone-overflow", domain: "flow", severity: "warning", title: "The page is wider than a phone screen", page, viewport: "phone", theme: "light" });
+  const smokeRun = async () => ({ checks: ["phone"], stats: {}, skipped: [], blocked: [], testHost: true, summary: "", findings: [{ id: "f1", ...phoneOverflow("/") }, { id: "f2", ...phoneOverflow("/about") }] });
+  await addSmoke(audit, { base: audit.base, root: SITE, config: { path: null }, smokeRun });
+
+  const overflows = audit.findings.filter((f) => /overflow/.test(f.rule)).map((f) => [f.rule, f.page]);
+  assert.deepEqual(overflows, [
+    ["layout/horizontal-overflow", "/"],
+    ["flow/phone-overflow", "/about"],
+  ], "the smoke test's stays where the audit has none for that page");
+});
+
 test("audit --smoke reads keyline.smoke.json first: a broken one is a usage error", async () => {
   const site = mkdtempSync(join(tmpdir(), "keyline-audit-smoke-config-"));
   writeFileSync(join(site, "index.html"), "<!doctype html><title>x</title>");

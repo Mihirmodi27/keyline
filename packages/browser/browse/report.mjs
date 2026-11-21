@@ -38,11 +38,11 @@ const PAD = 72;
 /**
  * The crop around a box, clamped to the shot. All numbers in shot pixels.
  * `minWidth` is the narrowest crop: the report's is wide enough that its 832px
- * column doesn't enlarge it much.
+ * column doesn't enlarge it much. `pad` is the margin kept around the box.
  */
-export function crop(box, shot, minWidth = 880) {
-  const w = Math.min(shot.width, Math.max(box.w + PAD * 2, minWidth));
-  const h = Math.min(shot.height, Math.max(box.h + PAD * 2, Math.round(w * 0.4)));
+export function crop(box, shot, minWidth = 880, pad = PAD) {
+  const w = Math.min(shot.width, Math.max(box.w + pad * 2, minWidth));
+  const h = Math.min(shot.height, Math.max(box.h + pad * 2, Math.round(w * 0.4)));
   const x = Math.max(0, Math.min(box.x + box.w / 2 - w / 2, shot.width - w));
   const y = Math.max(0, Math.min(box.y + box.h / 2 - h / 2, shot.height - h));
   return { x, y, w, h };
@@ -53,23 +53,25 @@ export function crop(box, shot, minWidth = 880) {
  * shot: `shot` is `{ path, width, height }`, `box` `{ x, y, w, h }`, both in
  * the shot's pixels (CSS pixels: shots are taken at a scale of 1). With no
  * box, or one outside the shot (scrolled away in a strip), the whole shot.
- * The plan page crops its sample screens with it too (plan.mjs). With `link`
- * false it isn't a link to the shot: a page that embeds its shots as data
- * URIs would otherwise carry each one twice.
+ * The plan page crops its sample screens with it too (plan.mjs), with its own
+ * `minWidth` and `pad` (as crop takes them), and `fill`: the crop is enlarged
+ * to fill its column, however few pixels it has. With `link` false it isn't a
+ * link to the shot: a page that embeds its shots as data URIs would otherwise
+ * carry each one twice.
  */
-export function shotFigure(shot, box, { minWidth = 880, link = true } = {}) {
+export function shotFigure(shot, box, { minWidth = 880, pad = PAD, link = true, fill = false } = {}) {
   const close = link ? "</a>" : "</div>";
   if (!box || box.x >= shot.width || box.x + box.w <= 0 || box.y >= shot.height) {
     const frame = link ? `<a class="shot shot--whole" href="${esc(shot.path)}" target="_blank" rel="noopener">` : `<div class="shot shot--whole">`;
     return `${frame}<img src="${esc(shot.path)}" alt="" loading="lazy">${close}`;
   }
-  const c = crop(box, shot, minWidth);
+  const c = crop(box, shot, minWidth, pad);
   const pct = (n, d) => ((n / d) * 100).toFixed(3) + "%";
   const bgSize = `${pct(shot.width, c.w)} auto`;
   const bgPos = `${c.w >= shot.width ? "0%" : pct(c.x, shot.width - c.w)} ${c.h >= shot.height ? "0%" : pct(c.y, shot.height - c.h)}`;
   const mark = `left:${pct(box.x - c.x, c.w)};top:${pct(box.y - c.y, c.h)};width:${pct(box.w, c.w)};height:${pct(box.h, c.h)}`;
-  // Never wider than 1.25× the pixels it has, so a phone crop stays sharp.
-  const style = `max-width:${Math.round(c.w * 1.25)}px;aspect-ratio:${c.w}/${c.h};background-image:url('${esc(shot.path)}');background-size:${bgSize};background-position:${bgPos}`;
+  // Never wider than 1.25× the pixels it has, so a phone crop stays sharp, unless it's to fill its column.
+  const style = `${fill ? "" : `max-width:${Math.round(c.w * 1.25)}px;`}aspect-ratio:${c.w}/${c.h};background-image:url('${esc(shot.path)}');background-size:${bgSize};background-position:${bgPos}`;
   const frame = link ? `<a class="shot" href="${esc(shot.path)}" target="_blank" rel="noopener" style="${style}" aria-label="Open the full screenshot">` : `<div class="shot" style="${style}">`;
   return `${frame}<span class="shot__mark" style="${mark}"></span>${close}`;
 }
@@ -154,7 +156,7 @@ const scoreFigure = (n) => `<p class="headline__score"><b>${esc(fmt(n))}</b><spa
  */
 function headline(run) {
   if (typeof run.score !== "number") return "";
-  const caps = scoreCaps(run.scores, run.findings);
+  const caps = scoreCaps(run.scores, run.findings, { pages: run.pages.length });
   const held = caps.length ? `<ul class="headline__caps">${caps.map((c) => `<li>${ownerChip(c.owner)} At most ${fmt(c.max)}: ${esc(c.why)}</li>`).join("")}</ul>` : "";
   const draft = run.scoresDraft ? ` <small class="draft">drafted from the measurements; not yet reviewed</small>` : "";
   const shipWord = `${esc(scoreWord(run.score))} · the bar is ${SHIP}`;
