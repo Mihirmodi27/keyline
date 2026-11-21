@@ -138,7 +138,7 @@ test("keyline plan renders plan.html: changes ranked by points, the calls, the p
   assert.match(html, /<p class="label">After this plan<\/p><p class="big"><b>8<\/b><span>design · 6 ship<\/span>/);
   assert.match(html, /Ship score this plan reaches<\/p><p class="big"><b>6<\/b><span>\/10<\/span>/);
   assert.match(html, /Held at 6 by Switch workspace \(not answered yet, so counted as kept\)/);
-  assert.match(html, /One call isn(?:'|&#39;)t answered yet, so counted as kept\./, "the after line says what it assumes");
+  assert.match(html, /One question with a cap isn(?:'|&#39;)t answered yet, so counted as kept\./, "the after line says what it assumes");
   assert.doesNotMatch(html, /answered as shown/, "never while a call is unanswered");
   assert.deepEqual(projectShip(PLAN).ship, 6);
   assert.equal(projectShip({ ...PLAN, calls: PLAN.calls.map((k) => ({ ...k, answer: "wire" })) }).ship, 8);
@@ -443,6 +443,199 @@ test("the plan page fills its column with each crop, one per row, at 1440 and 39
     assert.deepEqual([image.width, image.height], [400, 300]);
     assert.deepEqual(pixelAt(image, 5, 5), [10, 20, 30]);
     assert.deepEqual(pixelAt(decodePng(cropPng(shot, { x: 190, y: 90, w: 30, h: 30 })), 15, 15), [250, 128, 4]);
+  } finally {
+    await browser.close();
+  }
+});
+
+/** A taste change: offered unticked, with why it's a choice and the standard it's made knowing. */
+const EDGES = {
+  id: "o1",
+  kind: "optional",
+  title: "Stronger field and switch edges",
+  law: "color law 5",
+  points: 0,
+  detail: "Field and switch borders from --line to --line-strong.",
+  why: "Depends on the theme: quiet edges suit a calm product.",
+  standard: "WCAG 1.4.11: 3:1 for control boundaries",
+  evidence: "1.47:1",
+  before: { shot: "../shots/index--desktop-light.png", box: BOX },
+  after: { shot: "after/shots/index--desktop-light.png", box: BOX },
+};
+
+/** A question with no cap: the only place notifications live, with what each answer does. */
+const BELL = {
+  id: "q1",
+  kind: "question",
+  title: "Notifications bell",
+  why: "The only place notifications live, and it does nothing.",
+  findings: ["f20"],
+  options: [
+    { id: "wire", label: "Wire a small panel", does: "Polish builds a panel listing the last ten notifications." },
+    { id: "leave", label: "Leave it", does: "Polish leaves it, and records your answer." },
+  ],
+  answer: "wire",
+};
+
+/** A question with a cap: how a phone reaches the nav is the owner's to choose, and it holds the score until then. */
+const TOPBAR = {
+  id: "q2",
+  kind: "question",
+  title: "Top bar on a phone",
+  why: "At 390px the nav is gone, with no way to it.",
+  cap: 6,
+  options: [
+    { id: "menu", label: "Add a menu button", does: "A menu button opens the nav in a sheet.", lifts: true },
+    { id: "keep", label: "Keep it", does: "The nav stays desktop only.", lifts: false },
+  ],
+  answer: null,
+};
+
+const KINDS_PLAN = { ...PLAN, changes: [...PLAN.changes, EDGES], calls: [BELL, TOPBAR, PLAN.calls[1]] };
+
+test("an optional change needs why it's a choice, 0 points and no cap to lift; it may leave out its status", () => {
+  assert.deepEqual(planProblems({ ...PLAN, changes: [EDGES] }), [], "status left out: proposed");
+  assert.deepEqual(planProblems({ ...PLAN, changes: [{ ...EDGES, status: "declined" }] }), []);
+  assert.deepEqual(planProblems({ ...PLAN, changes: [{ ...EDGES, why: " ", points: 0.5, lifts: "cap 7", standard: 3 }] }), [
+    "change o1: standard must be a string when given, got 3",
+    "change o1: why must say why it's a choice, a non-empty string: an optional change is offered, not needed",
+    "change o1: points must be 0: an optional change never moves a score, got 0.5",
+    'change o1: lifts must be left out: an optional change never lifts a cap, got "cap 7"',
+  ]);
+  // A kind it doesn't know is checked as a fix, which needs a status.
+  assert.deepEqual(planProblems({ ...PLAN, changes: [{ ...EDGES, kind: "taste" }] }), [
+    'change o1: kind must be "fix" or "optional" when given, got "taste"',
+    "change o1: status must be one of proposed, approved, declined, done, got nothing",
+  ]);
+  // A fix still needs its status, as every change did.
+  assert.deepEqual(planProblems({ ...PLAN, changes: [{ ...PLAN.changes[0], kind: "fix", status: undefined }] }), ["change c1: status must be one of proposed, approved, declined, done, got nothing"]);
+});
+
+test("a question may leave out its cap, and then lists what each answer does; one with a cap is checked as any call", () => {
+  assert.deepEqual(planProblems({ ...PLAN, calls: [BELL] }), [], "options without lifts: no cap to lift");
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...BELL, cap: null }] }), [], "a null cap is no cap");
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...BELL, options: undefined, answer: null }] }), [
+    'call q1: options must list the answers a question with no cap offers, at least one { "id", "label", "does" }: the three defaults are about a cap',
+  ]);
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...BELL, options: [{ id: "wire", label: "Wire it", lifts: "maybe" }] }] }), [
+    "call q1: options[0].does must say what polish does for this answer, a non-empty string",
+    'call q1: options[0].lifts must be true (the answer lifts the cap) or false (it holds it), got "maybe"',
+  ]);
+  // Only a question may go without a cap.
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...BELL, kind: undefined }] }), [
+    'call q1: cap must be the ship score it holds while kept, a number from 0 to 10; only a question (kind "question") may leave it out, got nothing',
+    "call q1: options[0].lifts must be true (the answer lifts the cap) or false (it holds it), got nothing",
+    "call q1: options[1].lifts must be true (the answer lifts the cap) or false (it holds it), got nothing",
+  ]);
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...BELL, kind: "ask" }] }).slice(0, 1), ['call q1: kind must be "question" when given, got "ask"']);
+  // A question with a cap: its options need lifts, and the old default answers still work without options.
+  assert.deepEqual(planProblems({ ...PLAN, calls: [TOPBAR] }), []);
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...TOPBAR, options: [{ ...TOPBAR.options[0], lifts: undefined }] }] }), [
+    "call q2: options[0].lifts must be true (the answer lifts the cap) or false (it holds it), got nothing",
+  ]);
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...TOPBAR, options: undefined, answer: "honest" }] }), []);
+  assert.deepEqual(planProblems({ ...PLAN, calls: [{ ...PLAN.calls[0], kind: "question" }] }), [], "an old call, now a question");
+});
+
+test("the projection ignores optional changes and questions with no cap; a question with a cap holds the score until an answer lifts it", () => {
+  // Search, kept: held at 7.
+  const plain = { ...PLAN, calls: [{ ...PLAN.calls[1], answer: "keep" }] };
+  assert.equal(projectShip(plain).ship, 7);
+  // An optional change and a capless question, answered or not, change nothing.
+  for (const bell of [BELL, { ...BELL, answer: null }, { ...BELL, cap: null, answer: "leave" }]) {
+    const projected = projectShip({ ...plain, changes: [...plain.changes, EDGES], calls: [bell, ...plain.calls] });
+    assert.deepEqual([projected.ship, projected.held.map((k) => k.id)], [7, ["k2"]], JSON.stringify(bell.answer));
+  }
+  assert.deepEqual(projectShip({ ...PLAN, calls: [{ ...BELL, cap: null, answer: null }] }), { ship: 8, held: [] }, "a null cap isn't a cap of 0");
+  assert.deepEqual(rankChanges([...PLAN.changes, EDGES]).map((c) => c.id), ["c2", "c1"], "optional changes aren't ranked among the fixes");
+  // The question with a cap: held while unanswered, or answered with what keeps it; lifted by an answer that lifts.
+  assert.equal(projectShip({ ...plain, calls: [TOPBAR] }).ship, 6);
+  assert.equal(projectShip({ ...plain, calls: [{ ...TOPBAR, answer: "keep" }] }).ship, 6);
+  assert.equal(projectShip({ ...PLAN, calls: [{ ...TOPBAR, answer: "menu" }] }).ship, 8);
+});
+
+test("the plan page shows fixes, optional changes and questions, each group counted, the optional change unticked", async () => {
+  const dir = reportDir(KINDS_PLAN);
+  const r = await plan(dir);
+  assert.equal(r.code, 0, r.stderr);
+  const html = readFileSync(join(dir, "plan", "plan.html"), "utf8");
+  const heads = [...html.matchAll(/<h2 class="group__head"><span class="mk mk--(\w+)" aria-hidden="true"><\/span><span>(.*?)<\/span><\/h2>/g)].map((m) => [m[1], m[2].replace(/<[^>]+>/g, "")]);
+  assert.deepEqual(heads, [
+    ["fix", "Fixes · 2"],
+    ["optional", "Optional · 1 · your taste"],
+    ["question", "Questions · 3"],
+  ]);
+  assert.match(html, /<p class="lede"><code>\/<\/code> · <code>http:\/\/localhost:4321<\/code> · 2 fixes · 1 optional · 3 questions · not yet approved<\/p>/);
+  const item = (id) => html.slice(html.indexOf(`id="${id}"`), html.indexOf("</article>", html.indexOf(`id="${id}"`)));
+
+  // Fixes ticked and ranked; the optional change unticked, with why it's a choice, its standard, its screens and no score effect.
+  assert.match(item("c2"), /<span class="tick tick--on" role="img" aria-label="Ticked"><\/span><span class="item__rank">1<\/span>/);
+  assert.match(item("o1"), /<header class="item__head"><span class="tick" role="img" aria-label="Unticked"><\/span><h3 class="item__title">Stronger field and switch edges<\/h3><span class="status status--proposed">Proposed<\/span>/);
+  assert.match(item("o1"), /<p class="item__meta"><span>No score effect<\/span><span>color law 5<\/span>/);
+  assert.match(item("o1"), /<p class="item__choice"><span>Why it(?:'|&#39;)s a choice:<\/span> Depends on the theme: quiet edges suit a calm product\.<\/p>/);
+  assert.match(item("o1"), /<span>Standard<\/span> WCAG 1\.4\.11: 3:1 for control boundaries/);
+  assert.match(item("o1"), /<div class="pair">.*Before.*After/s);
+  assert.ok(html.indexOf('id="c1"') < html.indexOf('id="o1"') && html.indexOf('id="o1"') < html.indexOf('id="q1"'), "fixes, then optional, then questions");
+
+  // The questions: no score effect, or the cap; the options and what they do, the answer marked.
+  assert.match(item("q1"), /<span class="item__cap">No score effect<\/span>/);
+  assert.match(item("q1"), /<div class="answer answer--chosen"><dt>Wire a small panel <span class="answer__mark">Your answer<\/span><\/dt><dd>Polish builds a panel listing the last ten notifications\.<\/dd>/);
+  assert.doesNotMatch(item("q1"), /Cap lifted|ship score stays|Not answered/);
+  assert.match(item("q2"), /holds the ship score at 6 while kept/);
+  assert.match(item("q2"), /<dt>Add a menu button<\/dt><dd>A menu button opens the nav in a sheet\. <span class="answer__score">Cap lifted\.<\/span>/);
+  assert.match(item("q2"), /Not answered yet: the projection counts it as kept\./);
+  // The scores at the top come from the fixes and the capped calls.
+  assert.match(html, /<p class="label">After this plan<\/p><p class="big"><b>8<\/b><span>design · 6 ship<\/span>/);
+  assert.match(html, /Held at 6 by Top bar on a phone \(not answered yet, so counted as kept\)/);
+  assert.match(html, /One question with a cap isn(?:'|&#39;)t answered yet/, "the capless one, unanswered or not, isn't counted");
+
+  // At approval, an optional change the owner didn't name is declined: still unticked, still optional.
+  const declined = reportDir({ ...KINDS_PLAN, changes: [...PLAN.changes, { ...EDGES, status: "declined" }], approved: "2026-11-21" });
+  assert.equal((await plan(declined)).code, 0);
+  const after = readFileSync(join(declined, "plan", "plan.html"), "utf8");
+  const o1 = after.slice(after.indexOf('id="o1"'), after.indexOf("</article>", after.indexOf('id="o1"')));
+  assert.match(o1, /<span class="tick" role="img" aria-label="Unticked"><\/span>.*<span class="status status--declined">Declined<\/span>/);
+  assert.ok(after.indexOf('class="block group group--optional"') < after.indexOf('id="o1"') && after.indexOf('id="o1"') < after.indexOf('class="block group group--question"'), "in the Optional group");
+  // An approved one is ticked; a declined fix isn't.
+  const named = reportDir({ ...KINDS_PLAN, changes: [{ ...PLAN.changes[0], status: "declined" }, { ...EDGES, status: "approved" }] });
+  assert.equal((await plan(named)).code, 0);
+  const n = readFileSync(join(named, "plan", "plan.html"), "utf8");
+  assert.match(n.slice(n.indexOf('id="o1"')), /^id="o1">\n<header class="item__head"><span class="tick tick--on"/);
+  assert.match(n.slice(n.indexOf('id="c1"')), /^id="c1">\n<header class="item__head"><span class="tick" role="img" aria-label="Unticked">/);
+});
+
+test("the plan page with all three groups fits a phone, with --inline too, and logs no console errors", { timeout: 60000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  try {
+    const dir = reportDir(KINDS_PLAN);
+    assert.equal((await plan(dir)).code, 0);
+    const inline = reportDir(KINDS_PLAN);
+    assert.equal((await plan(inline, "--inline")).code, 0);
+    for (const [folder, colorScheme] of [[dir, "light"], [dir, "dark"], [inline, "light"]]) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+      page.on("pageerror", (e) => errors.push(String(e)));
+      page.on("requestfailed", (req) => errors.push(`${req.url()} failed`));
+      await page.goto(pathToFileURL(join(folder, "plan", "plan.html")).href);
+      const { scrollWidth, groups, markers } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        groups: [...document.querySelectorAll(".group__head")].map((h) => h.textContent),
+        // The kind is the marker's shape: filled square, hollow square, dashed circle.
+        markers: [...document.querySelectorAll(".group__head .mk")].map((m) => {
+          const cs = getComputedStyle(m);
+          return [cs.backgroundColor !== "rgba(0, 0, 0, 0)", cs.borderTopStyle, cs.borderTopLeftRadius];
+        }),
+      }));
+      const where = `${colorScheme}${folder === inline ? ", inline" : ""}`;
+      assert.deepEqual(errors, [], where);
+      assert.ok(scrollWidth <= 390, `${where}: the page is ${scrollWidth}px wide`);
+      assert.deepEqual(groups, ["Fixes · 2", "Optional · 1 · your taste", "Questions · 3"], where);
+      assert.deepEqual(markers, [[true, "none", "3px"], [false, "solid", "3px"], [false, "dashed", "50%"]], where);
+      await context.close();
+    }
   } finally {
     await browser.close();
   }
