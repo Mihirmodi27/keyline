@@ -91,19 +91,20 @@ test("audit --smoke puts the smoke test's findings in the audit's report, and it
   writeFileSync(join(site, "keyline.smoke.json"), JSON.stringify({ stuckMs: 3000, quietMs: 1200 }));
   const out = mkdtempSync(join(tmpdir(), "keyline-audit-smoke-out-"));
   const code = await run(["--serve", site, "--routes", "/", "--quick", "--no-check", "--smoke", "--out", out]);
-  assert.equal(code, 1, "the dead click is an error, so the run fails");
+  assert.equal(code, 1, "the broken link is an error and a fix, so the run fails");
 
   const report = JSON.parse(readFileSync(join(out, "findings.json"), "utf8"));
   const dead = report.findings.find((f) => f.rule === "flow/dead-click" && /#export/.test(f.selector ?? ""));
   assert.ok(dead, `the dead Export button; got ${report.findings.map((f) => f.rule).join(", ")}`);
   assert.equal(dead.owner, "call");
-  assert.equal(dead.kind, "smoke");
+  assert.equal(dead.kind, "question", "nothing else on the page exports: the only place its feature lives");
   assert.ok(dead.steps?.length >= 2 && /^Open /.test(dead.steps[0]), "with the steps that reproduce it");
   assert.ok(report.pages.find((p) => p.route === "/").shots[dead.shot], "drawn on the audit's own shot");
   assert.equal(report.smoke.testHost, true, "a local server is a test host");
   assert.ok(report.smoke.checks.includes("clicks"));
 
-  assert.ok(scoreCaps(report.scores, report.findings).some((c) => c.owner === "call" && c.max === 6), "the dead click caps the ship score");
+  assert.ok(scoreCaps(report.scores, report.findings).some((c) => c.owner === "call" && c.max === 6), "the smoke test's fixes cap the ship score");
+  assert.deepEqual(scoreCaps(report.scores, [dead]), [], "the question caps nothing");
   assert.ok(report.score <= 6);
   assert.ok(report.designScore >= report.score);
 });
