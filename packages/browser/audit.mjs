@@ -135,7 +135,8 @@ export function carryTrails(out, routes) {
  * it is `type/tiny-text`. A preset with no column there, or a page with no
  * preset, takes the default.
  */
-export const TYPE_FLOORS = { editorial: 12, product: 11, expressive: 12 };
+// Glass isn't a column there: its own scale sets 11px (glass/type/scale.md).
+export const TYPE_FLOORS = { editorial: 12, product: 11, expressive: 12, glass: 11 };
 const DEFAULT_FLOOR = 12;
 export const typeFloor = (preset) => TYPE_FLOORS[preset] ?? DEFAULT_FLOOR;
 

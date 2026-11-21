@@ -138,6 +138,8 @@ test("keyline plan renders plan.html: changes ranked by points, the calls, the p
   assert.match(html, /<p class="label">After this plan<\/p><p class="big"><b>8<\/b><span>design · 6 ship<\/span>/);
   assert.match(html, /Ship score this plan reaches<\/p><p class="big"><b>6<\/b><span>\/10<\/span>/);
   assert.match(html, /Held at 6 by Switch workspace \(not answered yet, so counted as kept\)/);
+  assert.match(html, /One call isn(?:'|&#39;)t answered yet, so counted as kept\./, "the after line says what it assumes");
+  assert.doesNotMatch(html, /answered as shown/, "never while a call is unanswered");
   assert.deepEqual(projectShip(PLAN).ship, 6);
   assert.equal(projectShip({ ...PLAN, calls: PLAN.calls.map((k) => ({ ...k, answer: "wire" })) }).ship, 8);
   assert.equal(projectShip({ ...PLAN, calls: [{ ...PLAN.calls[1], answer: "keep" }] }).ship, 7);

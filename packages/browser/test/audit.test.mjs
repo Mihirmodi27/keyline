@@ -193,6 +193,7 @@ test("placePages: each page takes its area's preset, by its source file or else 
 test("the readable floor is the preset's, from the type guide's dials: 11px under product, 12px otherwise", () => {
   assert.equal(typeFloor("product"), 11);
   assert.equal(typeFloor("editorial"), 12);
+  assert.equal(typeFloor("glass"), 11, "Glass sets its own 11px floor (glass/type/scale.md)");
   assert.equal(typeFloor("expressive"), 12);
   assert.equal(typeFloor(null), 12);
   assert.equal(typeFloor(undefined), 12);

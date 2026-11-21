@@ -407,7 +407,13 @@ export function renderPlan(plan, dir, { inline = false, whole = [] } = {}) {
   const where = [plan.target, plan.base].filter(Boolean);
   const approved = plan.approved ? day(plan.approved) : null;
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  const afterWhy = projection.held.length ? "With the calls kept or not yet answered holding the ship score." : "With your calls below answered as shown.";
+  // Say what the after score assumes. An unanswered call counts as kept, whether or not after.ship already folds it in.
+  const unanswered = plan.calls.filter((k) => k.answer == null).length;
+  const afterWhy = unanswered
+    ? `${unanswered === 1 ? "One call isn't" : `${unanswered} calls aren't`} answered yet, so counted as kept.`
+    : projection.held.length
+      ? "With the calls you kept holding the ship score."
+      : "With your calls below answered as shown.";
 
   const changes = ranked.length
     ? `<p class="intro">What polish would change, most points first. The screens are shot on a scratch copy of the project, never the project itself.</p>${ranked.map((c, i) => changeItem(c, i + 1, screens)).join("\n")}`
