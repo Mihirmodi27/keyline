@@ -1,6 +1,6 @@
 {
   "name": "trykeyline",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Keyline keeps your coding agent's UI in your design system, and proves every change in a real browser before it ships. One skill reads your codebase, writes a DESIGN.md in your own token names, then audits and fixes type, colour, layout, depth, motion and product patterns through it, and remembers what you decide is deliberate.",
   "keywords": [
     "design",
