@@ -1,6 +1,6 @@
 # Scroll and performance
 
-Glass's values for the scroll and compositor rules. The scroll shape, hysteresis, scroll spies and what to animate are laws 12 and 13 and `domains/motion/performance.md`, the touch gate layout law 8; the React hooks are in `glass/motion/assets/useScrollTick.ts`.
+Glass's values for the scroll and compositor rules. The scroll shape, hysteresis, scroll spies and what to animate are `motion.scroll-work-once-a-frame` and `motion.animate-without-reflow` and `domains/motion/performance.md`, the touch gate `layout.fork-on-interaction-not-arrangement`; the React hooks are in `glass/motion/assets/useScrollTick.ts`.
 
 ## The dock
 
@@ -26,4 +26,4 @@ The dock's icon row collapses on `grid-template-columns` `1fr` ↔ `0fr`, 300ms 
 
 ## Timers
 
-The hover-intent timer is `closeTimer`, cleared on unmount and reset on `pathname` (law 14, `domains/motion/patterns.md`).
+The hover-intent timer is `closeTimer`, cleared on unmount and reset on `pathname` (`motion.hover-reaches-every-input`, `domains/motion/patterns.md`).

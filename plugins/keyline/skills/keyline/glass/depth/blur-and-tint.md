@@ -1,6 +1,6 @@
 # Blur, saturation, and tint
 
-Glass's values for depth laws 7–10; why blur greys, what the tint does and how to composite text are in `domains/depth/translucent-materials.md`.
+Glass's values for `depth.material-follows-the-backdrop` and `depth.translucency-keeps-contrast`; why blur greys, what the tint does and how to composite text are in `domains/depth/translucent-materials.md`.
 
 ## Saturation
 

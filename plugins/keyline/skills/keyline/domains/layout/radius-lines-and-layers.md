@@ -1,106 +1,55 @@
 # Radius, lines and layers
 
+The worked method behind `layout.one-corner-character`, `layout.lines-weigh-by-job` and `layout.layers-order-by-permanence`. On the web — tokens, corner shape, half-pixel borders, the catcher pair and stacking: `reference/web/layout/corners-and-lines.md` and `reference/web/layout/layers.md`.
+
 ## The nesting rule, worked through
 
-Law 5 binds only an inner corner tucked inside the outer one's curve, inset by less than the outer radius. Inset that far or further, or set away from the corners, an element shares no centre with its container and takes the ladder's radius for its own size — never a square corner produced by the subtraction.
+Which corners the rule binds, and what the rest take, is `layout.one-corner-character`. On a 16 / 12 / 8 / 6px ladder:
 
 | Nesting | Outer | Gap | Inner | Note |
 |---|---|---|---|---|
 | A container holding icon buttons | 16px | 4px | 12px | |
 | An icon button holding an avatar | 12px | 2px inset | 10px | |
-| A sheet holding text rows | 16px | 6px | 10px → snap to 12px | 2px on a 44px row is invisible |
-| A search input holding a chip | 8px | 3px | 5px → snap to 4px | |
-| A card with a flush image | 12px | 0 | 12px, or clip with `overflow: hidden` | Zero gap, same radius |
+| A sheet holding text rows | 16px | 6px | 10px → snap up to 12px | 2px on a 44px row is invisible |
+| A search input holding a chip | 8px | 3px | 5px → snap up to 6px | |
+| A card with a flush image | 12px | 0 | 12px, clipped to the card | Zero gap, same radius |
 | A padded card holding a thumbnail | 12px | 16px | `radius.control` for a 40px thumbnail | Inset past the outer radius: not concentric, sized by the ladder |
-| A search field holding a `kbd` hint | 8px | 8px | `radius.small` | Not concentric; square would read as a different system |
+| A search field holding a key hint | 8px | 8px | `radius.small` | Not concentric; square would read as a different system |
 
-**Snap within 2px, follow exactly above that.** The ladder is worth more than 1–2px of exactness, which below about 8px the eye barely resolves; a mismatch of 4px or more is what people notice without naming.
+**Snap up within 2px, follow exactly beyond that.** The ladder is worth more than 1–2px of exactness, which below about 8px the eye barely resolves; a mismatch of 4px or more is what people notice without naming. A snap goes to the nearest step at or above the derived value, never below: corners never shrink. Where no step sits within 2px above, keep the derived value.
 
-Derive the ladder from the nestings, and write the subtraction into the token so a later padding change — the usual way a correct nesting quietly breaks — can't break it:
-
-```css
-:root {
-  --radius-container: 16px;
-  --container-pad: 4px;
-  --radius-control: calc(var(--radius-container) - var(--container-pad)); /* 12px */
-}
-```
+Derive the ladder from the nestings, and write the subtraction into the token rather than its result, so a later padding change — the usual way a correct nesting quietly breaks — can't break it.
 
 ## Ladders per preset
 
-The values are the layout guide's radius dial. Product matches editorial, because smaller radii (6px controls, 8px cards) read boxy and dated; with content unboxed (layout law 3), the few cards don't tile edge to edge, which is where large radii leave triangular gaps. Both draw the corner as a light superellipse (below). An existing design's radii are the floor (layout guide, Refining an existing design). Expressive may go either way, but never keeps four near-identical radii that are really one; no preset mixes round and square on one screen (layout law 5).
-
-Radius grows sub-proportionally: a 400px panel gets a larger radius than a 40px button because it is larger, but a proportional one reads as a lozenge. Pills are tags, dots, toggles and progress tracks; a paragraph in a pill-ended card collides with the curve.
+The values, and why product matches editorial, are the layout guide's radius ladder dial and its note. How radius grows with size, and what takes a pill, is `layout.one-corner-character`.
 
 ## Corner shape
 
-A superellipse eases curvature into the straight edge where a quarter-circle `border-radius` stops dead, drawing a better corner at the same radius.
-
-```css
-*, *::before, *::after { corner-shape: superellipse(1.5); }
-.pill, .avatar, .dot { corner-shape: round; } /* full radii: a squircle here just swells */
-```
-
-`superellipse(k)` uses the exponent 2^k: 1 is an ordinary round corner, 2 a full squircle, 1.5 about halfway — craft rather than effect. Editorial and product use 1.5 by default, which keeps a round system feeling current; expressive may use any shape if it's applied globally. Pills and circles keep `round`. It is progressive enhancement: unsupported browsers draw normal rounding at the same radius, so nothing may depend on it.
+A superellipse — a squircle — eases curvature into the straight edge where a quarter-circle stops dead, drawing a better corner at the same radius. A light one, about halfway between a circle and a full squircle, is craft rather than effect; which shape each preset takes is the corner shape dial. Where a platform can't draw it, the ordinary round corner at the same radius stands in, so nothing may depend on it.
 
 ## Line weights by job
 
-The jobs are law 6; the weights per preset are the layout guide's hairline dial.
+The jobs are `layout.lines-weigh-by-job`; the weights per preset are the line weight dial.
 
-### Half a pixel, drawn as a border
+The three things `layout.lines-weigh-by-job` keeps off the hairline, and why:
 
-A `0.5px` border is one device pixel on a 2× screen and rounds up to a full pixel on 1×: browsers snap any border width between 0 and 1 device pixel up to one. A box half a pixel tall with a background gets no such snapping — on 1× it antialiases to a faint smear or nothing. So every hairline is a border, including a divider between rows. A `box-shadow` ring doesn't snap either: on 1× its half pixel antialiases to a faint line, which the depth guide's product ring edge wants, and why it swaps to a real border under `prefers-contrast: more` (`domains/depth/elevation-recipes.md`).
-
-```css
-:root { --hairline: 0.5px; }
-@media (prefers-contrast: more) { :root { --hairline: 1px; } }
-
-.row + .row { border-block-start: var(--hairline) solid var(--border-divider); }
-```
-
-Three things never take the half pixel, on purpose:
-
-- **Focus rings**, on `rule.emphasis`: a half-pixel ring is too faint to find.
-- **`prefers-contrast: more`**, whose whole job is a real edge, so the token swaps to 1px rather than each component guessing.
+- **Focus rings**, on `rule.emphasis`: a hairline ring is too faint to find.
+- **High-contrast modes**, whose whole job is a real edge: the hairline token swaps to a full pixel there rather than each component guessing. The swap is depth's (`depth.edge-says-where-it-ends`).
 - **Deliberate thick marks** — the current tab's underline, a quote or note bar.
 
-A vertical divider is a border too, and spans the content, not the padding: a 24px line in a 40px row, centred.
-
-```css
-.divider-v { block-size: 24px; align-self: center; border-inline-start: var(--hairline-chrome) solid var(--border-divider); }
-```
+A vertical divider spanning the content: a 24px line in a 40px row, centred.
 
 ### A frame matches what it frames
 
-Where a frame holds dividers — a product table, a grouped list, a settings panel — the outer edge and the inner lines are read as one grid, so they share a weight and an inset and meet without a step. A 1px frame round 0.5px row rules looks like a border drawn on afterwards; a header rule inset 12px under a frame drawn edge to edge looks misaligned. The divider may step down in colour, never in weight.
+`layout.lines-weigh-by-job` draws a frame and its dividers as one — a table, a grouped list, a settings panel — because readers see them as one grid. What breaking it looks like: a full-pixel frame round half-pixel row rules looks like a border drawn on afterwards; a header rule inset under a frame drawn edge to edge looks misaligned. A divider that is rhythm rather than structure is hidden from assistive technology.
 
-Two resets that cause visible bugs:
+## The layer ladder
 
-- An `<hr>` carries a UA border: give it `border: 0` before a `background` and `block-size`, or it draws the browser's line and yours a few pixels apart.
-- A divider that is rhythm rather than structure gets `aria-hidden`; an `<hr>` announces itself as a separator.
+The rungs are the table in `layout.layers-order-by-permanence`, their values the layer ladder dial; every preset shares them.
 
-## The z-index ladder
+A stacked modal — a confirm over a dialog — needs no new rung: drawn later at the same root (`layout.layers-order-by-permanence`), it stacks by order. Inside a card, a menu not rendered at the root is trapped by whatever contains it, whatever its number.
 
-The rungs and their defaults are layout law 7's table; every preset shares them. What follows is how they hold up in code.
+**The catcher pair** is the law's. A content popover sits below the navigation's catcher and so can't borrow it, which is why it renders its own; the two stack by order.
 
-Ordered by permanence, gaps of ten. A stacked modal (a confirm over a dialog) needs no new rung: rendered later in the same portal, it stacks by document order. **Portals make the ladder global**: inside a card, a menu is trapped by every stacking context above it whatever its number, so overlays, menus escaping a scroll container, and toasts render into a root-level portal.
-
-### The two pairs
-
-```html
-<!-- Catcher above the page, below the menu it dismisses. -->
-<div class="catcher" style="position: fixed; inset: 0; z-index: var(--z-dismiss)" aria-hidden="true"></div>
-<div class="menu" style="position: relative; z-index: var(--z-nav)">…</div>
-```
-
-A catcher on `z.nav` or above eats the menu's own clicks, so the menu seems to ignore every tap. A content popover on `z.popover` sits below `z.dismiss` and can't borrow the navigation's catcher: render its own immediately before it in the same portal, and the two stack by document order.
-
-## Stacking-context techniques
-
-**Negative z needs an isolated parent.** At `z-index: -10` alone, a highlight meant to slide behind a row of items but in front of their container's background drops behind the container too; `isolation: isolate` on the container scopes it.
-
-**A lift on hover needs one on focus.** An item raised to `z.raised` on hover, so its neighbour doesn't clip its shadow, needs the same on `:focus-within`, or keyboard focus shows it clipped.
-
-**A full-width strip passes clicks through.** A fixed bar spanning the viewport for centring takes `pointer-events: none`, its content `pointer-events: auto`, or the invisible strip swallows every click along the bottom of the page.
-
-**Containing blocks.** A `transform`, `filter`, `backdrop-filter`, `perspective`, `contain: paint` or `will-change: transform` on an ancestor makes it the containing block for `position: fixed` descendants: a full-screen overlay renders the size of its parent strip, or a fixed header scrolls away. Check every ancestor for those properties before changing a z-index.
+**A lift on hover needs one on focus.** An item raised to `z.raised` on hover, so its neighbour doesn't clip its shadow, needs the same raise when it or something inside it has keyboard focus, or keyboard focus shows it clipped.

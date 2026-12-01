@@ -1,6 +1,6 @@
 # The intent-indexed ramp
 
-Each Glass step, what it's for and how it was misused. Why a ramp indexed by job beats one indexed by lightness: domain law 1 in `domains/color/guide.md`.
+Each Glass step, what it's for and how it was misused. Why a ramp indexed by job beats one indexed by lightness: `color.tokens-name-jobs` in `domains/color/guide.md`.
 
 ## The steps
 
@@ -16,7 +16,7 @@ A raised element's background, hover and pressed state: three states, one step a
 
 The default border, one of the two most-used steps.
 
-**In light mode, 400 (`#eaeaea`) is lighter than 300 (`#e6e6e6`)** (domain law 1). The two are never adjacent in practice, so nothing looks wrong.
+**In light mode, 400 (`#eaeaea`) is lighter than 300 (`#e6e6e6`)** (`color.tokens-name-jobs`). The two are never adjacent in practice, so nothing looks wrong.
 
 On anything translucent, use `gray-alpha-400` instead (§2 of `glass/color/guide.md`).
 
@@ -34,7 +34,7 @@ On anything translucent, use `gray-alpha-400` instead (§2 of `glass/color/guide
 
 A filled element that isn't the primary action: a small marker, a filled chip.
 
-The reference implementation also used **800 as its muted text tier** — deks, secondary paragraphs, `<em>`, supporting copy. `#7d7d7d` on white is **4.12:1**, which **fails** WCAG AA for normal text (4.5:1). It was the site's most-used text colour, and it failed everywhere in the light theme. An earlier version of this file put it at "about 4.6:1"; computed, it's 4.12:1 (domain law 3).
+The reference implementation also used **800 as its muted text tier** — deks, secondary paragraphs, `<em>`, supporting copy. `#7d7d7d` on white is **4.12:1**, which **fails** WCAG AA for normal text (4.5:1). It was the site's most-used text colour, and it failed everywhere in the light theme. An earlier version of this file put it at "about 4.6:1"; computed, it's 4.12:1 (`color.contrast-holds-on-the-worst-ground`).
 
 ### 900 — secondary text
 
@@ -44,7 +44,7 @@ The gap between 900 (`#4d4d4d`) and 1000 (`#171717`) is deliberately large: seco
 
 ### 1000 — primary text
 
-Body copy, headings, active states, `<strong>`. `#171717`, not `#000000` (domain law 8).
+Body copy, headings, active states, `<strong>`. `#171717`, not `#000000` (`color.themes-are-re-picked`).
 
 Also the *fill* for an inverted element: a tooltip is `bg-gray-1000` with `text-background-100`.
 
@@ -60,7 +60,7 @@ Held out of the ramp because a page background is categorically different from a
 
 The values are the dark block of `glass/color/assets/color-tokens.css`.
 
-**It's not an inversion** (domain law 8). Inverting the light ramp would put 100 at `#0d0d0d` and 1000 at `#e8e8e8`, evenly spaced. The real dark ramp is *compressed at the bottom* (100→400 spans only `#1a1a1a`→`#2e2e2e`, twenty units) and *expanded in the middle* (400→500 jumps forty units), because dark surfaces must stay distinguishable at very low lightness, where the eye is more sensitive to small differences, while mid-greys need a big jump to separate "border" from "text."
+**It's not an inversion** (`color.themes-are-re-picked`). Inverting the light ramp would put 100 at `#0d0d0d` and 1000 at `#e8e8e8`, evenly spaced. The real dark ramp is *compressed at the bottom* (100→400 spans only `#1a1a1a`→`#2e2e2e`, twenty units) and *expanded in the middle* (400→500 jumps forty units), because dark surfaces must stay distinguishable at very low lightness, where the eye is more sensitive to small differences, while mid-greys need a big jump to separate "border" from "text."
 
 **700 is identical in both themes** (`#8f8f8f`): a mid-grey solid fill needs the same value either way, the one step where semantic and value coincide.
 
@@ -70,7 +70,7 @@ Low steps are surfaces and high steps are text in both themes, so `border-gray-4
 
 ## Borders and text are different jobs
 
-The hardest-won rule here (domain law 2), from auditing the reference implementation against this guide's own checklist. In the light theme:
+The hardest-won rule here (`color.text-tiers-are-text-tokens`), from auditing the reference implementation against this guide's own checklist. In the light theme:
 
 | Step | Light value | As text on white | Verdict |
 |---|---|---|---|
@@ -89,7 +89,7 @@ Against the near-black page the same indices pass — 800 is 7.53:1, 700 is 6.09
 
 **Every tier clears 4.5:1 in both themes**, including the worst real pairing: muted on `gray-100`, a subtle surface, at 5.79:1.
 
-**The ladder stays strictly descending** (domain law 3) — 17.93 / 8.45 / 6.48 / 5.49 / 4.61 in light, 16.81 / 11.28 / 7.53 / 5.48 / 4.59 in dark.
+**The ladder stays strictly descending** (`color.contrast-holds-on-the-worst-ground`) — 17.93 / 8.45 / 6.48 / 5.49 / 4.61 in light, 16.81 / 11.28 / 7.53 / 5.48 / 4.59 in dark.
 
 **Only `faint` moved much in dark mode.** `muted` keeps the old 800 value, which already passed there: the failure was overwhelmingly a light-theme one.
 
@@ -101,4 +101,4 @@ Against the near-black page the same indices pass — 800 is 7.53:1, 700 is 6.09
 
 **A border step as text.** The one this guide got wrong for a whole revision (above).
 
-**"Something between 500 and 600"**, and **auditing contrast in dark mode only**: domain laws 1 and 3. Here the worst surface is a subtle `gray-100`, not `background-100`.
+**"Something between 500 and 600"**, and **auditing contrast in dark mode only**: `color.tokens-name-jobs` and `color.contrast-holds-on-the-worst-ground`. Here the worst surface is a subtle `gray-100`, not `background-100`.

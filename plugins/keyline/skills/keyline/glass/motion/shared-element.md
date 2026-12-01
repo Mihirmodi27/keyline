@@ -1,6 +1,6 @@
 # The shared-element highlight
 
-The signature interaction of this system: one highlight rectangle and one tooltip per container, animating position and size to whichever child is hovered or focused. Why it beats per-item backgrounds, and when it's the wrong tool, is law 8; the details that keep it from flickering are in `domains/motion/patterns.md`, the shared highlight.
+The signature interaction of this system: one highlight rectangle and one tooltip per container, animating position and size to whichever child is hovered or focused. Why it beats per-item backgrounds, and when it's the wrong tool, is `motion.identity-travels`; the details that keep it from flickering are in `domains/motion/patterns.md`, the shared highlight.
 
 ## The implementation
 
@@ -87,7 +87,7 @@ Here the bar uses `bg-gray-100` rather than `bg-highlight`: in a list on the pag
 
 ## Interaction with active state
 
-The active item shows a static background and drops it while the dock is hovered (`domains/motion/patterns.md`, current versus hovered):
+The active item shows a static background and drops it while the dock is hovered. This is one of Glass's own departures: the domain law `color.one-current-item` keeps the current mark in place while another item is hovered, so outside Glass the active background stays.
 
 ```tsx
 isActive
@@ -114,7 +114,7 @@ export type Rect = { x: number; y: number; width: number; height: number };
 export function lerpRect(a: Rect, b: Rect, t: number): Rect { /* … */ }
 ```
 
-The rules are law 13 and `domains/motion/performance.md`, escalating to the GPU. Here the wall stays DOM, since a hundred tiles as textures is ~590MB before atlasing, and the open photo is `alt=""`, its labels in the strip beside it.
+The rules are `motion.animate-without-reflow` and `domains/motion/performance.md`, escalating to the GPU. Here the wall stays DOM, since a hundred tiles as textures is ~590MB before atlasing, and the open photo is `alt=""`, its labels in the strip beside it.
 
 **Failing returns `null`:**
 
@@ -132,7 +132,7 @@ export function createPhotoStage(canvas: HTMLCanvasElement): PhotoStage | null {
 }
 ```
 
-**Carry the reading position across** (law 8). Before the switch, find the tile nearest the viewport centre and open the other layout on *that* item, from *that* rect:
+**Carry the reading position across** (`motion.identity-travels`). Before the switch, find the tile nearest the viewport centre and open the other layout on *that* item, from *that* rect:
 
 ```ts
 // Read while the OUTGOING layout is still rendered — from the layout store's

@@ -28,14 +28,14 @@ Both modes plan the same way; fast says it in chat, deep on a page. Every item o
 | **Optional** | A change of look a law suggests, where the answer depends on the design's theme or taste (`commands/plan.md`, **What's optional**) | Offered unticked, with a line on why it's a choice | Never caps and earns no points |
 | **Question** | Content or a feature only the owner can decide | Asked, with what each answer does | None, unless it carries a cap |
 
-- **Fixes**, ranked by the points they lift, highest first. Only a law puts a fix on the plan. Each names its law (`color law 3`) and its evidence (a ratio, a count, a `file:line`), says what the reader will see, in the project's names, and names the cap it clears, if any. A fix that moves a dial off the preset, or knowingly breaks a law, says so: approving it is the user's agreement, and it goes under `## Decisions` when it's made. Hold the fixes that reach the target and no more; the rest waits for the next plan.
+- **Fixes**, ranked by the points they lift, highest first. Only a law puts a fix on the plan. Each names its law (``color.contrast-holds-on-the-worst-ground``) and its evidence (a ratio, a count, a `file:line`), says what the reader will see, in the project's names, and names the cap it clears, if any. A fix that moves a dial off the preset, or knowingly breaks a law, says so: approving it is the user's agreement, and it goes under `## Decisions` when it's made. Hold the fixes that reach the target and no more; the rest waits for the next plan.
 - **Optional changes**, each with its law, its evidence, what the reader would see, and its row's line on why it's a choice, with the standard beside it when the row names one. One the user approves is made like a fix, in its domain's pass.
 - **Questions**, one for every finding marked `question`, and one for every fix owned `call` whose fix only the owner can choose, such as a top bar with no way to the nav on a phone, or an alert's place in the feed (`commands/audit.md`, **Caps**). That one is asked as a question that carries its cap. Each question says what the control or content is, why it's asked, and the cap if it carries one, and offers answers that fit it, each saying what it does. A dead control or placeholder link asked as a question (`commands/audit.md`, **Dead controls and placeholder links**) usually gets these three, and none of them moves the score:
 
   | Answer | What polish does |
   |---|---|
   | **Wire it** | Builds the smallest real behaviour: a link to a page that exists, a menu from data the page already has |
-  | **Make it honest** | Removes the control, or disables it and says why: a patterns law 14 fix |
+  | **Make it honest** | Removes the control, or disables it and says why: a `patterns.form-keeps-its-promise` fix |
   | **Keep it** | Leaves it as it is |
 
   A question that carries a cap gets answers that each say whether they lift it: "Pin it above the feed" lifts it, "Keep the order" doesn't, and an answer that doesn't marks its findings `accepted`, so the cap stays, named "by your choice". The patterns pass carries out every answer that changes something. A question not answered stays as it is, and so does any cap it carries.

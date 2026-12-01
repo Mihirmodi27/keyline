@@ -1,6 +1,6 @@
 # Springs
 
-How glass's springs were arrived at. The two vocabularies, tuning by symptom and where springs are wrong are in `domains/motion/ladder-and-curves.md` and law 6.
+How glass's springs were arrived at. The two vocabularies, tuning by symptom and where springs are wrong are in `domains/motion/ladder-and-curves.md` and `motion.retargets-from-where-it-is`.
 
 ## SLIDE — a shared element re-targeting
 
@@ -44,4 +44,4 @@ All three push the same way — GROW fast and loose, CROSS slow and controlled �
 const CLOSE = { duration: 0.13, ease: "easeIn" } as const;
 ```
 
-130ms, under the state tier, on `easeIn` (law 7).
+130ms, under the state tier, on `easeIn` (`motion.exits-get-out-of-the-way`).

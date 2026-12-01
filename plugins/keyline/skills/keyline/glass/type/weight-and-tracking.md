@@ -1,6 +1,6 @@
 # Weight and tracking
 
-Glass's weights and tracking values, with the decisions behind them. Why two weights, why weight is a state signal and why tracking runs negative with size: domain laws 5 and 7 in `domains/type/guide.md`.
+Glass's weights and tracking values, with the decisions behind them. Why two weights, why weight is a state signal and why tracking runs negative with size: `type.every-weight-has-a-job` and `type.tracking-corrects-size` in `domains/type/guide.md`.
 
 ## Weight
 
@@ -16,7 +16,7 @@ All body copy. All prose. Deks. Meta lines. Tags. Tooltips. Timestamps. Quiet na
 **500 — structure and state.**
 Headings h1–h4. `<strong>`. The active row in a table of contents. Names and wordmarks. Captions that label an image rather than describe it. Lettermarks. Company/role titles in a list, where the role is structural and the date supporting.
 
-The lists are defaults; the choice is made per spot (domain law 5): the same 13px line is 400 as a date under a title and 500 as the name heading a group.
+The lists are defaults; the choice is made per spot (`type.every-weight-has-a-job`): the same 13px line is 400 as a date under a title and 500 as the name heading a group.
 
 ### 300
 
@@ -34,4 +34,4 @@ The values are §4 of `glass/type/guide.md`. Only 16px and 18px are the negative
 </span>
 ```
 
-Not text but a mark: a two-or-three-letter stand-in for a logo, in the same 20px optical box as the real SVG logos beside it. It's below the readability floor on purpose — you recognise "TS" the way you recognise an icon (domain law 1). The `+0.02em` and the `px-[3px]` both keep the letters off the border box.
+Not text but a mark: a two-or-three-letter stand-in for a logo, in the same 20px optical box as the real SVG logos beside it. It's below the readability floor on purpose — you recognise "TS" the way you recognise an icon (`type.sizes-belong-to-roles`). The `+0.02em` and the `px-[3px]` both keep the letters off the border box.

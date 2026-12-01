@@ -1,6 +1,6 @@
 # The scale, derived
 
-Why the ladder in `glass/type/guide.md` looks the way it does, and how to extend it without wrecking it. The case against modular scales is type law 1; the general method for adding and cutting roles is in `domains/type/ladders.md`.
+Why the ladder in `glass/type/guide.md` looks the way it does, and how to extend it without wrecking it. The case against modular scales is `type.sizes-belong-to-roles`; the general method for adding and cutting roles is in `domains/type/ladders.md`.
 
 ## Role-first
 
@@ -21,7 +21,7 @@ Every size here exists because a specific piece of the interface needs it. Group
 
 **What was deleted**
 
-An earlier ladder had 30, 19, 17 and 15. All four are gone, cut from the top down (domain law 1):
+An earlier ladder had 30, 19, 17 and 15. All four are gone, cut from the top down (`type.sizes-belong-to-roles`):
 
 | Size | Was | Why it went |
 |---|---|---|
@@ -48,7 +48,7 @@ The reference implementation uses `px` throughout (`text-[14px]`, not `text-sm` 
 
 ## Keeping every element on it
 
-Every type change ends in the sweep (`domains/patterns/iteration.md`, with the type steps in `domains/type/type-audit.md`): every route, raw sizes moved onto role tokens, the same element checked across pages. Glass's role names, registered with `tailwind-merge` so `cn()` doesn't file `text-copy` as a colour and drop it:
+Every type change ends in the sweep (`system/iteration.md`, with the type steps in `domains/type/type-audit.md`): every route, raw sizes moved onto role tokens, the same element checked across pages. Glass's role names, registered with `tailwind-merge` so `cn()` doesn't file `text-copy` as a colour and drop it:
 
 ```ts
 import { extendTailwindMerge } from "tailwind-merge";

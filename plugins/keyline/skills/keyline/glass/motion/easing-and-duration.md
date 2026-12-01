@@ -8,7 +8,7 @@ The glass ladder in code, and the reasons behind its values. Why duration tracks
 className="transition-opacity duration-100 ease-out hover:opacity-60"
 ```
 
-Text links fade to 60% opacity in 100ms with `ease-out`, not the house curve: opacity clamps at 1, so the overshoot is a wasted tail (law 5). 100ms is at the edge of perceptible, which is the point: a hover response should feel like it *already happened*.
+Text links fade to 60% opacity in 100ms with `ease-out`, not the house curve: opacity clamps at 1, so the overshoot is a wasted tail (`motion.one-curve-no-overshoot`). 100ms is at the edge of perceptible, which is the point: a hover response should feel like it *already happened*.
 
 ## The 150ms tier does most of the work
 
@@ -20,7 +20,7 @@ Colour, background, small transforms, icon swaps, the marker that grows in a tab
 "transition-[color,background-color,box-shadow,transform] duration-150 ease-geist"
 ```
 
-Every property enumerated, never `transition-all` (law 13).
+Every property enumerated, never `transition-all` (`motion.animate-without-reflow`).
 
 ## Where 200ms is right
 
@@ -33,7 +33,7 @@ The gap between 150 and 200 maps to *whether other things move too*:
 
 ## Why route transitions are 260ms
 
-The rule is `.route-fade` in `glass/motion/assets/motion-tokens.css`. 260ms is the shortest crossfade that still reads as intentional; below ~200ms a full-viewport opacity change looks like a rendering artefact (law 3 caps it). Opacity only, because a directional transition implies a spatial relationship between routes, and the site map (home, experience, writing, playground) is flat.
+The rule is `.route-fade` in `glass/motion/assets/motion-tokens.css`. 260ms is the shortest crossfade that still reads as intentional; below ~200ms a full-viewport opacity change looks like a rendering artefact (`motion.never-waits` caps it). Opacity only, because a directional transition implies a spatial relationship between routes, and the site map (home, experience, writing, playground) is flat.
 
 Keying the wrapper on the pathname replays the CSS animation on every navigation:
 
@@ -45,7 +45,7 @@ Keying the wrapper on the pathname replays the CSS animation on every navigation
 
 ## Why the theme crossfade breaks both rules
 
-**400ms, longest on the ladder**: every surface, text colour, border, icon fill and shadow at once. At 150ms it reads as a jarring flash; at 400ms, as the lights coming up. **Plain `ease`, not the house curve**, because colour has no mass (law 5).
+**400ms, longest on the ladder**: every surface, text colour, border, icon fill and shadow at once. At 150ms it reads as a jarring flash; at 400ms, as the lights coming up. **Plain `ease`, not the house curve**, because colour has no mass (`motion.one-curve-no-overshoot`).
 
 The `.theme-transition` rule is in `glass/motion/assets/motion-tokens.css`; `setThemeChoice` in `glass/color/assets/theme.ts` adds it only on an explicit toggle and removes it after ~440ms, the duration plus a 40ms margin, so its `!important` beats every component's own `transition-colors duration-150` for that window only. Why it's scoped this way is in `domains/motion/patterns.md`, theme cross-fade.
 
@@ -55,11 +55,11 @@ The `.theme-transition` rule is in `glass/motion/assets/motion-tokens.css`; `set
 cubic-bezier(0.175, 0.885, 0.32, 1.1)
 ```
 
-The `1.1` in the final control point takes the value past its target near the end and back: a small (~10%), brief overshoot. That number makes 150ms colour transitions feel like something *happened* rather than was *set*. Character beyond it belongs to springs (law 5).
+The `1.1` in the final control point takes the value past its target near the end and back: a small (~10%), brief overshoot. That number makes 150ms colour transitions feel like something *happened* rather than was *set*. Character beyond it belongs to springs (`motion.one-curve-no-overshoot`).
 
 ## The filter curve
 
-The class of properties the house curve can't have, and why, is law 5. Glass's monotone curve:
+The class of properties the house curve can't have, and why, is `motion.one-curve-no-overshoot`. Glass's monotone curve:
 
 ```ts
 // Lines staggering in behind a blur: filter: blur(4px) → blur(0px).

@@ -1,0 +1,398 @@
+{
+  "color law 1": [
+    "color.tokens-name-jobs"
+  ],
+  "color law 2": [
+    "color.text-tiers-are-text-tokens",
+    "color.contrast-holds-on-the-worst-ground"
+  ],
+  "color law 3": [
+    "color.contrast-holds-on-the-worst-ground"
+  ],
+  "color law 4": [
+    "color.translucent-over-the-unknown",
+    "domains/color/guide.md dial: Translucent set: layered wash, border.layered, hovered"
+  ],
+  "color law 5": [
+    "color.focus-is-findable"
+  ],
+  "color law 6": [
+    "color.state-not-colour-alone",
+    "color.status-hues-mean-status"
+  ],
+  "color law 7": [
+    "color.every-hue-has-a-job",
+    "color.keep-the-brand",
+    "color.one-hue-acts",
+    "color.one-current-item",
+    "color.status-hues-mean-status",
+    "domains/color/guide.md dial: Chromatic exceptions beyond accent and status",
+    "domains/color/guide.md dial: Hues that call for action",
+    "domains/color/guide.md dial: Current location",
+    "domains/color/guide.md dial: Counts in navigation",
+    "domains/color/guide.md dial: Gradient fills"
+  ],
+  "color law 8": [
+    "color.contrast-holds-on-the-worst-ground",
+    "color.themes-are-re-picked"
+  ],
+  "color law 9": [
+    "color.theme-is-one-switch"
+  ],
+  "color law 10": [
+    "color.theme-is-one-switch",
+    "reference/web/color/tokens.md#runtime-or-build-time"
+  ],
+  "depth law 1": [
+    "depth.level-follows-behaviour",
+    "depth.floating-layers-stand-apart",
+    "domains/depth/guide.md dial: Elevation levels, at most"
+  ],
+  "depth law 2": [
+    "depth.card-is-one-object",
+    "domains/depth/guide.md dial: What gets a surface",
+    "domains/depth/guide.md dial: Section panel framing: edge only, or edge + soft shadow",
+    "domains/depth/guide.md dial: Note or caveat",
+    "domains/depth/guide.md dial: Icon tile: none or tile"
+  ],
+  "depth law 3": [
+    "depth.edge-says-where-it-ends",
+    "domains/depth/guide.md dial: Edge above flat"
+  ],
+  "depth law 4": [
+    "depth.shadow-is-one-light",
+    "domains/depth/guide.md dial: Floating shadow, peak layer opacity (light / dark)"
+  ],
+  "depth law 5": [
+    "depth.tone-follows-level",
+    "domains/depth/guide.md dial: Dark surface lift per level (OKLCH L)",
+    "domains/depth/guide.md dial: Light-theme raised surface"
+  ],
+  "depth law 6": [
+    "depth.translucency-is-earned",
+    "domains/depth/guide.md dial: Translucency"
+  ],
+  "depth law 7": [
+    "depth.material-follows-the-backdrop",
+    "domains/depth/guide.md dial: Translucent tiers"
+  ],
+  "depth law 8": [
+    "depth.material-follows-the-backdrop"
+  ],
+  "depth law 9": [
+    "depth.translucency-keeps-contrast",
+    "reference/web/depth/materials.md#the-wrapper-and-the-surface"
+  ],
+  "depth law 10": [
+    "depth.translucency-keeps-contrast"
+  ],
+  "depth law 11": [
+    "depth.one-blur-per-stack"
+  ],
+  "depth law 12": [
+    "depth.scrim-means-modal",
+    "domains/depth/guide.md dial: Scrim opacity (light / dark)"
+  ],
+  "depth law 13": [
+    "domains/depth/translucent-materials.md#gradient-strokes"
+  ],
+  "depth law 14": [
+    "depth.agent-has-one-material",
+    "domains/depth/guide.md dial: Agent material: tinted ground, accent edge or inner glow",
+    "domains/depth/guide.md dial: Gradient strokes and glows",
+    "domains/depth/translucent-materials.md#glows-and-sheens"
+  ],
+  "depth law 15": [
+    "depth.material-has-an-opaque-path",
+    "reference/web/depth/fallbacks-and-performance.md#the-order"
+  ],
+  "depth law 16": [
+    "domains/depth/fallbacks-and-performance.md#the-budget",
+    "domains/depth/guide.md dial: Translucent surfaces on screen at once",
+    "reference/web/depth/fallbacks-and-performance.md#the-cost-model"
+  ],
+  "layout law 1": [
+    "layout.one-reading-measure",
+    "domains/layout/guide.md dial: measure.reading, in characters of type.body"
+  ],
+  "layout law 2": [
+    "layout.space-groups",
+    "domains/layout/guide.md dial: space.tight / space.group / space.section",
+    "domains/layout/guide.md dial: Heading pair: space.heading-above / space.heading-below (a ratio of 3:1–4:1 · 2:1–3:1 · 3:1–5:1)"
+  ],
+  "layout law 3": [
+    "layout.content-on-the-page",
+    "layout.sections-show-their-boundaries",
+    "layout.fill-the-container",
+    "layout.one-set-of-edges",
+    "domains/layout/guide.md dial: measure.app",
+    "domains/layout/guide.md dial: Section divider values",
+    "domains/layout/guide.md dial: Group label in content",
+    "domains/layout/guide.md dial: Page ground"
+  ],
+  "layout law 4": [
+    "layout.rails-share-the-frame",
+    "layout.every-affordance-has-a-way-back",
+    "domains/layout/guide.md dial: Rail appears at"
+  ],
+  "layout law 5": [
+    "layout.one-corner-character",
+    "domains/layout/guide.md dial: Radius ladder (small / control / card / container)",
+    "domains/layout/guide.md dial: Corner shape"
+  ],
+  "layout law 6": [
+    "layout.lines-weigh-by-job",
+    "domains/layout/guide.md dial: Line weight (chrome / object / emphasis)"
+  ],
+  "layout law 7": [
+    "layout.layers-order-by-permanence",
+    "domains/layout/guide.md dial: Layer ladder, low to high"
+  ],
+  "layout law 8": [
+    "layout.fork-on-interaction-not-arrangement",
+    "layout.regions-respond-to-their-own-space",
+    "layout.every-affordance-has-a-way-back",
+    "domains/layout/guide.md dial: Breakpoints"
+  ],
+  "layout law 9": [
+    "layout.view-choices-reset"
+  ],
+  "layout law 10": [
+    "layout.deliberate-at-every-count"
+  ],
+  "layout law 11": [
+    "layout.collapsed-content-stays"
+  ],
+  "layout law 12": [
+    "layout.structure-decided-with-layout"
+  ],
+  "layout law 13": [
+    "layout.targets-fit-the-pointer",
+    "layout.actions-sit-where-the-eye-is",
+    "domains/layout/guide.md dial: Touch target spacing"
+  ],
+  "motion law 1": [
+    "motion.confirms-a-change",
+    "motion.paused-means-still",
+    "motion.hover-keeps-layout",
+    "domains/motion/guide.md dial: Card hover: wash · lift"
+  ],
+  "motion law 2": [
+    "motion.duration-follows-area",
+    "motion.hover-fades-both-ways"
+  ],
+  "motion law 3": [
+    "motion.never-waits",
+    "domains/motion/guide.md dial: Page transition: fade · none · slide"
+  ],
+  "motion law 4": [
+    "motion.exemptions-are-named",
+    "domains/motion/guide.md dial: Ambient loops"
+  ],
+  "motion law 5": [
+    "motion.one-curve-no-overshoot",
+    "domains/motion/guide.md dial: ease.standard"
+  ],
+  "motion law 6": [
+    "motion.retargets-from-where-it-is",
+    "domains/motion/guide.md dial: Springs (bounce / settle)"
+  ],
+  "motion law 7": [
+    "motion.exits-get-out-of-the-way",
+    "motion.hover-fades-both-ways",
+    "domains/motion/guide.md dial: Exit duration, menu or popover · sheet or panel"
+  ],
+  "motion law 8": [
+    "motion.identity-travels"
+  ],
+  "motion law 9": [
+    "motion.hover-keeps-layout",
+    "domains/motion/guide.md dial: Hover indicator in a group: a wash on the hovered row · one indicator that glides between rows",
+    "domains/motion/guide.md dial: Icon state change"
+  ],
+  "motion law 10": [
+    "motion.reduced-motion-substitutes"
+  ],
+  "motion law 11": [
+    "motion.never-owns-visibility"
+  ],
+  "motion law 12": [
+    "motion.scroll-work-once-a-frame"
+  ],
+  "motion law 13": [
+    "motion.animate-without-reflow"
+  ],
+  "motion law 14": [
+    "motion.hover-reaches-every-input",
+    "domains/motion/guide.md dial: Hover close grace"
+  ],
+  "motion law 15": [
+    "motion.set-pieces-play-once",
+    "domains/motion/guide.md dial: Set pieces",
+    "domains/motion/guide.md dial: Set piece replay, per set piece"
+  ],
+  "patterns law 1": [
+    "domains/patterns/copy.md#verb-first-the-object-only-when-needed",
+    "patterns.labels-name-the-action",
+    "domains/patterns/guide.md dial: Label length"
+  ],
+  "patterns law 2": [
+    "domains/patterns/copy.md#one-noun-per-kind-of-thing",
+    "patterns.one-voice",
+    "domains/patterns/lists-and-tables.md#a-row-s-second-line-says-what-it-is-and-where-it-s-from"
+  ],
+  "patterns law 3": [
+    "domains/patterns/dialogs-and-destructive.md#destructive-items-come-last-apart-with-no-icon",
+    "patterns.destructive-looks-alike"
+  ],
+  "patterns law 4": [
+    "domains/patterns/dialogs-and-destructive.md#proof-grows-with-what-is-lost",
+    "patterns.confirmation-states-the-loss"
+  ],
+  "patterns law 5": [
+    "domains/patterns/agents-and-drafting.md#each-tool-call-is-a-card",
+    "domains/patterns/agents-and-drafting.md#approval-is-asked-inline-under-its-card",
+    "domains/patterns/agents-and-drafting.md#every-statement-opens-to-its-evidence",
+    "domains/patterns/agents-and-drafting.md#confidence-is-how-well-the-evidence-holds",
+    "domains/patterns/agents-and-drafting.md#suggestions-arrive-in-the-flow-and-wait",
+    "domains/patterns/agents-and-drafting.md#one-ai-mark-only-on-ai-output",
+    "domains/patterns/agents-and-drafting.md#the-agent-panel-is-non-modal",
+    "patterns.agent-shows-its-work",
+    "domains/patterns/guide.md dial: Conversation layout"
+  ],
+  "patterns law 6": [
+    "domains/patterns/agents-and-drafting.md#live-output-separates-the-settled-from-the-forming",
+    "domains/patterns/agents-and-drafting.md#follow-the-bottom-only-while-the-reader-is-there",
+    "domains/patterns/agents-and-drafting.md#only-settled-text-is-announced",
+    "domains/patterns/agents-and-drafting.md#paused-stopped-and-failed-each-offer-the-next-step",
+    "domains/patterns/agents-and-drafting.md#one-working-now-signal-per-screen"
+  ],
+  "patterns law 7": [
+    "patterns.reachable-without-a-pointer",
+    "domains/patterns/guide.md dial: Keyboard",
+    "domains/patterns/shell.md#one-shortcut-map-shown-where-each-action-lives"
+  ],
+  "patterns law 8": [
+    "domains/patterns/filters-and-toolbars.md#a-filter-shows-its-value",
+    "domains/patterns/forms-and-onboarding.md#create-from-a-name-then-set-up-inside",
+    "patterns.few-choices-up-front",
+    "domains/patterns/guide.md dial: Filter controls",
+    "domains/patterns/lists-and-tables.md#long-lists-fold-into-summarised-groups"
+  ],
+  "patterns law 9": [
+    "domains/patterns/guide.md dial: Empty-state copy",
+    "domains/patterns/states-and-notifications.md#an-empty-state-offers-the-first-action",
+    "domains/patterns/states-and-notifications.md#each-kind-of-empty-says-what-kind-it-is"
+  ],
+  "patterns law 10": [
+    "domains/patterns/guide.md dial: Calendar spans",
+    "domains/patterns/guide.md dial: First view of a list",
+    "domains/patterns/lists-and-tables.md#each-collection-gets-the-view-its-work-needs",
+    "domains/patterns/timelines-and-calendars.md#items-placed-in-time-get-a-week-board"
+  ],
+  "patterns law 11": [
+    "patterns.nothing-shown-done-early",
+    "domains/patterns/guide.md dial: Optimistic updates"
+  ],
+  "patterns law 12": [
+    "domains/patterns/dashboards.md#it-opens-on-the-reader-s-turn",
+    "domains/patterns/dashboards.md#overview-state-and-action-items-not-a-log",
+    "domains/patterns/dashboards.md#the-essentials-sit-above-the-fold",
+    "domains/patterns/dashboards.md#a-scoped-overview-runs-the-same-pipeline",
+    "domains/patterns/dashboards.md#settle-it-on-a-wireframe",
+    "domains/patterns/guide.md dial: Dashboard shape"
+  ],
+  "patterns law 13": [
+    "domains/patterns/forms-and-onboarding.md#the-field-that-decides-the-rest-goes-first",
+    "domains/patterns/forms-and-onboarding.md#label-above-hint-below-the-error-in-the-hint-s-place",
+    "domains/patterns/forms-and-onboarding.md#three-button-tiers",
+    "domains/patterns/forms-and-onboarding.md#a-sign-in-screen-is-a-form-with-nothing-else",
+    "domains/patterns/guide.md dial: Sign-in art"
+  ],
+  "patterns law 14": [
+    "domains/patterns/copy.md#links-and-calls-to-action-say-where-they-go",
+    "patterns.form-keeps-its-promise"
+  ],
+  "patterns law 15": [
+    "patterns.slow-work-says-so",
+    "domains/patterns/guide.md dial: Waits",
+    "domains/patterns/states-and-notifications.md#a-wait-looks-like-what-s-coming"
+  ],
+  "patterns law 16": [
+    "domains/patterns/forms-and-onboarding.md#input-is-normalised-not-rejected",
+    "patterns.input-is-forgiving"
+  ],
+  "patterns law 17": [
+    "domains/patterns/forms-and-onboarding.md#a-flow-shows-where-the-reader-is",
+    "patterns.flow-shows-the-end"
+  ],
+  "patterns law 18": [
+    "patterns.handoff-names-who"
+  ],
+  "patterns law 19": [
+    "domains/patterns/dashboards.md#the-greeting-briefs"
+  ],
+  "patterns law 20": [
+    "domains/patterns/forms-and-onboarding.md#setup-is-one-path"
+  ],
+  "patterns law 21": [
+    "domains/patterns/copy.md#cut-what-repeats-or-says-nothing",
+    "patterns.each-fact-once"
+  ],
+  "patterns law 22": [
+    "patterns.interrupt-by-urgency",
+    "domains/patterns/states-and-notifications.md#status-that-doesn-t-block-goes-to-one-attention-list"
+  ],
+  "patterns law 23": [
+    "domains/patterns/copy.md#voice-is-written-down-once",
+    "patterns.one-voice",
+    "domains/patterns/guide.md dial: Tone at rest",
+    "domains/patterns/guide.md dial: \"We\" in copy"
+  ],
+  "type law 1": [
+    "type.sizes-belong-to-roles"
+  ],
+  "type law 2": [
+    "type.one-ladder-everywhere"
+  ],
+  "type law 3": [
+    "type.size-follows-rank"
+  ],
+  "type law 4": [
+    "type.each-role-owns-a-signal"
+  ],
+  "type law 5": [
+    "type.every-weight-has-a-job",
+    "domains/type/guide.md dial: Weight on the current item",
+    "domains/type/guide.md dial: Identifier face"
+  ],
+  "type law 6": [
+    "type.registers-stay-apart",
+    "domains/type/guide.md dial: Leading, single-line UI"
+  ],
+  "type law 7": [
+    "type.tracking-corrects-size"
+  ],
+  "type law 8": [
+    "type.registers-stay-apart"
+  ],
+  "type law 9": [
+    "type.emphasis-uses-existing-axes"
+  ],
+  "type law 10": [
+    "type.aligned-numbers-are-tabular"
+  ],
+  "type law 11": [
+    "type.imported-text-joins-the-ladder"
+  ],
+  "type law 12": [
+    "type.font-arrives-in-place"
+  ],
+  "type law 13": [
+    "type.marks-match-their-text",
+    "domains/type/guide.md dial: Icon beside text",
+    "domains/type/guide.md dial: Icon stroke",
+    "domains/type/guide.md dial: Icon family",
+    "domains/type/guide.md dial: Icon state"
+  ]
+}

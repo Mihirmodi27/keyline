@@ -6,7 +6,7 @@ State is CSS transitions; springs and presence use [Motion](https://motion.dev).
 
 ## 1. The duration ladder
 
-Tiers by area, not importance (law 2):
+Tiers by area, not importance (`motion.duration-follows-area`):
 
 | Tier | Duration | What moves | Easing |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Three numbers carry almost everything: **150 / 200 / 300**. **Route is 260ms**, 
 
 ### Two things that sit off the ladder
 
-Glass uses two of law 4's classes:
+Glass uses two of `motion.exemptions-are-named`'s classes:
 
 **The subject of the moment.** Stepping between gallery photographs dissolves over **620ms**: the photograph *is* the content, and a noise-thresholded dissolve needs time to read as a dissolve rather than a cut. The same photo's flight between two layouts stays at 420ms, in the overlay tier, because that *is* a state change with the photo on screen at both ends.
 
@@ -41,13 +41,13 @@ One curve for the whole site. The `1.1` end control point overshoots slightly an
 - **100ms opacity hovers and icon fills** (§13): `ease-out`. Opacity entrances (`.reveal`, the route fade) keep the house curve on purpose: on opacity the overshoot clamps at 1.
 - **The theme crossfade**: plain `ease`.
 - **Anything spring-driven**: no bezier at all.
-- **Any track that also drives a filter**, or any property floored at zero (law 5): expo-out, `cubic-bezier(0.16, 1, 0.3, 1)`, which never exceeds 1.
+- **Any track that also drives a filter**, or any property floored at zero (`motion.one-curve-no-overshoot`): expo-out, `cubic-bezier(0.16, 1, 0.3, 1)`, which never exceeds 1.
 
 → The tiers in code, the theme crossfade, and the overshoot: `glass/motion/easing-and-duration.md`
 
 ## 3. Springs, tuned by character
 
-Three springs, each with a job (law 6), plus the close:
+Three springs, each with a job (`motion.retargets-from-where-it-is`), plus the close:
 
 ```ts
 // Highlight or tooltip re-targeting: moving, not arriving — almost no bounce.
@@ -89,11 +89,11 @@ transition={{
 | Open | spring, overshoots | ~400ms effective |
 | Close | tween, `easeIn`, flat | 130ms |
 
-Why exits get out of the way is law 7. The exit offsets are smaller too: open starts from `scaleY: 0.82, scaleX: 0.94`, exit only goes to `scaleY: 0.9, scaleX: 0.97`.
+Why exits get out of the way is `motion.exits-get-out-of-the-way`. The exit offsets are smaller too: open starts from `scaleY: 0.82, scaleX: 0.94`, exit only goes to `scaleY: 0.9, scaleX: 0.97`.
 
 ## 6. Shared elements
 
-In the dock and in lists, **one** highlight and **one** tooltip animate their `x / y / width / height` to whichever item is hovered (law 8):
+In the dock and in lists, **one** highlight and **one** tooltip animate their `x / y / width / height` to whichever item is hovered (`motion.identity-travels`):
 
 ```tsx
 // One element. It re-targets. It does not remount.
@@ -114,11 +114,11 @@ The details that keep it from flickering are in `domains/motion/patterns.md`, th
 
 ### When the DOM element isn't enough
 
-A *photograph* travelling between layouts escalates to the GPU (law 13), opening on the tile nearest the viewport centre (law 8): `glass/motion/shared-element.md`, escalating to the GPU
+A *photograph* travelling between layouts escalates to the GPU (`motion.animate-without-reflow`), opening on the tile nearest the viewport centre (`motion.identity-travels`): `glass/motion/shared-element.md`, escalating to the GPU
 
 ## 7. Reduced motion
 
-Every animated component takes its own branch (law 10):
+Every animated component takes its own branch (`motion.reduced-motion-substitutes`):
 
 ```tsx
 const reduce = useReducedMotion();
@@ -138,7 +138,7 @@ Imperative APIs get the preference passed in: `scrollIntoView({ behavior: reduce
 
 ## 8. Scroll
 
-One passive listener and one rAF per behaviour (law 12; the shape is in `domains/motion/performance.md`).
+One passive listener and one rAF per behaviour (`motion.scroll-work-once-a-frame`; the shape is in `domains/motion/performance.md`).
 
 **The dock's dead zone** is 6px of intent either way, and it is always open within 24px of the top or at the bottom. **It collapses only where `(hover: hover) and (pointer: fine)` matches**, so a hover can reopen it.
 
@@ -146,15 +146,15 @@ One passive listener and one rAF per behaviour (law 12; the shape is in `domains
 
 ## 9. Reveal on scroll
 
-300ms on the house curve, 8px of travel, `threshold: 0`, `rootMargin: "0px 0px -40px 0px"`, marked by `data-in`; the guards are law 11, whose two bugs are this site's. → `glass/motion/assets/motion-tokens.css`, `glass/motion/assets/useReveal.ts`
+300ms on the house curve, 8px of travel, `threshold: 0`, `rootMargin: "0px 0px -40px 0px"`, marked by `data-in`; the guards are `motion.never-owns-visibility`, whose two bugs are this site's. → `glass/motion/assets/motion-tokens.css`, `glass/motion/assets/useReveal.ts`
 
 ## 10. Performance: `m` not `motion`
 
-`m.div` inside `<LazyMotion features={domAnimation} strict>`, never a bare `motion.*` (`domains/motion/performance.md`). The menu's wrapper scales and its `glass-panel` child carries the blur (law 13; `glass/depth/guide.md` §3).
+`m.div` inside `<LazyMotion features={domAnimation} strict>`, never a bare `motion.*` (`domains/motion/performance.md`). The menu's wrapper scales and its `glass-panel` child carries the blur (`motion.animate-without-reflow`; `glass/depth/guide.md` §3).
 
 ## 11. Hover intent
 
-A 100ms grace period on close (law 14):
+A 100ms grace period on close (`motion.hover-reaches-every-input`):
 
 ```ts
 const closeBoxSoon = () => {
@@ -165,7 +165,7 @@ const closeBoxSoon = () => {
 
 The hover bridge here is `pt-2.5` of wrapper padding between a button and the pill below it.
 
-**Hover is a wash, never a translate-up** (law 1). The folder's rising cards (`LIFT`) are the one exception, and being the only one is the point (`glass/motion/springs.md`).
+**Hover is a wash, never a translate-up** (`motion.hover-keeps-layout`; the motion dial "Card hover" set to wash). The folder's rising cards (`LIFT`) are the one exception, and being the only one is the point (`glass/motion/springs.md`).
 
 ## 12. Press and sound
 
@@ -173,13 +173,13 @@ The hover bridge here is `pt-2.5` of wrapper padding between a button and the pi
 active:scale-[0.92]   /* 8% — felt, not seen */
 ```
 
-On `pointerdown` (law 3).
+On `pointerdown` (`motion.never-waits`).
 
 Sound is *on* by default here, defensible only on a personal site: a synthesised "tok" on hover and click, muteable; `[data-quiet-hover]` silences hover on dense surfaces. → `glass/motion/sound.md`; the rules: `domains/motion/patterns.md`, sound
 
 ## 13. Fill means chosen
 
-Law 9, in glass's mechanism: the filled variant is the outline with its interior painted, layered *over* the stroke at the same coordinates, so the layers cross-fade in place.
+`motion.hover-keeps-layout`, in glass's mechanism: the filled variant is the outline with its interior painted, layered *over* the stroke at the same coordinates, so the layers cross-fade in place.
 
 ```tsx
 export const fillFade = (on: boolean) =>
@@ -202,7 +202,7 @@ export const detailFade = (on: boolean) =>
 
 ## 14. Set pieces play once
 
-Two set pieces, each once a session (law 15): the opening screen, and a summary panel's first reveal. The first open runs each line at 340ms, its children staggered 90ms after a 60ms delay; every later open runs 160ms with no stagger, and reduced motion runs none.
+Two set pieces, each once a session (`motion.set-pieces-play-once`): the opening screen, and a summary panel's first reveal. The first open runs each line at 340ms, its children staggered 90ms after a 60ms delay; every later open runs 160ms with no stagger, and reduced motion runs none.
 
 ```ts
 // Once a session, per item. The theatre is a welcome; a re-run is a delay.

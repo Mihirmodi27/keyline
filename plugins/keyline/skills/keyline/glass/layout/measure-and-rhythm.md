@@ -1,6 +1,6 @@
 # Measure and rhythm
 
-Glass's values for layout laws 1–3; the derivations and reasons every preset shares are in `domains/layout/measure-and-rhythm.md`.
+Glass's values for `layout.one-reading-measure`, `layout.space-groups` and `layout.sections-show-their-boundaries`; the derivations and reasons every preset shares are in `domains/layout/measure-and-rhythm.md`.
 
 ## The measure
 
@@ -39,7 +39,7 @@ export function Divider() {
 }
 ```
 
-Reusing `.col` makes it exactly as wide as the text it separates. The `<hr>` reset and `aria-hidden` are layout law 6's; the half-pixel box is a gap the site still has (`glass/layout/radius-and-elevation.md`).
+Reusing `.col` makes it exactly as wide as the text it separates. The `<hr>` reset and `aria-hidden` are `layout.lines-weigh-by-job`'s; the half-pixel box is a gap the site still has (`glass/layout/radius-and-elevation.md`).
 
 `my-3` (12px) on top of the sections' own `py-9` (36px) → 48px between the content of adjacent sections, the hairline centred in it.
 
@@ -72,7 +72,7 @@ The values in heaviest use are `2.5`, `3.5`, `9`, `10` — mostly half-steps and
 
 ## Asymmetry, in detail
 
-Layout law 2 at glass's values, beyond the guide's table (§3):
+`layout.space-groups` at glass's values, beyond the guide's table (§3):
 
 | Relationship | Inner | Outer | Ratio |
 |---|---|---|---|
@@ -108,7 +108,7 @@ const SECTIONS = {
 };
 ```
 
-Glass's divider decision (layout law 3): Work, Experience and Life are the substantial blocks and get separated; Watching and Socials read as a **coda** to Life, so they follow without a rule. The flag lives in layout code beside the sections, never in config (`domains/layout/measure-and-rhythm.md`, section rhythm).
+Glass's divider decision (`layout.sections-show-their-boundaries`): Work, Experience and Life are the substantial blocks and get separated; Watching and Socials read as a **coda** to Life, so they follow without a rule. The flag lives in layout code beside the sections, never in config (`domains/layout/measure-and-rhythm.md`, section rhythm).
 
 ## Page padding
 

@@ -45,6 +45,7 @@ Owned by the colour guide. Every colour role has a value per theme.
 | `text.primary` | Headings, body, the active state |
 | `text.secondary` | Supporting copy, inactive-but-readable UI |
 | `text.tertiary` | The lowest readable tier: meta, placeholders that carry meaning, timestamps |
+| `text.disabled` | A disabled control's label: below the text floor by design, still visibly present (colour's disabled control dial) |
 | `text.inverse` | Text on an inverted surface (a tooltip, a filled button) |
 | `text.on-accent` | Text on the accent colour |
 | `text.link` | Only if links differ from surrounding text. Many systems leave this out on purpose |
@@ -62,7 +63,7 @@ A project may slot extra tiers between secondary and tertiary (the Glass preset 
 | `surface.raised` | A component's own surface — a card, an input, a menu |
 | `surface.hover` | That surface, hovered |
 | `surface.pressed` | That surface, pressed or active |
-| `surface.selected` | A persistent selected state, distinct from hover. Under product and expressive, the accent tint colour law 7 defines |
+| `surface.selected` | A persistent selected state, distinct from hover. Under product and expressive, the accent tint `color.one-current-item` defines |
 | `surface.floating` · `surface.overlay` | A floating or modal level's own surface, where it differs from `surface.raised` — usually only in dark themes, where elevation is shown by lightening |
 | `surface.inverse` | Tooltips, toasts, solid-filled chrome |
 
@@ -109,7 +110,7 @@ Owned by the layout guide.
 | `space.heading-above` · `space.heading-below` | The asymmetric pair around a heading. Their *ratio* is the rule, not their values |
 | `radius.pill` · `radius.small` · `radius.control` · `radius.card` · `radius.container` | Smallest to outermost. Concentric corners obey inner = outer − padding; anything away from a corner takes a radius for its size |
 | `hairline.chrome` · `hairline.object` · `rule.emphasis` | Divider weight inside chrome, the edge of an object, and a deliberate heavy rule (a quote bar, a focus ring) |
-| `z.below` · `z.raised` · `z.popover` · `z.dismiss` · `z.nav` · `z.overlay` · `z.toast` · `z.skip-link` | The stacking ladder, low to high (layout law 7) |
+| `z.below` · `z.raised` · `z.popover` · `z.dismiss` · `z.nav` · `z.overlay` · `z.toast` · `z.skip-link` | The stacking ladder, low to high (`layout.layers-order-by-permanence`) |
 | `bp.<name>` | Breakpoints, named for what changes at them, not for devices |
 
 ## Surfaces and depth

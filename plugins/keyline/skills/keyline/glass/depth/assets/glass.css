@@ -8,7 +8,7 @@
 
 @layer components {
   /* ── Opaque baselines: what a browser without backdrop-filter gets. The
-     glass is layered on top (depth law 15). */
+     glass is layered on top (depth.material-has-an-opaque-path). */
   .glass-nav {
     background: var(--color-gray-100);
   }
@@ -23,7 +23,7 @@
      build add the -webkit- line (glass/depth/performance-and-fallbacks.md). */
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     /* Fixed chrome over arbitrary content; saturate() restores what the blur
-       greys out (depth law 8). */
+       greys out (depth.material-follows-the-backdrop). */
     .glass-nav {
       background: var(--glass-nav-bg);
       backdrop-filter: blur(20px) saturate(1.8);
@@ -45,7 +45,7 @@
   }
 
   /* ── prefers-reduced-transparency: the filter half. The tint half is in
-     color-tokens.css; each is useless alone (depth law 15). */
+     color-tokens.css; each is useless alone (depth.material-has-an-opaque-path). */
   @media (prefers-reduced-transparency: reduce) {
     .glass-nav,
     .glass-panel,

@@ -4,21 +4,13 @@ From a preset and a brand hue (or none) to every role, per theme, every ratio me
 
 ## Work in OKLCH
 
-Pick values in `oklch(L C h)`, not hex or HSL: lightness is perceptual, so greys 0.02 apart look equally different anywhere on the ramp, and hue holds as lightness changes — a teal stays teal as it darkens, where HSL drifts. Browsers and `contrast.mjs` take `oklch()`. Where the stack needs hex (some design tools, email, older build tooling), keep the OKLCH source in a comment beside it, so a value can move without re-deriving the rest.
+Pick values in OKLCH, `oklch(L C h)`, not hex or HSL: lightness is perceptual, so greys 0.02 apart look equally different anywhere on the ramp, and hue holds as lightness changes — a teal stays teal as it darkens, where HSL drifts. Browsers and `contrast.mjs` take `oklch()`. Where the stack needs hex (some design tools, email, older build tooling), keep the OKLCH source in a comment beside it, so a value can move without re-deriving the rest.
 
 ## The three inputs
 
 1. **The neutral hue and chroma.** No hue and chroma 0 for pure greys; otherwise the brand hue at the preset's neutral chroma.
 2. **The worst surface for each tier.** List the surfaces each text tier really lands on — tertiary text in a table meets hover and selected rows; an article caption, the page and a subtle band — and solve against the worst.
-3. **The text targets.** One ratio per tier, from the table, adjusted so adjacent tiers keep the preset's minimum step.
-
-| Preset | Tiers, top to bottom (target ratio on the worst surface) | Minimum step |
-|---|---|---|
-| `editorial` | 15 · 8 · 6.5 · 5.5 · 4.6 | 1.15× |
-| `product` | 15 · 7.5 · 4.8 | 1.4× |
-| `expressive` | 15 · 8 · 6 · 4.6 | 1.25× |
-
-Drop unused middle tiers; never the floor.
+3. **The text targets.** One ratio per tier, from the text tiers dial, adjusted so adjacent tiers keep the minimum step dial.
 
 ## Solving a tier's lightness
 
@@ -55,7 +47,7 @@ Space surfaces by contrast against the page, not equal lightness steps, so the r
 | `border.hover` · `mark` | 1.8–2.1 | 0.80 | 0.40 |
 | `border.control` (an input's edge) | ≥ 3 on every surface an input sits on | 0.62 | 0.52 |
 
-Steps land about 0.02 apart in L in light, 0.03 in dark. Light `border.default` may sit lighter than `surface.pressed` if borders should recede further (law 1). Light `surface.raised` may be the page colour with a border, or white on a grey page; which way levels step is depth law 5.
+Steps land about 0.02 apart in L in light, 0.03 in dark. Light `border.default` may sit lighter than `surface.pressed` if borders should recede further (`color.tokens-name-jobs`). Light `surface.raised` may be the page colour with a border, or white on a grey page; which way levels step is the depth guide's (`depth.tone-follows-level`).
 
 ## Deriving the accent from a brand hue
 
@@ -64,8 +56,8 @@ The brand hue is given; derive the rest per theme. A logo's colour is where the 
 1. **`accent` in light.** The highest in-gamut chroma at a lightness where `text.on-accent` clears 4.5:1 — with white text, usually L 0.45–0.55. If the script reports clipping, lower the chroma, not the lightness.
 2. **`accent` in dark.** Either one value, L roughly 0.72–0.78 with chroma trimmed a little, with `text.on-accent` flipped to the dark `surface.page`; or, where the brand keeps white text on its fill, two: the fill near its light-theme lightness, and a lighter `accent.ink` at 4.5:1 on the dark page for links, icons and brand text, since no single value clears both. Measure each as a new colour.
 3. **Its hover.** 0.05 in L away from the page — darker in light, lighter in dark: more contrast in both.
-4. **`surface.selected`.** For a selected row in a dense table, the accent hue at the `surface.selected` lightness, chroma about 0.03. For the current nav item or tab under product and expressive, the stronger tint colour law 7 defines, carrying `accent.ink`. Re-measure the *lowest* text tier on each: this fails most often, because a tint costs a little luminance.
-5. **`focus`.** The accent, if it clears 3:1 on every surface including `surface.selected`, and on the page: `outline-offset` leaves a gap of page colour, so a ring round an accent button is seen against the page.
+4. **`surface.selected`.** For a selected row in a dense table, the accent hue at the `surface.selected` lightness, chroma about 0.03. For the current nav item, the stronger tint the current location dial sets, carrying `accent.ink`. Re-measure the *lowest* text tier on each: this fails most often, because a tint costs a little luminance.
+5. **`focus`.** The accent, if it clears 3:1 on every surface including `surface.selected`, and on the page: the ring's gap is page colour, so a ring round an accent button is seen against the page (`color.focus-is-findable`).
 
 **When the brand colour can't be text.** Yellows, limes and light cyans have no lightness at usable chroma where white text clears 4.5:1, and fail as text on white. Keep them for fills and marks with dark `text.on-accent`, and derive a darker token for anything text-sized — `text.link`, if links are coloured. Name both for their jobs; neither is "brand-yellow".
 
@@ -79,42 +71,15 @@ A project with `gray-50…950` or `blue-100…900` keeps its names; each step ge
 
 ## The translucent set
 
-Starting values; measure each over the lightest and darkest surface it can sit on (`contrast.mjs` composites the alpha first):
+Start from the colour guide's translucent set dial, and measure each value over the lightest and darkest surface it can sit on (`contrast.mjs` composites the alpha first).
 
-| Role | Light | Dark |
-|---|---|---|
-| a layered hover wash | `oklch(0 0 0 / 0.04)` | `oklch(1 0 0 / 0.05)` |
-| `border.layered` | `oklch(0 0 0 / 0.08)` | `oklch(1 0 0 / 0.1)` |
-| `border.layered`, hovered | `oklch(0 0 0 / 0.14)` | `oklch(1 0 0 / 0.16)` |
+## Gradients
 
-Tint these toward the neutral hue if the solids are tinted; a pure-black hairline beside tinted greys reads as dirt.
+Every stop is re-picked per theme (`color.themes-are-re-picked`, Gradients). A glow or radial fill keeps the surface colour at its centre, never a grey midpoint.
 
 ## Worked example: Harbour
 
-A fictional clinic-scheduling product: `product` preset, teal brand hue at OKLCH h 195, neutral chroma 0.008. Tertiary text sits in table rows, so the worst surface is `surface.hover`; every ratio is measured with `contrast.mjs`. Core blocks, then the full set:
-
-```css
-:root {
-  color-scheme: light;
-  --surface-page: oklch(1 0 0);
-  --surface-hover: oklch(0.955 0.008 195);
-  --border-default: oklch(0.9 0.008 195);
-  --text-primary: oklch(0.22 0.008 195);
-  --text-secondary: oklch(0.41 0.008 195);
-  --text-tertiary: oklch(0.52 0.008 195);
-  --accent: oklch(0.5 0.08 195); /* white text 5.77:1 */
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --surface-page: oklch(0.17 0.008 195);
-  --surface-hover: oklch(0.24 0.008 195);
-  --border-default: oklch(0.3 0.008 195);
-  --text-primary: oklch(0.92 0.008 195);
-  --text-secondary: oklch(0.73 0.008 195);
-  --text-tertiary: oklch(0.64 0.008 195);
-  --accent: oklch(0.75 0.1 195); /* re-picked; dark page text on it 8.94:1 */
-}
-```
+A fictional clinic-scheduling product: `product` preset, teal brand hue at OKLCH h 195, neutral chroma 0.008. Tertiary text sits in table rows, so the worst surface is `surface.hover`; every ratio is measured with `contrast.mjs`. The full set (as custom properties: `reference/web/color/tokens.md`):
 
 | Role | Light | Dark | Measured |
 |---|---|---|---|
@@ -130,6 +95,7 @@ A fictional clinic-scheduling product: `product` preset, teal brand hue at OKLCH
 | `text.primary` | `oklch(0.22 0.008 195)` | `oklch(0.92 0.008 195)` | 15.19:1 / 12.99:1 on hover |
 | `text.secondary` | `oklch(0.41 0.008 195)` | `oklch(0.73 0.008 195)` | 7.74:1 / 6.88:1 on hover |
 | `text.tertiary` | `oklch(0.52 0.008 195)` | `oklch(0.64 0.008 195)` | 4.83:1 / 4.90:1 on hover |
+| `text.disabled` | `oklch(0.68 0.008 195)` | `oklch(0.5 0.008 195)` | 2.53:1 / 2.75:1 on hover; 2.87 / 3.20 on the page |
 | `accent` · `focus` | `oklch(0.5 0.08 195)` | `oklch(0.75 0.1 195)` | focus 5.07:1 (light) on hover; 5.04 / 7.42 on selected |
 | `accent`, hovered | `oklch(0.45 0.075 195)` | `oklch(0.8 0.1 195)` | — |
 | `text.on-accent` | `oklch(1 0 0)` | `oklch(0.17 0.008 195)` | 5.77 / 8.94 |
@@ -141,4 +107,4 @@ What the measurements found:
 - **The first dark `surface.selected` failed:** at `oklch(0.27 0.035 195)` tertiary text on a selected row was 4.44:1; `oklch(0.25 0.03 195)` gives 4.73:1. The page check would never have shown it.
 - **`surface.pressed` fails tertiary text in dark** (4.48:1). A press is momentary, so Harbour excludes it from the tertiary check and records that under `## Decisions`, so the next audit doesn't rediscover it as a bug.
 
-The ladder steps, 15.19 → 7.74 → 4.83 in light (2.0×, 1.6×) and 12.99 → 6.88 → 4.90 in dark (1.9×, 1.4×), both clear the `product` minimum of 1.4×.
+The ladder steps, 15.19 → 7.74 → 4.83 in light (2.0×, 1.6×) and 12.99 → 6.88 → 4.90 in dark (1.9×, 1.4×), both clear the `product` minimum step. `text.disabled` sits well under the tertiary tier and inside the disabled control dial on both grounds.

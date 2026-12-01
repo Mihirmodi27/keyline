@@ -4,7 +4,7 @@
 
 ## The ledger
 
-`node <keyline>/scripts/ledger.mjs new <domain> --kind fix|audit --root <project root> [--from <report dir>] [--round <n>] [--target <target>] [--only <ids>] [--out <file>]` writes a blank ledger to `keyline-report/passes/`, git-ignored with the report (`system/reports.md`). Its rows are the domain's laws, its dial rows and its checklist lines, and under preset `glass` Glass's recipes and checklist for that domain, all read from the guides when the ledger is made. There are no rows for the steps of a pass. A relative `--out` resolves against `--root`.
+`node <keyline>/scripts/ledger.mjs new <domain> --kind fix|audit --root <project root> [--from <report dir>] [--round <n>] [--target <target>] [--only <ids>] [--screens <files>] [--out <file>]` writes a blank ledger to `keyline-report/passes/`, git-ignored with the report (`system/reports.md`). Its rows are the domain's laws, its dial rows and its checklist lines, and under preset `glass` Glass's recipes and checklist for that domain, all read from the guides when the ledger is made. A patterns ledger also lists the checklist of each kind-of-screen file in `domains/patterns/`; `--screens shell,lists-and-tables` keeps only the files for screens the product has, from `DESIGN.md`'s scope. There are no rows for the steps of a pass. A relative `--out` resolves against `--root`.
 
 **The shared inventory.** `--from <report dir>` attaches the critique's findings, the audit runner's and the detector's, to the law each cites, with rule, `file:line` and message. Every pass starts from those measurements and the shots in `<report dir>/shots/`, and re-measures only what it changes. They're leads to start from. A finding covers part of a law, never all of it, so a row with no findings still needs looking at.
 
@@ -27,7 +27,7 @@ Also fill in `touched`, each element the pass created or changed, with `props`, 
 
 **A worker** runs one pass. It starts with no memory of the conversation, so everything it needs is in its brief or in files. A worker that meets a call it shouldn't make doesn't make it. It puts the call under "for the orchestrator": a law knowingly broken, a dial moved, a judgement of taste a law doesn't settle.
 
-- **A proposed *law* entry** for `## Decisions` is checked against the other domains' laws before the orchestrator records it. In the trial, a colour decision blocked motion law 9.
+- **A proposed *law* entry** for `## Decisions` is checked against the other domains' laws before the orchestrator records it. In the trial, a colour decision blocked `motion.hover-keeps-layout`.
 - **A question that isn't a law broken or a dial moved** goes to the next plan page. It doesn't stop the round.
 
 ## When to use workers

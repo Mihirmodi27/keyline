@@ -14,11 +14,11 @@ For mostly-text interfaces, where layout should get out of the way. One decision
 }
 ```
 
-At most 576px of text, about 90 characters a line (85–95) at the 14px prose size: past comfortable on purpose, with prose leading opened to match. **Every page uses the class** (layout law 1).
+At most 576px of text, about 90 characters a line (85–95) at the 14px prose size: past comfortable on purpose, with prose leading opened to match. **Every page uses the class** (`layout.one-reading-measure`).
 
 - **Non-text content may leave the column**: a masonry image wall has no reading measure, so it goes full-bleed.
 - **An article's cover image stays in it.** Bled wide, it becomes a banner *above* the article, not part of it.
-- **Dividers are column width** (layout law 1).
+- **Dividers are column width** (`layout.one-reading-measure`).
 
 ## 2. Rails live outside the column, anchored to a wider frame
 
@@ -35,7 +35,7 @@ At most 576px of text, about 90 characters a line (85–95) at the 14px prose si
 </div>
 ```
 
-Rail and column share one centred 1280px frame, so their gap holds from 1280px up (layout law 4, which explains the absolute wrapper, the sticky child and the `dvh` cap). **`xl:block`**: below 1280px there's no margin, and the rail becomes a disclosure above the text (§6).
+Rail and column share one centred 1280px frame, so their gap holds from 1280px up (`layout.rails-share-the-frame`, whose web reference explains the absolute wrapper, the sticky child and the `dvh` cap). **`xl:block`**: below 1280px there's no margin, and the rail becomes a disclosure above the text (§6).
 
 ## 3. Spacing groups; asymmetry is the mechanism
 
@@ -45,7 +45,7 @@ mb-3   (12px)
                 ← the paragraph it introduces
 ```
 
-~3.3:1 above to below makes them one unit (layout law 2). It holds at every scale:
+~3.3:1 above to below makes them one unit (`layout.space-groups`). It holds at every scale:
 
 | Relationship | Inner | Outer | Ratio |
 |---|---|---|---|
@@ -62,7 +62,7 @@ mb-3   (12px)
 
 The ladder runs from 6px tooltips to the 16px dock: `glass/layout/radius-and-elevation.md`, The ladder.
 
-Each nesting is derived by layout law 5; the dock and the sheet are worked through in `glass/layout/radius-and-elevation.md`.
+Each nesting is derived by `layout.one-corner-character`; the dock and the sheet are worked through in `glass/layout/radius-and-elevation.md`.
 
 Glass sets the corner shape, `superellipse(1.5)`, on everything, pseudo-elements included, with no exception for pills and circles (`glass/layout/assets/layout-tokens.css`).
 
@@ -72,7 +72,7 @@ Weights by job, 0.5px chrome to the 3px pull-quote bar: `glass/layout/radius-and
 
 ## 6. Two presentations, not one responsive layout
 
-Where pointer and touch interact differently, glass ships **two components** (layout law 8):
+Where pointer and touch interact differently, glass ships **two components** (`layout.fork-on-interaction-not-arrangement`):
 
 ```tsx
 <nav aria-label="Primary" className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center">
@@ -95,13 +95,13 @@ export function setGalleryLayout(layout: GalleryLayout) {
 }
 ```
 
-**The gallery layout doesn't persist** (layout law 9). The theme persists forever; the gallery layout lives in module memory and resets to the wall as each collection mounts. *The wall shows the whole collection, what you want on arrival; the roll is somewhere you go on purpose, and neither a previous visit nor the other gallery should decide it for you.* The switch opens on the photograph nearest the viewport's centre (`glass/motion/shared-element.md`), and each tile declares its own aspect ratio so one image travels between layouts undistorted.
+**The gallery layout doesn't persist** (`layout.view-choices-reset`). The theme persists forever; the gallery layout lives in module memory and resets to the wall as each collection mounts. *The wall shows the whole collection, what you want on arrival; the roll is somewhere you go on purpose, and neither a previous visit nor the other gallery should decide it for you.* The switch opens on the photograph nearest the viewport's centre (`glass/motion/shared-element.md`), and each tile declares its own aspect ratio so one image travels between layouts undistorted.
 
 → Both docks, the table of contents, the gallery, the touch audit and the breakpoints in use: `glass/layout/adaptive-presentations.md`
 
 ## 7. Content gating: no empty states
 
-One flag, three places (layout law 10). An empty collection — experience, playground, writing — loses its **nav icon**, **route** and **home-page entry** from one flag. On the file-based router the gate is in the page, and a catch-all sends the rest, old links included, somewhere real:
+One flag, three places (`layout.deliberate-at-every-count`). An empty collection — experience, playground, writing — loses its **nav icon**, **route** and **home-page entry** from one flag. On the file-based router the gate is in the page, and a catch-all sends the rest, old links included, somewhere real:
 
 ```tsx
 // app/[...rest]/page.tsx — anything that isn't a real route lands somewhere real.
@@ -127,7 +127,7 @@ Mechanism and code: `domains/layout/forks-gating-and-disclosures.md`, Content ga
 | 10 | A hovered item lifting above its siblings |
 | −10 | A sliding highlight, behind content inside `isolate` |
 
-Ordered by permanence (layout law 7). The gaps paid off: a later greeting overlay took 60 without renumbering, covering the dock — or it wouldn't cover the page — but never the skip link, so keyboard users can tab past a two-second greeting. The pocket front at 30 is glass's own rung.
+Ordered by permanence (`layout.layers-order-by-permanence`). The gaps paid off: a later greeting overlay took 60 without renumbering, covering the dock — or it wouldn't cover the page — but never the skip link, so keyboard users can tab past a two-second greeting. The pocket front at 30 is glass's own rung.
 
 The nav strip spans the viewport for centring, so it passes clicks through:
 
@@ -137,13 +137,13 @@ The nav strip spans the viewport for centring, so it passes clicks through:
 </nav>
 ```
 
-The strip carries **no transform**, which would trap the mobile sheet's full-bleed overlay inside it (layout law 7).
+The strip carries **no transform**, which would trap the mobile sheet's full-bleed overlay inside it (`layout.layers-order-by-permanence`).
 
 → The radius nestings, hairline classes and stacking-context code: `glass/layout/radius-and-elevation.md`
 
 ## 9. Structural accessibility
 
-Layout law 12, in glass's markup:
+`layout.structure-decided-with-layout`, in glass's markup:
 
 ```tsx
 <a href="#main" className="skip">Skip to content</a>
@@ -155,7 +155,7 @@ Layout law 12, in glass's markup:
 
 ### A disclosure should hide its content, not remove it
 
-Where a custom animation rules out `<details>`, glass collapses height to zero (layout law 11):
+Where a custom animation rules out `<details>`, glass collapses height to zero (`layout.collapsed-content-stays`):
 
 ```tsx
 <motion.div

@@ -84,7 +84,7 @@ Add `keyline-report/` and `smoke-report/` to `.gitignore` unless the user wants 
       "kind": "fix",
       "domain": "color",
       "rule": "color/contrast",
-      "law": "color law 2",
+      "law": "color.contrast-holds-on-the-worst-ground",
       "severity": "error",
       "title": "Timestamps fail contrast",
       "detail": "What's wrong, what the reader feels, what to do.",

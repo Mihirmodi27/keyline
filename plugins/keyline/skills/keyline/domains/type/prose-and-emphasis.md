@@ -1,25 +1,14 @@
 # Prose and emphasis
 
-The reading half: blocks sharing the body size and what separates them, emphasis per preset, and imported prose. Spacing values between blocks belong to the layout guide; this file names only the ratios that are type signals.
+The reading half: blocks sharing the body size and what separates them, emphasis per preset, and imported prose. Spacing values between blocks belong to the layout guide; this file names only the ratios that are type signals. The CSS for each section: `reference/web/type/text.md`.
 
 ## The container sets the register
 
-One wrapper carries the reading size, leading and tier; every block inside overrides only what differs.
-
-```css
-.prose {
-  font-size: var(<type.body size>);
-  line-height: var(<type.body leading>);
-  color: var(<text.primary>);
-  max-inline-size: var(<measure.reading>);
-}
-```
-
-A paragraph setting its own size inside `.prose` is a finding: it has opted out of the register, and the next restyle will miss it.
+One container carries the reading size, leading, tier and measure; every block inside overrides only what differs. A paragraph setting its own size inside it is a finding: it has opted out of the register, and the next restyle will miss it.
 
 ## Reading blocks, and the axis each owns
 
-Each block at body size needs a signal the others don't use (law 4). A typical set:
+Each block at body size needs a signal the others don't use (`type.each-role-owns-a-signal`). A typical set:
 
 | Block | Role | Its signal | What it must not do |
 |---|---|---|---|
@@ -27,19 +16,19 @@ Each block at body size needs a signal the others don't use (law 4). A typical s
 | Lead | `type.lead` | more open leading, more space below | be larger than the heading above it |
 | Keyline | project role under `type.body` | `weight.strong`, symmetric space | appear twice in one section |
 | Dek | `type.supporting` | `text.secondary`, tighter leading | read as the first paragraph |
-| Pull quote | project role between `type.body` and `type.heading` | a solid bar and a voice — the reading family's italic or the display weight | rise above `type.heading` (law 3), or stay at body size, where it is a blockquote |
+| Pull quote | project role between `type.body` and `type.heading` | a solid bar and a voice — the reading family's italic or the display weight | rise above `type.heading` (`type.size-follows-rank`), or stay at body size, where it is a blockquote |
 | Note | project role under `type.meta` | one size down, `text.tertiary`, a lighter rule | share the quote's rule weight |
 | Caption | `type.meta` | one size down, `text.tertiary` | sit at body size, competing with the next paragraph |
 
 **Dek and lead are the tightest pairing** — often adjacent, told apart only by tier and leading. Check them first when a page looks undifferentiated.
 
-**Two indented rules on one page must be unmistakable.** If quote and note both carry a left rule, the rules differ in weight (a heavy bar against a hairline) *and* their type in size and tier. The Glass quote's bar is three times the note's rule; the note is a step smaller and two tiers quieter.
+**Two indented rules on one page must be unmistakable.** If quote and note both carry a left rule, the rules differ in weight — a heavy bar against a hairline, the bar about three times the rule — *and* their type in size and tier: the note a step smaller and two tiers quieter.
 
-Heading space is asymmetric (layout law 2); the keyline is the deliberate exception, symmetric because it belongs to neither neighbour.
+Heading space is asymmetric (`layout.space-groups`); the keyline is the deliberate exception, symmetric because it belongs to neither neighbour.
 
 ## Two block types worth having
 
-Both came from one Glass diagnosis: a hundred-odd paragraphs and nothing else. Not too much content — **one texture**.
+Both answer one diagnosis: a body of writing that is a hundred-odd paragraphs and nothing else. Not too much content — **one texture**.
 
 **The keyline — the one sentence a section is for.** Promote a sentence out of its paragraph and delete it there; that discipline is the point, so a section that gains a keyline gets shorter. One per section, never two.
 
@@ -49,74 +38,36 @@ Enforce the discipline at build time: fail on a blank keyline or note, two keyli
 
 ## Quotes
 
-A quote at body size is a blockquote, not a pull quote: there the bar is the whole signal, so it has to be a real one:
-
-```css
-.quote { display: flex; gap: var(<space.tight>); }
-.quote::before {
-  content: "";
-  flex: none;
-  inline-size: 3px;           /* rule.emphasis */
-  border-radius: 999px;
-  background: var(<mark>);
-}
-.quote cite { display: block; font-style: normal; font-size: var(<type.meta size>); color: var(<text.tertiary>); }
-```
-
-A flex child, not `border-inline-start`: a border can't be rounded alone, and a squared bar reads as a table rule. With no vertical margin, flex's stretch runs it the full height, citation included. Wherever italic is off, `cite` needs `font-style: normal`: `<cite>` and `<blockquote>` carry user-agent italics a global `em` rule doesn't reach.
+A quote at body size is a blockquote, not a pull quote: there the bar is the whole signal (`type.each-role-owns-a-signal`), so it is solid, rounded at its ends, and runs the quote's full height with its citation. A squared bar reads as a table rule. The citation sits a size down in `text.tertiary`, upright wherever italic is off.
 
 ## Lists
 
-Markers sit a tier below the text: `li::marker { color: var(<mark>) }`; at text colour, bullets pull the eye down the left edge. Ordered markers take `font-variant-numeric: tabular-nums` so item 10 doesn't shift its text. Items sit closer to each other than to what follows the list.
+Markers sit a tier below the text, in the `mark` tier; at text colour, bullets pull the eye down the left edge. Ordered markers are tabular (`type.aligned-numbers-are-tabular`). Items sit closer to each other than to what follows the list.
 
 ## Emphasis, per preset
 
-Keep the semantic tags — assistive technology announces them — and map their look onto an existing axis.
-
-| | editorial | product | expressive |
-|---|---|---|---|
-| `<strong>` | `weight.strong` + `text.primary` | `weight.strong` | `weight.strong` |
-| `<em>` | true italic, if the family ships one; else `text.secondary`, no slant | `text.secondary`, no slant | true italic if the family ships one |
-| `<cite>`, titles of works | true italic, or the `<em>` mapping | the `<em>` mapping | true italic |
-| `<b>`, `<i>` | same as `strong`, `em` | same | same |
-
-`<em>` on a quieter tier gives two-directional emphasis — strong advances, em recedes — that a bold-only system can't, and suits interfaces without a usable italic. Where the family has a real text italic, use it: editorial without italic loses the convention readers rely on for titles and terms.
-
-Whatever the mapping, `<strong>` keeps laws 3, 5 and 9, and two lines hold:
-
-```css
-html { font-synthesis: none; }       /* a missing style is a gap you see, not a smear you ship */
-strong, b { font-weight: var(<weight.strong>); }   /* not the UA's 700 */
-```
-
+Keep the semantic tags — assistive technology announces them — and map their look onto an existing axis (`type.emphasis-uses-existing-axes`). The mapping per preset is the italic, strong emphasis and citations dials in `domains/type/guide.md`; Glass's is in `glass/type/guide.md`.
 
 ## Prose you can't put classes on
 
-Markdown, a CMS rich-text field, a README: a string with nothing to hang a class on. Style by element inside one scoped class, each element mapped onto an existing role:
+Markdown, a CMS rich-text field, a README: a string with nothing to hang a class on. Style it by element inside one scoped container, each element mapped onto an existing role (`type.imported-text-joins-the-ladder`):
 
-```css
-.prose-imported { font-size: var(<type.body size>); line-height: var(<type.body leading>); }
-.prose-imported > :first-child { margin-block-start: 0; }
-.prose-imported h1,
-.prose-imported h2 { font-size: var(<type.heading size>); line-height: var(<type.heading leading>);
-                     letter-spacing: var(<type.heading tracking>); font-weight: var(<weight.strong>); }
-.prose-imported h3 { font-size: var(<type.subheading size>); font-weight: var(<weight.strong>); }
-.prose-imported h4 { font-size: var(<type.meta size>); font-weight: var(<weight.strong>);
-                     color: var(<text.secondary>); }
-.prose-imported code { font-family: var(<family.mono>); font-size: 0.875em; }
-.prose-imported pre,
-.prose-imported .table-scroll { overflow-x: auto; }
-.prose-imported table { font-size: var(<type.meta size>); font-variant-numeric: tabular-nums; }
-.prose-imported li::marker { color: var(<mark>); font-variant-numeric: tabular-nums; }
-```
+| Element | Role |
+|---|---|
+| the container | `type.body` size and leading |
+| first- and second-level headings | `type.heading`: size, leading, tracking, `weight.strong` |
+| third-level heading | `type.subheading`, `weight.strong` |
+| fourth-level heading | `type.meta` size, `weight.strong`, `text.secondary` |
+| inline code | `family.mono`, a step below the surrounding text |
+| tables | `type.meta` size, tabular figures |
+| list markers | the `mark` tier, tabular figures |
 
-What this must get right that authored prose doesn't (add a role only where the document needs something your pages don't):
+What this must get right that authored prose doesn't, beyond the top heading `type.imported-text-joins-the-ladder` already caps:
 
-- **A document `h1` is not the page's title.** Map it to `type.heading`, or the imported text outranks its page.
 - **The first child's top margin goes**, or an opening heading pushes its space above nothing.
-- **Three heading levels, not two.** Documents nest deeper than designed pages: `h3` takes `type.subheading`, and `h4` a real role, not a browser default.
-- **Code blocks and tables scroll inside their own box**, being Markdown's two unbounded things. Wrap each `<table>` in a scrolling element at render time; the page never scrolls sideways.
-- **Your own markers.** A UA disc at body size is usually the heaviest thing on the page.
-- **Only mapped elements.** Unmapped ones — `<dl>`, `<kbd>`, `<sup>` — fall through to the browser. List what the source can emit and map each, or strip it at render.
+- **Three heading levels, not two.** Documents nest deeper than designed pages: the third level takes `type.subheading`, and the fourth a real role, not a default.
+- **Code blocks and tables scroll inside their own box**, being Markdown's two unbounded things; the page never scrolls sideways.
+- **Your own markers.** A default disc at body size is usually the heaviest thing on the page.
+- **Only mapped elements.** Definition lists, keys and superscripts are the usual misses.
 
 A role added for imported prose — only where the document needs something the pages don't — is a project role with a `DESIGN.md` row like any other.

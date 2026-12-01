@@ -14,7 +14,7 @@ Why 1.75: the ~90-character measure (`glass/layout/measure-and-rhythm.md`). A sh
 
 ## The reading column is two sizes
 
-16 for headings, 14 for everything a reader reads. The blocks sharing 14px each own a different signal (domain law 4):
+16 for headings, 14 for everything a reader reads. The blocks sharing 14px each own a different signal (`type.each-role-owns-a-signal`):
 
 | Block | Size | The signal |
 |---|---|---|
@@ -44,7 +44,7 @@ Every block's classes — lead, body, keyline, note, h2, quote, figure, lists �
 ## What the code doesn't say
 
 - **Prose headings** match a page-level section heading and the detail page's own `<h1>`: three levels at 16px, separated by position and spacing. The alternative was an in-body heading larger than the page title.
-- **The pull quote's bar is the entire signal**, since its type matches the body: the 2px `gray-alpha-300` border it replaced is domain law 4's example of auditing what's left after a signal goes. `bg-gray-500` is from the solid ramp, a decorative mark on an opaque surface (`glass/color/guide.md`). Still absent: italic, quotation marks, background, a colour step.
+- **The pull quote's bar is the entire signal**, since its type matches the body: the 2px `gray-alpha-300` border it replaced is `type.each-role-owns-a-signal`'s example of auditing what's left after a signal goes. `bg-gray-500` is from the solid ramp, a decorative mark on an opaque surface (`glass/color/guide.md`). Still absent: italic, quotation marks, background, a colour step.
 - **A figure's caption is the point of the figure**, not a label on it: what the thing was for, and which constraint shaped it.
 - **Authored lists keep the UA marker** (`list-disc` / `list-decimal`) on `gray-500`, the domain's quiet marker; imported Markdown uses the 3px dot instead (§8 of `glass/type/guide.md`). Both are what the site ships.
 
@@ -65,7 +65,7 @@ A 3px dot at the quiet tier, offset `mt-[9px]` onto the first line's optical cen
 
 ## Emphasis in prose
 
-The mapping is §5 of `glass/type/guide.md`. **`<strong>` and the keyline are the same weight at the same size**, so a bolded clause can read as a keyline that failed to get its own line; keep it to a few words (domain law 9).
+The mapping is §5 of `glass/type/guide.md`. **`<strong>` and the keyline are the same weight at the same size**, so a bolded clause can read as a keyline that failed to get its own line; keep it to a few words (`type.emphasis-uses-existing-axes`).
 
 ## Reveal on scroll
 

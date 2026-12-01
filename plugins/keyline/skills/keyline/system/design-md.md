@@ -107,8 +107,8 @@ Plus `material.translucent` tiers, if any, and their fallbacks.
 | Role | Component | Variants / notes |
 |---|---|---|
 | `button` | `Button` in `src/components/ui/button.tsx` | `variant`: default, quiet, danger |
-| `dialog` | `Dialog` in `src/components/ui/dialog.tsx` | confirmations too (patterns law 4) |
-| `card` | `src/components/Card.tsx` | one object only (depth law 2) |
+| `dialog` | `Dialog` in `src/components/ui/dialog.tsx` | confirmations too (`patterns.confirmation-states-the-loss`) |
+| `card` | `src/components/Card.tsx` | one object only (`depth.card-is-one-object`) |
 
 The role is a plain word for the job (`button`, `input`, `select`, `checkbox`, `radio`, `switch`, `dialog`, `menu`, `tooltip`, `tabs`, `table`, `card`, `badge`, `avatar`, `toast` — or the project's own); the component cell names the file and, if the file exports more than one, the export.
 
@@ -123,7 +123,7 @@ The role is a plain word for the job (`button`, `input`, `select`, `checkbox`, `
 
 | Exemption | Values | Why |
 |---|---|---|
-| Greeting | 900ms | Set piece: plays once a session, so it is not state (motion law 4) |
+| Greeting | 900ms | Set piece: plays once a session, so it is not state (`motion.exemptions-are-named`) |
 | Menu exit | 120ms | Closing runs faster than opening |
 
 Plus springs by character, and the reduced-motion policy in one sentence.

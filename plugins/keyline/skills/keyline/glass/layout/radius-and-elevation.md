@@ -1,10 +1,10 @@
 # Radius, corners, and stacking
 
-Glass's values for layout laws 5–7; the rules themselves, and the nesting worked through in general, are in `domains/layout/radius-lines-and-layers.md`.
+Glass's values for `layout.one-corner-character`, `layout.lines-weigh-by-job` and `layout.layers-order-by-permanence`; the rules themselves, and the nesting worked through in general, are in `domains/layout/radius-lines-and-layers.md`.
 
 ## The nesting rule, through the site
 
-Layout law 5, in the reference implementation's dock:
+`layout.one-corner-character`, in the reference implementation's dock:
 
 ```
 Dock:          rounded-2xl      (16px)   p-1  (4px padding)
@@ -34,7 +34,7 @@ Sheet:  rounded-2xl   (16px)   p-1.5 (6px)
 | 12px | `rounded-xl` / `rounded-[12px]` | Cards, hover panels, disclosures, icon buttons, the dock's sliding highlight |
 | 16px | `rounded-2xl` / `rounded-[16px]` | Outer containers — a dock, a sheet, a pocket |
 
-Radius scales with size, not importance (layout law 5): a 40px icon button gets 12px; a 300px panel gets 16px.
+Radius scales with size, not importance (`layout.one-corner-character`): a 40px icon button gets 12px; a 300px panel gets 16px.
 
 ## Continuous corners
 
@@ -49,7 +49,7 @@ The rule is in §4 of the guide: `superellipse(1.5)` on every element and pseudo
 | 2px | `outline-2`, `border-l-2` | Focus rings, an imported Markdown quote's rule |
 | 3px | `w-[3px] rounded-full` | The pull-quote bar |
 
-By job (layout law 6): two groups of icons within one dock, 0.5px; where a card ends, 1px; a focus ring, 2px. The authored pull quote's bar is 3px and rounded, so a flex child rather than a border (`glass/type/assets/prose.tsx`); imported Markdown, which can't take classes, keeps a 2px `gray-alpha-300` border.
+By job (`layout.lines-weigh-by-job`): two groups of icons within one dock, 0.5px; where a card ends, 1px; a focus ring, 2px. The authored pull quote's bar is 3px and rounded, so a flex child rather than a border (`glass/type/assets/prose.tsx`); imported Markdown, which can't take classes, keeps a 2px `gray-alpha-300` border.
 
 Vertical dividers use `w-[0.5px]` with an explicit height and `self-center`:
 

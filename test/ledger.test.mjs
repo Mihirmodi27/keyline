@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DOMAINS, blank, detected, items, merge, verify } from "../plugins/keyline/skills/keyline/scripts/ledger.mjs";
+import { DOMAINS, blank, detected, items, lawItem, merge, screenFiles, verify } from "../plugins/keyline/skills/keyline/scripts/ledger.mjs";
 import { SCRIPTS, designMd, project } from "./helpers.mjs";
 
 const SKILL = join(SCRIPTS, "..");
@@ -18,7 +18,7 @@ const answered = (ledger) => ({
 test("a ledger lists every numbered law in the guide, so none can be skipped silently", () => {
   for (const domain of DOMAINS) {
     const guide = readFileSync(join(SKILL, "domains", domain, "guide.md"), "utf8");
-    const laws = guide.split("\n").filter((l) => /^### \d+\. /.test(l)).length;
+    const laws = guide.split("\n").filter((l) => /^### (\d+\. |`[a-z]+\.[a-z0-9-]+` )/.test(l)).length;
     const listed = items(domain).filter((it) => it.id.startsWith(`${domain}/law-`)).length;
     assert.ok(laws > 0, `${domain} has laws`);
     assert.equal(listed, laws, `${domain}: every law is in the ledger`);
@@ -143,8 +143,8 @@ test("the detector's findings arrive on the law they cite, as leads, not verdict
 });
 
 test("--only narrows a ledger to the rules the recheck needs, and check holds it to that list", () => {
-  const ledger = blank("type", { only: ["law-3", "type/dial-2"] });
-  assert.deepEqual(ledger.items.map((it) => it.id), ["type/law-3", "type/dial-2"]);
+  const ledger = blank("type", { only: ["law-size-follows-rank", "type/dial-2"] });
+  assert.deepEqual(ledger.items.map((it) => it.id), ["type/law-size-follows-rank", "type/dial-2"]);
   assert.deepEqual(verify(answered(ledger)).problems, []);
   assert.throws(() => items("type", { only: ["law-99"] }), /doesn't have: type\/law-99/);
 });
@@ -173,12 +173,32 @@ test("--from attaches the critique's own measurements to the law each cites", ()
     const r = spawnSync(process.execPath, [LEDGER, "new", "color", "--root", root, "--from", "keyline-report", "--out", "color.json", "--no-detector"], { encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
     const ledger = JSON.parse(readFileSync(out, "utf8"));
-    const law3 = ledger.items.find((it) => it.id === "color/law-3");
+    // "color law 3" was cited before 0.5; it resolves to the law that now holds contrast.
+    const law3 = ledger.items.find((it) => it.id === "color/law-contrast-holds-on-the-worst-ground");
     assert.equal(law3.audit.length, 1, "a dismissed finding isn't a lead");
     assert.match(law3.audit[0], /\.caption: 3\.55:1/);
-    assert.ok(!ledger.items.some((it) => it.audit && it.id !== "color/law-3"), "another domain's finding stays with that domain");
+    assert.ok(!ledger.items.some((it) => it.audit && it.id !== law3.id), "another domain's finding stays with that domain");
     assert.match(r.stdout, /1 with the audit's measurements/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("a patterns ledger answers each kind-of-screen file's checklist, and --screens narrows it to the files a product has", () => {
+  const all = blank("patterns");
+  const files = screenFiles();
+  assert.ok(files.includes("shell") && files.includes("lists-and-tables"), files.join());
+  for (const f of files) assert.ok(all.items.some((it) => it.id === `patterns/${f}-check-1`), `${f} is in the ledger`);
+  const two = blank("patterns", { screens: ["shell", "lists-and-tables"] });
+  assert.deepEqual(two.screens, ["shell", "lists-and-tables"]);
+  assert.ok(two.items.every((it) => !/-check-\d+$/.test(it.id) || /^patterns\/(shell|lists-and-tables)-/.test(it.id) || /^patterns\/check-/.test(it.id)));
+  assert.ok(two.items.length < all.items.length);
+  assert.deepEqual(verify(answered(two)).problems, []);
+  assert.throws(() => items("patterns", { screens: ["kanban"] }), /doesn't have: kanban/);
+});
+
+test("an old law number lands on the law that holds it now, a named id on itself, and one that left the law layer on nothing", () => {
+  assert.equal(lawItem("type law 3"), "type/law-size-follows-rank");
+  assert.equal(lawItem("color.one-current-item"), "color/law-one-current-item");
+  assert.equal(lawItem("depth law 13"), null);
 });

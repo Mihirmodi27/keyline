@@ -10,218 +10,274 @@ Reads `DESIGN.md` `## Type`.
 
 ## Laws
 
-### 1. Sizes belong to roles, not to a ratio
+### `type.sizes-belong-to-roles` Sizes belong to roles, above a readable floor
 
-**Every size on the ladder names the role that needs it; a size no role claims is deleted, not kept for variety.** A modular scale from a 14px base at 1.25× gives 14, 17.5, 21.9, 27.3 — too few sizes in the band where chrome lives, unclaimed ones above the ceiling that invite use, and fractions that hint differently across engines. Let the ladder be as dense or sparse as the roles demand.
+*Was type law 1.*
 
-The ladder has a floor as well as a ceiling. Below the readable floor type is recognised, not read — a two-letter lettermark, card lettering — and nothing a user must read lives there. A base size no role claims (a `body { font-size: 15px }` nothing uses explicitly) is waiting to be used by accident.
+**Every size on the ladder names the role that needs it, a size no role claims is deleted rather than kept for variety, and nothing a reader must read sits below the readable floor.**
 
-Type inside artwork — an illustration or diagram, an SVG or an HTML mock marked `role="img"` — is exempt from the ladder, as colour law 1 exempts colour there; any label in it a reader must read still clears the readable floor.
+A ratio doesn't produce a ladder: it leaves too few sizes in the band where chrome lives and unclaimed ones above the ceiling that invite use. A base size no role claims, a default body size nothing sets on purpose, is waiting to be used by accident. Below the floor type is recognised, not read: a lettermark, lettering on a card. Type inside artwork — an illustration, a diagram, a mock drawn as an image — is exempt from the ladder, as `color.tokens-name-jobs` exempts colour there, but a label in it that a reader must read still clears the floor.
 
-Cut downward, checking what each remaining step was holding up: removing one size often takes others that existed only to sit beside it.
+→ Per-preset ladders, against modular scales, adding a role and cutting a ladder: `domains/type/ladders.md`.
 
-→ Per-preset ladders, and adding a role without growing one: `domains/type/ladders.md`
+### `type.one-ladder-everywhere` One ladder, every template
 
-### 2. A scale is only a system if every template is on it
+*Was type law 2.*
 
-**No template opens off the ladder, and templates of one kind open alike; a page type with its own hierarchy is opting out of the system, not expressing importance.** Readers feel the opt-out as inconsistency before they notice sizes, and the fix is the existing ladder, not a compromise. An article may open above an index — its title starts a piece, an index's labels a list (the ceiling dial) — but every article opens at one size, and every index at another.
+**No template opens off the ladder, and templates of one kind open alike.**
 
-Areas on another preset are declared by path in `DESIGN.md`, not drifted into. Inside one every template shares its ladder, and roles crossing the boundary — navigation, `type.ui`, `type.meta`, the footer — keep one set of values, so the chrome doesn't change between marketing site and app.
+A page type with its own hierarchy is opting out of the system, not expressing importance, and readers feel the opt-out as inconsistency before they notice sizes. An article may open above an index (the ceiling dial), but every article opens at one size and every index at another. Areas on another preset are declared by path in `DESIGN.md`, not drifted into, and roles crossing the boundary — navigation, `type.ui`, `type.meta`, the footer — keep one set of values, so the chrome doesn't change between marketing site and app.
 
-The same holds for one element: a pane title at 14/600 where every other page's is 13/500 reads as a bug. Sibling controls in a strip match in size, weight and icon; where they differ, the better one wins.
+A pane title a step heavier on one page than on every other reads as a bug (`patterns.one-role-one-style`, applied to type). Sibling controls in a strip match in size, weight and icon; where they differ, the better one wins.
 
-### 3. A tier never outranks the heading it sits under
+### `type.size-follows-rank` Size follows rank
 
-**Nothing inside a section — a lead, a pull quote, a keyline, a note — may be larger, heavier or louder than the heading that owns it.** A keyline a pixel larger than its heading reads as paragraphs shouting over their titles; an in-body heading larger than the page's title inverts the document. Check role pairs — `type.lead` against `type.heading`, `type.heading` against `type.title` — since a violation only shows where the two meet.
+*Was type law 3.*
 
-`type.display`, the one role above `type.title`, obeys it too: one loudest moment, nothing under it competing. Two are two pages' worth of hierarchy on one.
+**Size never rises as rank falls: nothing set under a heading is larger, heavier or louder than it, and no other heading, figure, metric or count on a page is larger than the page's top heading.**
 
-A figure that *is* the content of its block — a price on a plan card, a value in a stat strip, a big number — is data, not a tier, and may be larger than its label; the label keeps the lead by position and weight.
+A lead larger than its heading reads as paragraphs shouting over their titles; a section heading or a row of stat figures set above the page's top heading inverts the page, and the eye lands on a number before it knows where it is. Check the pairs — `type.lead` against `type.heading`, `type.heading` against `type.title`, the figures against the top heading — since a violation only shows where two meet. `type.display` obeys it too: one loudest moment per page. A page title set in a header bar is chrome (`domains/patterns/shell.md`); the page's top heading is then the first heading in its content, and rank runs from there.
 
-In a row or card the rule runs the other way: **its title is the darkest thing in it.** A title greyed to say read or done is outranked by its own metadata, and a list of them reads as all grey; state rides on a dot, a glyph or the state weight (law 5).
+A figure that *is* its block's content — a price on a plan card, a value in a stat strip — is data, not a tier: it may be larger than its own label, which keeps the lead by position and weight, but never larger than the page's top heading, and never above `type.title` whatever heading comes first. A figure strip under a chrome-only title, above the first section heading, still stops at `type.title`, the size the page's title would take in the content.
 
-### 4. When size stops separating roles, each separates on a different axis
+Inside a row or card, **the title is the darkest text.** A greyed title is outranked by its own metadata, and a list of them reads as all grey; greying one to carry a state is `color.state-not-colour-alone`.
 
-**Two roles at one size must differ on weight, leading, colour tier, a rule or spacing — and each must own at least one signal no other role at that size uses.** That is a short ladder working, not failing. Roles that share the Glass body size, for example:
+### `type.each-role-owns-a-signal` Roles at one size each own a signal
 
-| Role at body size | Separates on |
-|---|---|
-| `type.body` | nothing — the baseline the others are read against |
-| `type.lead` | leading alone, 0.15 more open than the body |
-| `keyline` (project role), a section's one claim | `weight.strong`, and symmetric space: it belongs to neither neighbour |
-| pull quote (project role) | a solid bar and an indent |
-| `type.supporting` (the dek) | `text.secondary`, and tighter leading than the body |
+*Was type law 4.*
 
-A further role there needs an unused axis, or it isn't a role.
+**Two roles at one size differ on weight, leading, tier, a rule or spacing, and each owns at least one signal no other role at that size uses.**
 
-The corollary matters more: **when you remove a signal, audit the ones you left in.** A pull quote's faint border, invisible on white, survives only while the quote is larger than the body; when the size step goes, it has to become a real bar.
+That is a short ladder working, not failing. At body size `type.lead` may part from `type.body` on leading alone, `type.subheading` on weight and the space above, `type.supporting` on tier; a further role there needs an unused axis, or it isn't a role. On a short ladder each of those values is a signal, so it is exact.
 
-Between sizes too, size is the weakest signal in the 11–20px band: a 13 → 14 → 20 ladder at one weight reads flat. **A step up in rank moves weight and tracking with it** — headings tighten as they grow while labels stay at zero — never size alone.
+**When you remove a signal, audit the ones you left in.** A pull quote's faint border survives only while the quote is also larger than the body; when the size step goes, the border has to become a real bar.
 
-→ Reading blocks and the prose that carries them: `domains/type/prose-and-emphasis.md`
+Between sizes, size is the weakest signal in the 11–20px band, so **a step up in rank moves a second signal with it** — weight, tracking, leading or the space above — never size alone (the tracking dial).
 
-### 5. Every weight and every family has one job
+→ Reading blocks and the signal each owns: `domains/type/prose-and-emphasis.md`.
 
-**Weight marks structure and state, never decoration; each weight in use has a job you can name, and a weight with no job isn't loaded.** A heading's job is to be found, not loud. Push `type.heading` to 700 and `type.subheading` needs 600, `<strong>` has nowhere to go, and the axis is spent on two heading levels — how systems end with five weights and no hierarchy. The count is a dial; the discipline isn't.
+### `type.every-weight-has-a-job` Every weight and every family has one job
 
-**Pick weight by what the text is doing there, not how important it feels.** Each size has a quiet weight and a lifted one: lift one step at most, never on two neighbouring lines — a card's time and title both lifted cancel out. Every title in a set takes one weight; a finished card's lighter title reads as a mistake, so the column or a glyph says it.
+*Was type law 5.*
 
-A second family earns its place with a second register — literal text in a code face, a brand display voice, interface text beside a serif reading face — never because "headings should feel different", which size, weight, leading and tracking handle. A code face for a handful of spans is a system stack, not a download; IDs, codes and times rarely need even that — tabular, slashed-zero figures (law 10) set them apart in the text face.
+**Weight marks structure and state, never decoration, and every weight and family in use has a job you can name; one with no job isn't loaded.**
 
-Weight is the cheapest second channel for state (colour law 6): an active row adds `weight.strong` to the colour colour law 7 gives it — only on states that don't follow the pointer (active, current, selected, not hover), since a weight change alters width and shifts neighbours. **Weight carries one state per product:** if unread rows step up beside their dot, current and selected use a fill, a marker or tier, or the step means nothing.
+A heading's job is to be found, not to be loud: push headings to the heaviest weight and subheadings and strong emphasis have nowhere left to go, which is how systems end with five weights and no hierarchy. The count is a dial; the discipline isn't.
 
-### 6. Leading follows the job
+**Pick weight by what the text is doing there, not by how important it feels.** One size can carry a quiet, a lifted and a state weight, and the titles in a dense set sit a step lighter than a page heading, or the page goes heavy (the weights dial). Lift one step at most, never on two neighbouring lines: a card's time and title both lifted cancel out. Every title in a set takes one weight.
 
-**Display, reading and UI text each have their own leading curve, and a role never borrows another curve's leading.** Leading must exceed the gap inside a line, which the x-height sets: at display sizes a tight ratio reads generously; at body sizes it collides. Fixed-height single-line UI runs at 1, so centring is exact and a descender can't shift the box.
+**Weight carries one state per product**, and none on hover (`motion.hover-keeps-layout`). Where the reader is gets marked by `color.one-current-item`; weight is one form that mark may take (the weight on the current item dial).
 
-| Curve | Roles | Rule |
+A second family earns its place with a second register — literal code, a brand display voice, interface text beside a serif reading face — never because "headings should feel different". How identifiers are set is a choice (the identifier face dial).
+
+→ Three weights by size, quiet, lifted and heading: `domains/type/ladders.md`.
+
+### `type.registers-stay-apart` Reading, interface and display text are set apart
+
+*Was type laws 6 and 8.*
+
+**Display, reading and interface text each keep their own leading, and reading text its own measure and tier; a role never borrows another register's values, even at the same size.**
+
+Leading must exceed the gap inside a line, which the x-height sets: a ratio that reads generously at display size collides at body size. Chrome is set for scanning and prose for sustained reading, so a nav row and a paragraph can share a size and nothing else. When something looks off, check first for an interface role with reading values, or the reverse.
+
+| Register | Roles | Rule |
 |---|---|---|
 | Display | `type.display`, `type.title`, `type.heading`, `type.subheading` | Tighter as size grows; a wrapping title gets a touch more than a heading |
-| Reading | `type.lead`, `type.body`, `type.supporting` | More open as the passage or measure lengthens |
-| UI | `type.ui`, `type.label`, `type.meta`, `type.data` | 1 in a fixed-height single-line box; the dial's value where it wraps |
+| Reading | `type.lead`, `type.body`, `type.supporting` | More open as the passage or measure lengthens; `measure.reading`, `text.primary` |
+| Interface | `type.ui`, `type.label`, `type.meta`, `type.data` | A single line in a fixed-height box takes the box's height; the multi-line dial where it wraps |
 
-The failures mirror each other: reading leading on a nav row loses the list's rhythm; UI leading makes a paragraph a wall. On a short ladder leading is a role signal, so a lead 0.15 off the body needs that number exact.
+### `type.tracking-corrects-size` Tracking corrects for size
 
-### 7. Tracking is a size correction, in `em`
+*Was type law 7.*
 
-**Negative above the text range, zero on body copy, positive on tiny text and capitals — always in `em`, never in `px`.** Sidebearings are drawn for text sizes, so scaled-up type looks loose until pulled in; below the text range strokes thicken and letters merge, and capitals, lacking ascenders and descenders, need more air still. A `px` value right at 32px destroys 14px text.
+**Tracking tightens as type grows above the text range, stays at zero on body copy and opens on tiny text and capitals, always in proportion to the size, never as a fixed amount.**
 
-Never track body copy: reading pattern-matches word shapes, and ±0.01em on a paragraph is invisible at best, a cost at worst. Tracking six different steps means the scale is doing too much work.
+Sidebearings are drawn for text sizes: scaled-up type looks loose until pulled in, and tiny type and capitals need more air. A fixed amount right at a heading destroys small text. Never track body copy, which is read by word shape. Inside the text range tracking may also move with rank, as a role signal (`type.each-role-owns-a-signal`). Tracking at six different steps means the scale is doing too much work.
 
-### 8. UI copy and reading copy are different systems
+→ On the web: `reference/web/type/tokens.md`.
 
-**Chrome is set for scanning and prose for sustained reading, and the difference lives in leading, measure and tier — not necessarily size.** A 14px nav row and a 14px paragraph can share a size and nothing else: the row at 1 or 1.4 leading and `text.secondary`, read in a glance; the paragraph open-leaded, at `measure.reading` and `text.primary`. When something looks off, check first for a UI role with reading values, or the reverse. Under every preset, a product's help text is reading copy inside a tool, with reading leading and measure.
+### `type.emphasis-uses-existing-axes` Emphasis maps onto axes the system already has
 
-### 9. Emphasis maps onto axes the system already has
+*Was type law 9.*
 
-**`<em>` and `<strong>` keep their semantics and map onto weight, colour or a true style the family ships — never a synthesised style, and never anything heavier than a heading.** `font-synthesis: none` makes a missing italic or bold a visible gap in review, not a smeared glyph in production. `<strong>` takes `weight.strong`, not the default 700, which in open prose is a dark blot read before the sentence. Keep strong runs to a few words; a long bold clause reads as a heading that failed to get its own line.
+**Emphasis and strong emphasis keep their meaning and map onto weight, tier or a true style the family ships, never onto a synthesised style and never onto anything heavier than a heading.**
 
-The mapping covers user-agent styles: `<cite>`, `<blockquote>`, `<b>`, `<th>` and `<address>` carry italics and weights a global `em { … }` rule misses. Whether italic exists is a dial; no browser default leaking past the mapping is not.
+Assistive technology announces emphasis, so the meaning stays and only the look maps. A missing italic or bold should show as a gap in review, not as a faked glyph in production. Strong emphasis takes `weight.strong`, not the platform's default bold, and runs a few words at most; a long bold clause reads as a heading that failed to get its own line. The mapping covers every element that arrives with a default style — citations, quotations, table headers — not only the two emphasis tags.
 
-### 10. Numerals that align are tabular
+→ Per preset: the italic, strong emphasis and citations dials. On the web: `reference/web/type/text.md`.
 
-**Any number in a column, a table, a timestamp, a counter or anything that updates live uses tabular figures.** Default digits are proportional — a 1 is narrower than an 8 — so a value shakes as it updates and a column of figures never lines up. Tabular digits all share one width, and one line of CSS sets them. `type.data` is usually `type.ui` or `type.body` plus `font-variant-numeric: tabular-nums`, not its own size. Global or scoped is a dial; a live number never shifting its row is the law. The property fails silently, so check the family ships `tnum`.
+### `type.aligned-numbers-are-tabular` Numbers that align are tabular
 
-→ Figures, alignment and feature settings: `domains/type/numerals-and-loading.md`
+*Was type law 10.*
 
-### 11. Prose you can't put classes on is a guest, not a second system
+**Any number in a column, a table, a timestamp, a counter or anything that updates live uses tabular figures.**
 
-**Rendered Markdown, CMS fields and imported HTML are styled by element inside one scoped class, and every element maps onto a role the ladder already has.** Left alone, imported prose brings the browser's ladder — a 2em `h1`, a 1.5em `h2`, a heavy disc bullet — and the page quietly runs two systems. A document's `h1` and `h2` map to `type.heading`, never `type.title`. → The full mapping: `domains/type/prose-and-emphasis.md`
+Proportional digits change width, so a live value shakes and a column of figures never lines up. `type.data` is usually `type.ui` or `type.body` with tabular figures, not a size of its own. Where they're switched on is the numerals dial. The feature fails silently when the family lacks it, so check it ships.
 
-### 12. The font arrives without moving the text
+→ Figures, and where tabular is mandatory: `domains/type/numerals-and-loading.md`. On the web: `reference/web/type/text.md`.
 
-**Self-host the family, keep `font-display: swap`, and pair it with a metric-matched fallback, so that if the swap happens the lines don't move.** A third-party font CDN costs two DNS lookups and TLS handshakes, which `preconnect` shortens but can't remove; `swap` without metric matching is a reflow under the reader's eye, worse than a wait. Tune loading for the frame where one string carries the screen — a hero headline, an opening line — where a substitution is unmissable.
+### `type.imported-text-joins-the-ladder` Imported text joins the ladder
 
-### 13. An icon is set to the text beside it
+*Was type law 11.*
 
-**An icon beside a label takes the label's size and weight, not a size of its own.** 13px text takes a 13–14px icon and a 4–6px gap; a few pixels larger and the icon is read before its word. The size is the drawn glyph, not the SVG box: on a 24-unit grid with 2 units of padding, a 16px box draws about 13px. Stroke follows weight — 1.75 on a 24 grid beside 400–500 text, where 2 looks bold — and retuning beats switching family. Record each role's icon size in its `## Type` row (law 2).
+**Text whose markup you don't control — rendered Markdown, rich-text fields, imported documents — has every element it can emit mapped onto a role the ladder already has, and its top heading never outranks the page it sits on.**
 
-**One icon family and one style per product**, and a glyph never swaps between states: hover and selection show through colour or fill, so the shape the reader learned stays put.
+Left alone, imported prose brings the renderer's own ladder, and the page quietly runs two systems. A document's first and second heading levels map to `type.heading`, never `type.title`. An element the mapping misses falls through to the default, so list what the source can emit and map or strip each one.
+
+→ The mapping: `domains/type/prose-and-emphasis.md`. On the web: `reference/web/type/text.md`.
+
+### `type.font-arrives-in-place` The font arrives without moving the text
+
+*Was type law 12.*
+
+**When a face arrives after the text has drawn, every line stays where it was: the stand-in takes the face's measurements, or the face is there before the first frame.**
+
+A swap between faces with different metrics reflows every line under the reader, worse than a short wait, and costs most where one string carries the screen — a hero headline, one large number. Load only the weights the `## Type` table lists. Where fonts ship inside the app, this holds by construction.
+
+→ On the web: `reference/web/type/loading.md`.
+
+### `type.text-scales-with-the-reader` Text scales with the reader
+
+*New.*
+
+**Every text size grows when the reader zooms, and no size is set by the window's width alone.**
+
+A size tied to the window's width alone ignores zoom and fails WCAG 1.4.4. Following the reader's own text-size setting as well — the platform's dynamic sizes, a root-relative unit on the web — is the default; a ladder fixed against it, to protect exact small steps, says so in `## Decisions`. One unit across the ladder, or the steps drift apart at every size but the default.
+
+→ On the web: `reference/web/type/tokens.md`.
+
+### `type.marks-match-their-text` Small marks are sized to their text
+
+*Was type law 13.*
+
+**An icon or status glyph set beside text takes that text's size and weight, and no count, badge, pill or checkpoint beside a label is taller than the label's line or set larger than its text.**
+
+A mark larger than its word is read before the word, and a count pill taller than its label's line outweighs what it counts. Beside a title, then, a glyph takes the title's size; a count may sit a step smaller or lighter than its label, never larger. Measure the drawn glyph, not its box: on a 24-unit grid with 2 units of padding, a 16px box draws about 13px. Stroke follows the text's weight, and retuning a stroke beats switching family. One icon family per product; which one, and whether a glyph takes a filled twin when current, are dials.
+
+→ On the web, measuring them: `reference/web/type/audit.md`.
+
+### `type.cut-text-reads-in-full` Text cut short can be read in full
+
+*New.*
+
+**A label, title or name that is cut short shows its whole text on hover, on focus and on tap.**
+
+A name the reader can't recover is one they can't act on, and a cut that opens only under a mouse leaves keyboard and touch readers with half a word. How the text is cut is the cut text dial.
+
+→ On the web: `reference/web/type/text.md`.
 
 ## Dials
 
 | Dial | editorial | product | expressive |
 |---|---|---|---|
 | `type.body` size | 16–18px | 14px | 17–20px |
-| `type.ui` size | body − 1–2px | 13px (12px in dense tables) | 15–16px; on any preset, inputs go to 16px on touch widths only |
+| `type.ui` size | body − 1–2px | 13px (12px in dense tables) | 15–16px |
 | Ceiling: `type.title` ÷ `type.body` | ≤ 2.25 for an article's or page's title; index and chrome titles may sit lower | ≤ 1.6 | ≤ 2.5 |
-| `type.display` | none | none | one per page, derived from the measure; ≥ 1.5 × `type.title` at every width (× `type.heading` where the display is the `h1`) |
+| `type.display` | none | none | one per page, derived from the measure; ≥ 1.5 × `type.title` at every width (× `type.heading` where the display is the page's top heading) |
 | Distinct sizes above the floor (excluding display and code) | ≤ 7 | ≤ 7 | ≤ 8 |
 | Readable floor | 12px | 11px | 12px |
 | Weights | 2: `weight.regular`, `weight.strong` | 2: `weight.regular` 400, `weight.strong` at 500; a third (600, headings) only for a recorded job | 2 for text, plus `weight.display` |
-| Families | one for reading, plus a system-stack mono; a second for interface text (navigation, buttons, tables, forms) when the reading face is a serif | one; `type.code` wherever literal code appears; paths, URLs, IDs and hostnames in the text face's tabular, slashed-zero figures unless they are code the reader will type; an opt-in heading serif, off by default | up to two (`family.display`), plus mono |
+| Weight on the current item | `weight.strong` where colour's current-location dial marks by weight; otherwise none | Choose at init: `weight.strong` on the current item, or every item lifted and the fill alone marking it | as product (was type law 5) |
+| Families | one for reading, plus a system-stack mono for code; a second for interface text when the reading face is a serif | one, plus a system-stack mono wherever literal code appears | up to two (`family.display`), plus mono |
 | Leading, reading | 1.6–1.75 | 1.45–1.55 | 1.5–1.65 |
-| Leading, headings | 1.2–1.3 | 1.25–1.35 | title 1.1–1.2; display 0.95–1.05 |
+| Leading, headings | 1.2–1.3; a subheading to 1.4 | 1.25–1.35; a subheading to 1.4 | title 1.1–1.2, headings 1.2–1.3; display 0.95–1.05 |
 | Leading, multi-line UI | 1.4 | 1.3–1.4 | 1.4 |
-| Tracking at the top of the ladder | −0.02em | −0.02em on every heading from 14px | display −0.03 to −0.045em |
-| Uppercase labels | a choice per label role, recorded: sentence case, or capitals tracked +0.04–0.08em | as editorial | as editorial; eyebrows +0.06–0.1em |
-| Italic | true italic, if the family ships one, for `em` and titles of works | none: `em` → `text.secondary` | true italic allowed as a display voice |
-| Numerals | tabular wherever numbers align or update; proportional in prose | tabular on every number, scoped to numeric elements (tables, figures, counters, dates), not the root; slashed zero on IDs and codes | proportional in display, tabular in data |
-| Responsive sizes | the article title only: one smaller step on phones | none | display, title and section headings fluid via `clamp()` with a `rem` intercept |
-| Unit | `rem` | `rem` | `rem` (fluid values with a `rem` intercept) |
+| Leading, single-line UI | 1, in a fixed-height box | 1 | 1 (was type law 6) |
+| Tracking at the top of the ladder | −0.02em | −0.02em on every heading from 14px; −0.04em on a figure or title at 24px and over, under a recorded raise of the ceiling | display −0.03 to −0.045em |
+| Tracking, capitals | +0.04–0.08em | as editorial | as editorial; eyebrows +0.06–0.1em |
+| Italic | true italic, if the family ships one, for emphasis; without one, emphasis → `text.secondary`, no slant | none: emphasis → `text.secondary`, no slant | true italic, if the family ships one, for emphasis, and allowed as a display voice |
+| Strong emphasis | `weight.strong`, lifted to `text.primary` | `weight.strong` | `weight.strong` |
+| Citations | true italic for citations and titles of works, or the emphasis mapping | the emphasis mapping | true italic |
+| Numerals | tabular wherever numbers align or update; proportional in prose | tabular on every number, scoped to numeric elements, not the whole page; slashed zero on IDs and codes | proportional in display, tabular in data |
+| Responsive sizes | the article title only: one smaller step on phones | none | display, title and section headings fluid, each with a fixed intercept |
+| Icon beside text | the drawn glyph 1–1.1 × the text (13px text → 13–14px), a 4–6px gap at that size | as editorial | as editorial (was type law 13) |
+| Icon stroke | 1.75 on a 24-unit grid beside 400–500 text | as editorial | as editorial (was type law 13) |
 
-**Ceiling.** The ratio, not the pixel value, carries character. Editorial keeps the reading the loudest thing on the page, but an article's title has to read as the start of the piece, so the ceiling allows it: an 18px body takes a title near 40px. Everything inside the article stays close to the body. Index pages and chrome titles may sit lower, still on the ladder (law 2): a page listing pieces isn't opening one. The `glass` preset keeps its own lower ceiling by decision (`glass/type/guide.md`). Raising a ceiling costs more than one size, as every tier between wants a step; record any raise with the role that needed it.
+**Chosen once.** Good products go both ways on these, so no preset has a default: `init` asks, and `DESIGN.md` records the answer.
 
-**Display.** Derived from the headline and the column, not body × ratio. → Derivation, bounds, leading, tracking and weight: `domains/type/display-tier.md`
+| Choose at init | Options | From |
+|---|---|---|
+| Identifier face | mono · the text face's tabular, slashed-zero figures in a pill | (was type law 5) |
+| Label case, per label role | sentence case, parted by tier · capitals, tracked (the capitals dial) | |
+| Heading serif (product) | none · a serif for headings only, at the heading weight | |
+| Icon family | any one family, with filled twins if the icon state below takes them | (was type law 13) |
+| Icon state | one glyph in every state, shown by colour or fill · outline at rest, its filled twin when current | (was type law 13) |
+| Cut text | wrap to a second line, then cut · fade out at the end of one line · an ellipsis | new |
 
-**Weights.** Product runs two, with `weight.strong` at 500 rather than 600: on a dense screen headings are found by size, tracking and tier, and a 600 heading forces a middle weight for tabs, totals and labels to hold their own against it — how a product ends up with three weights and a noisy page. Keep strong at 500 and the active tab, the column total and the row title all take it. A third weight needs a job the two can't carry, recorded in `DESIGN.md`; it costs a font file and a check that every weight still has exactly one job. Expressive's `weight.display` can go *lighter* than regular (`domains/type/display-tier.md`).
+**Ceiling.** The ratio, not the pixel value, carries character. An editorial article's title has to read as the start of the piece — an 18px body takes a title near 40px — while everything inside stays close to the body; index pages and chrome titles may sit lower, still on the ladder. Glass keeps a lower ceiling by decision (`glass/type/guide.md`). A raise costs more than one size, as every tier between wants a step: record it with the role that needed it.
 
-The commonest recorded third is 600 for headings on a dense screen, where 500 is spent lifting lines inside rows and nothing in a row goes above it — a size × quiet, lifted, heading table in `DESIGN.md` (`domains/type/ladders.md`). Either way product drifts heavy: expect to step weights *down*, one step per context, rather than re-pick the scale.
+**Display.** Derived from the headline and the column, not body × ratio: `domains/type/display-tier.md`.
 
-**Leading.** The reading range moves with the measure — long lines need more leading for the eye to find the next — so wide measures sit at the top. Product sits lowest: short reading copy, narrow measure.
+**Weights.** Product runs two, with `weight.strong` at 500: on a dense screen headings are found by size, tracking and tier, and a 600 heading forces a middle weight for tabs, totals and labels to hold their own against it. A third weight needs a job the two can't carry, recorded in `DESIGN.md`; the commonest is 600 for headings on a dense screen, with weight picked by job at each size in a table (`domains/type/ladders.md`). Either way product drifts heavy, and the first pass is usually a step too heavy everywhere: expect to step weights *down*, one role at a time and each across the whole app, then sweep (`system/iteration.md`), rather than re-pick the scale. A partial step-down is worse than none. Expressive's `weight.display` can go *lighter* than regular.
 
-**Tracking.** Values scale with how far above the text range the ladder climbs: editorial's touches two sizes, expressive display needs the most, and a family with an optical-size axis does some of that itself, so sits at the low end. Product's headings sit inside the text range, so its −0.02em from 14px is a role signal moving with weight (law 4), not a size correction; body, labels and UI copy stay at 0.
+**Weight on the current item.** Colour owns the current item's mark (`color.one-current-item`); weight is one form it can take, and only while weight carries no other state. Where unread rows step up, or every nav item sits lifted under the three-weight table, the fill alone marks current. A page's current tab follows this dial like any current item: it takes `weight.strong` where the dial gives the current item weight, and where tabs sit lifted its underline alone marks it. The underline is the shell pattern's (`domains/patterns/shell.md`).
+
+**Leading.** The reading range is `type.body`'s and moves with the measure, so wide measures sit at the top; `type.lead` sits above it and `type.supporting` below, each on its own exact value. Product sits lowest: short reading copy, narrow measure.
+
+**Tracking.** Values scale with how far above the text range the ladder climbs; a family with an optical-size axis does some of it itself and sits at the low end. Product's −0.02em from 14px sits inside the text range, so it is a role signal moving with weight, not a size correction; body, labels and interface copy stay at 0.
 
 **Readable floor.** Product can go to 11px because its reader is fluent and glancing — a column header, a unit, a keyboard hint; editorial and expressive readers are not, and an 11px caption goes unread.
 
-**Uppercase labels.** Capitals are a valid label style, a choice and not a fault: a group label or a column header may be set in capitals, tracked positive (law 7), to part it from the same-size rows beneath; sentence case parted by tier (`text.tertiary`) does the same job more quietly. Choose one per label role, record it in `DESIGN.md`, and keep it wherever that role appears; a refining pass keeps the case a project already has. What reads as a template is capitals as texture — an eyebrow over every section — not capitals on a label.
+**Families and italic.** With a sans reading face one family carries reading and interface; with a serif, navigation, buttons, tables and forms may take `family.ui`, so a serif doesn't set the chrome. Mono is a system stack unless code is the product. Editorial with a good true italic should use it, since readers rely on it for titles and terms; product rarely needs one and saves a file. Emphasis on a quieter tier gives two-directional emphasis — strong advances, emphasis recedes — that a bold-only system can't, which is why it suits an interface without a usable italic.
 
-**Families.** Reading and interface are two registers (law 5). With a sans reading face one family carries both; with a serif, navigation, buttons, tables and forms may take a second, interface family (`family.ui`), so a serif doesn't set the chrome. Product may opt into a heading serif: a serif for headings only, at the heading weight, with the sans carrying everything else. It is off by default and, under law 5, a recorded product choice of register in `DESIGN.md`, never a way to make headings "feel different".
+**Responsive sizes.** In editorial and product a responsive step is a symptom of a size too large for the narrowest measure: fix the ladder, or on a phone the measure or leading, not a breakpoint (`domains/type/ladders.md`). The editorial exception is the article title, which the higher ceiling lets wrap to four lines at 320px. Expressive's display is derived from a column that changes, and title and section headings scale with it.
 
-**Italic.** The Glass preset's ban is about its family, whose italic fights the letterforms, not about italic. Editorial with a good true italic should use it; product rarely has reading copy long enough to need one, and saves a file.
-
-**Responsive sizes.** In editorial and product a responsive step is a symptom of a size too large for the narrowest measure: fix the ladder, not a breakpoint, and on a phone fix the measure or leading (`domains/type/ladders.md`). The one editorial exception is the article title, which the higher ceiling makes large enough to wrap to four lines at 320px: it takes one smaller step on phones, and nothing else moves. Expressive is the exception: display is derived from a column that changes, and title and section headings scale with it, each via `clamp()` with a `rem` intercept, so the steps between them hold at every width. One step holds under every preset: inputs are 16px on narrow, touch-first widths, since iOS Safari zooms into a smaller field on focus — never `maximum-scale=1`, which takes zoom from every reader.
-
-**Unit.** `rem` respects a user's root font size; `px` doesn't, and the Glass preset uses it to protect 1px relationships in its small band, relying on browser zoom. Either is defensible; mixing them is not. Never size text in `vw` alone — it ignores zoom, failing WCAG 1.4.4.
+**Label case.** Capitals are a valid label style, a choice and never a fault: a group label or a column header in tracked capitals parts from the same-size rows beneath, as sentence case in a quieter tier does more quietly. Keep the chosen case wherever that role appears, and keep the case a project already has. What reads as a template is capitals as texture, an eyebrow over every section. The case of the words themselves belongs to the copy pattern.
 
 ## Building it for a project
 
-1. **Read the reader and the family.** The preset sets the dials; the family adjusts them. Note its x-height (a large one reads bigger, so body can sit a pixel lower), true italic, `tnum`, `opsz` axis and weights. Record `family.text`; `family.display` only if the preset allows and a register needs it; `family.ui` only beside a serif reading face.
-2. **List the roles the project has, not the ones this guide lists** — canonical and project roles (a `keyline`, a `kicker`, a `stat`) found in the templates. No instance, no row.
+1. **Read the reader and the family.** The preset sets the dials; the family adjusts them. Note its x-height (a large one reads bigger, so body can sit a pixel lower), true italic, tabular figures, optical-size axis and weights. Record `family.text`; `family.display` only if the preset allows and a register needs it; `family.ui` only beside a serif reading face.
+2. **List the roles the project has, not the ones this guide lists** — canonical and project roles (a `kicker`, a `stat`) found in the templates. No instance, no row.
 3. **Fix body first, then the ceiling** (`type.body` from dial and family, `type.title` within the ratio); everything else sits between them and the floor.
 4. **Place the other roles, reusing sizes** with different leading, weight or tier; a new size only when no unused axis is left, naming the sizes it sits between.
-5. **Assign each shared-size role its axis** in the table (law 4); a row whose only signal is shared at that size is a collision to fix now.
-6. **Set leading per curve and tracking per size** from the dials (laws 6–7).
-7. **Map emphasis, numerals and imported prose** onto those roles (laws 9–11).
-8. **Load the fonts** self-hosted, only the weights in the table, with a metric-matched fallback. → `domains/type/numerals-and-loading.md`
-9. **Check the pairs:** each supporting role against its heading, each template's opening against the others'.
+5. **Give each shared-size role its signal** (`type.each-role-owns-a-signal`); a row whose only signal is shared at that size is a collision to fix now.
+6. **Set leading per register and tracking per size** from the dials.
+7. **Map emphasis, numerals and imported prose** onto those roles, and size the marks beside each.
+8. **Ask the choices made once** and record the answers.
+9. **Load the fonts** so they arrive in place, only the weights in the table (`reference/web/type/loading.md`).
+10. **Check the pairs:** each supporting role against its heading, each template's opening against the others', every figure against the page's top heading.
 
-Worked example — **Tally**, a `product` app with an `expressive` marketing area: `domains/type/ladders.md`.
-
-Tailwind v4 takes these in `@theme` as `--text-*` and `--font-weight-*` (leading as `--text-*--line-height`); v3 under `theme.extend.fontSize` as `[size, { lineHeight, letterSpacing }]` tuples; a JS theme as a `typography` object keyed by role names. With `tailwind-merge`, register the role names, or `cn()` reads `text-label` as a colour and silently drops it (`domains/type/type-audit.md`).
+Worked example, a `product` app with an `expressive` marketing area: `domains/type/ladders.md`. The ladder as CSS, Tailwind or JS-theme tokens: `reference/web/type/tokens.md`.
 
 ## Auditing existing code
 
-Inventory first, then read by template — drift is almost always one or two templates running their own scale.
+Inventory first, then read by template — drift is almost always one or two templates running their own scale. Run `node <keyline>/scripts/scan.mjs . --ignore <prose and example dirs>`, then the searches in `reference/web/type/audit.md`. Evidence per law:
 
-```sh
-node <keyline>/scripts/scan.mjs . --ignore <prose and example dirs>
-rg -o "text-\[[^\]]+\]|font-size:\s*[^;]+" src | sort | uniq -c | sort -rn
-rg -o "font-(thin|light|normal|medium|semibold|bold|black)|font-weight:\s*\d+" src | sort | uniq -c
-rg -n "italic|<i>|<cite|<blockquote" src
-rg -n "tracking-|letter-spacing|uppercase|text-transform" src
-rg -n "tabular-nums|tnum|font-variant-numeric" src
-rg -n "@font-face|fonts.googleapis|font-display|size-adjust|next/font|fontsource" .
-rg -n "dangerouslySetInnerHTML|v-html|innerHTML|\{@html|marked|remark|markdown-it" src
-```
+- **`type.sizes-belong-to-roles`.** Each distinct size, its count and role; sizes used once or twice are strays or unnamed roles. Read text below the floor.
+- **`type.one-ladder-everywhere`.** Each template's first heading and body size, by path; one element set two ways across routes.
+- **`type.size-follows-rank`.** Blocks against their heading; figures against the page's top heading; greyed row titles.
+- **`type.each-role-owns-a-signal`.** A role at a shared size with no signal of its own.
+- **`type.every-weight-has-a-job`.** Weights loaded against used; a weight with no job; two states on weight.
+- **`type.registers-stay-apart`, `type.tracking-corrects-size`.** Rows with reading leading, paragraphs with interface leading, tracked body copy, fixed tracking.
+- **`type.emphasis-uses-existing-axes`.** Faked styles, strong heavier than headings, default italics on citations and quotes.
+- **`type.aligned-numbers-are-tabular`.** Columns, prices, timers and counters in proportional figures; live numbers watched for a second.
+- **`type.imported-text-joins-the-ladder`.** Every point where outside markup is rendered.
+- **`type.font-arrives-in-place`, `type.text-scales-with-the-reader`.** Lines that move as the face lands; sizes tied to the window's width; mixed units.
+- **`type.marks-match-their-text`.** Icons, counts and badges against the text beside them; sibling controls that differ; a second icon family.
+- **`type.cut-text-reads-in-full`.** Every cut label, title and name, opened by hover, keyboard focus and tap.
 
-Evidence per law:
-
-- **Roles (1).** Each distinct size, count and role; sizes used once or twice are strays or unnamed roles — say which.
-- **Templates (2).** Each template's first-heading and body size; one opening higher is a finding, by path.
-- **Pairs (3).** Section blocks' size and weight against their heading; grep `type.lead`, quote and stat styles.
-- **Axes (4).** Each role's signal on shared sizes; one with no signal of its own is a collision.
-- **Weights and families (5).** Loaded against used; weights with no nameable job; webfonts for a handful of spans.
-- **Leading and tracking (6, 7).** Headings or rows with reading leading, tracked body copy, `px` letter-spacing, capitals on a role `DESIGN.md` records in sentence case.
-- **Emphasis (9).** `font-synthesis` unset over a missing style, `<strong>` heavier than headings, UA italics on `cite` and `blockquote`.
-- **Numerals (10).** Tables, prices, timers, counters or date columns without tabular figures; live numbers, watched for a second.
-- **Imported prose (11).** Every HTML injection point, scoped and mapped or falling back to the browser.
-- **Loading (12).** Third-party font hosts, `swap` without a metric-matched fallback, weights requested but unused.
-- **Icons (13).** Icon sizes and strokes against the text beside them; sibling controls that differ; a second icon family or style; glyphs that swap on hover or selection.
-
-**Sweep after every type decision** (`domains/patterns/iteration.md`; its type steps, `domains/type/type-audit.md`).
+**Sweep after every type decision** (`system/iteration.md`; its type steps, `domains/type/type-audit.md`).
 
 ## Writing back to DESIGN.md
 
-- **`## Type`** — families; a row per role in use (project name, size, leading, tracking, weight, tier); project roles under their canonical parent with their separating axis; each weight's job, and with three the size × use table; each role's icon size. Keep existing names; mark new ones `proposed`.
-- **`## Decisions`** — a third weight and the table that needed it, a raised ceiling and its role, italic for a true italic, a heading serif.
+- **`## Type`** — families; a row per role in use (project name, size, leading, tracking, weight, tier, icon size); project roles under their canonical parent with their separating signal; each weight's job, and with three the size × job table; the answers to the choices made once. Keep existing names; mark new ones `proposed`.
+- **`## Decisions`** — a third weight and the table that needed it, a raised ceiling and its role, italic for a true italic, a heading serif, a ladder fixed against the reader's text-size setting.
 
 Write back whenever the ladder changes shape — a role, size, weight or family added or dropped. A size without a row is how a ladder turns back into a pile of values.
 
 ## Checklist
 
-- [ ] No unclaimed base size; row and card titles are their darkest text.
-- [ ] Weight lifts one step, never on neighbours; one weight per set of titles; at most one state on weight; no weight change on hover.
-- [ ] Imported prose resets its first child's margin and scrolls wide content in its own box.
-- [ ] Inputs are 16px on touch widths; nothing a user must read sits below the readable floor.
-- [ ] Display derived from the measure; every fluid size clamped with a `rem` intercept; no text sized in `vw` alone.
+- [ ] Every size has a role; nothing a reader must read is below the floor.
+- [ ] Every template is on the ladder; templates of one kind open alike.
+- [ ] Nothing outranks its heading or the page's top heading; row titles are their darkest text.
+- [ ] Roles at one size each own a signal; rank moves weight and tracking.
+- [ ] Every weight and family has a job; one state on weight.
+- [ ] Display, reading and interface text keep their own leading and measure.
+- [ ] Tracking tightens with size, zero on body, in proportion to the size.
+- [ ] Emphasis maps onto existing axes; nothing faked or heavier than a heading.
+- [ ] Every aligned or live number is tabular.
+- [ ] Imported text maps onto roles; its top heading never outranks the page.
+- [ ] Lines stay put when the face arrives.
+- [ ] Text grows on zoom; nothing sized by window width alone.
+- [ ] Icons take their text's size and weight; no count or badge is taller or larger than its label.
+- [ ] Cut text shows in full on hover, focus and tap.

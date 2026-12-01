@@ -2,7 +2,7 @@
 
 > **Glass preset.** This is the colour system running on [modimihir.com](https://modimihir.com), with its real values, meant to be copied whole. Read it beside `domains/color/guide.md`: the laws and their reasons are there, and this guide holds only what Glass decides — its ramps, its tokens, its recipes and why it chose them. Under any other preset, the domain guide leads and this guide is only a worked example.
 
-Monochrome, built on [Geist](https://vercel.com/geist)'s grayscale semantics under Apple-style translucent materials. Each step of the grey ramp is a job, not a lightness (domain law 1): `gray-400` is *the colour a border is*, and dark mode re-tints the same indices.
+Monochrome, built on [Geist](https://vercel.com/geist)'s grayscale semantics under Apple-style translucent materials. Each step of the grey ramp is a job, not a lightness (`color.tokens-name-jobs`): `gray-400` is *the colour a border is*, and dark mode re-tints the same indices.
 
 ## 1. The intent-indexed ramp
 
@@ -26,7 +26,7 @@ Two surfaces sit apart; a page background is not a component surface:
 | `background-100` | Page / card surface | `#ffffff` | `#0b0b0b` |
 | `background-200` | Subtle secondary surface | `#fafafa` | `#161616` |
 
-**400 is lighter than 300 in the light theme** (`#eaeaea` vs `#e6e6e6`): intent wins over monotonicity (domain law 1).
+**400 is lighter than 300 in the light theme** (`#eaeaea` vs `#e6e6e6`): intent wins over monotonicity (`color.tokens-name-jobs`).
 
 **Steps 500–800 are borders and fills, never text** (§4).
 
@@ -34,7 +34,7 @@ Two surfaces sit apart; a page background is not a component surface:
 
 ## 2. The parallel translucent ramp
 
-Glass's translucent set (domain law 4), for borders on glass, dividers, hairlines and overlays:
+Glass's translucent set (`color.translucent-over-the-unknown`), for borders on glass, dividers, hairlines and overlays:
 
 ```css
 --color-gray-alpha-100: #0000000d;   /*  5% */
@@ -75,11 +75,11 @@ One accent, for the focus ring only, the editorial setting of the accent dial. L
 a:focus-visible { outline-offset: 3px; }
 ```
 
-Why `:focus-visible`, the offset and the wider link offset: domain law 5. The dark value is brighter (`#3b82f6` vs `#006bff`), re-picked rather than reused (domain law 8).
+Why `:focus-visible`, the offset and the wider link offset: `color.focus-is-findable`. The dark value is brighter (`#3b82f6` vs `#006bff`), re-picked rather than reused (`color.themes-are-re-picked`).
 
 ### The second exception, if you allow one
 
-Glass spends its one exception on a collapsed "short version" panel atop a long case study: **the panel is an offer rather than content** ("do you want the three-line version?"), and nothing else on the site is an offer, so the reason can't spread (domain law 7).
+Glass spends its one exception on a collapsed "short version" panel atop a long case study: **the panel is an offer rather than content** ("do you want the three-line version?"), and nothing else on the site is an offer, so the reason can't spread (`color.every-hue-has-a-job`).
 
 ```css
 :root {
@@ -92,7 +92,7 @@ Glass spends its one exception on a collapsed "short version" panel atop a long 
 }
 ```
 
-Only the mark takes `--sv-accent`; the text stays in the page's ink (domain law 7). In dark mode every stop moves (domain law 8):
+Only the mark takes `--sv-accent`; the text stays in the page's ink (`color.every-hue-has-a-job`). In dark mode every stop moves (`color.themes-are-re-picked`):
 
 ```css
 :root[data-theme="dark"] {
@@ -109,11 +109,11 @@ A `#16276b` stop on a `#0b0b0b` page loses the stroke's darker half, so the whol
 
 ### Status colour is not an exception
 
-Nothing on the site reports state, so Glass ships no status pair; if you add one, it follows domain law 6 and `domains/color/status-and-exceptions.md`. Every destructive or session-ending action (delete, clear, sign out) shares one red treatment, wherever it sits.
+Nothing on the site reports state, so Glass ships no status pair; if you add one, it follows `color.status-hues-mean-status`, `color.state-not-colour-alone` and `domains/color/status-and-exceptions.md`. Every destructive or session-ending action (delete, clear, sign out) shares one red treatment, wherever it sits.
 
 ## 4. Text is a five-tier ladder — and it is *not* the grey ramp
 
-The lower three tiers are **their own tokens**, set by contrast (domain laws 2 and 3):
+The lower three tiers are **their own tokens**, set by contrast (`color.text-tiers-are-text-tokens`, `color.contrast-holds-on-the-worst-ground`):
 
 | Tier | Token | Light | Dark | Job |
 |---|---|---|---|---|
@@ -125,15 +125,15 @@ The lower three tiers are **their own tokens**, set by contrast (domain laws 2 a
 
 In a light theme only 900 and 1000 of the grey ramp read as text; the site shipped mid steps as text until an audit caught it (the failure table and fix: `glass/color/intent-ramp.md`).
 
-**Icons go on `quiet`, not a tier of their own.** They need only 3:1, but usually sit beside a label at the same colour, and two tokens kept matched is more coupling than it saves. An icon rests a tier *below* its label (domain law 2); both go to primary on hover.
+**Icons go on `quiet`, not a tier of their own.** They need only 3:1, but usually sit beside a label at the same colour, and two tokens kept matched is more coupling than it saves. An icon rests a tier *below* its label (`color.text-tiers-are-text-tokens`); both go to primary on hover.
 
-**Decorative marks stay on the grey ramp**: `bg-gray-500` for a bullet, a 3px dot or an inactive rail marker (domain law 2's `mark`).
+**Decorative marks stay on the grey ramp**: `bg-gray-500` for a bullet, a 3px dot or an inactive rail marker (`color.text-tiers-are-text-tokens`, its `mark`).
 
 **`<em>` maps to *muted*.** Italics are off globally (`glass/type/guide.md`), so `*em*` recedes to `muted` and `**strong**` advances to `gray-1000` + weight 500.
 
 ## 5. Theming: one attribute, one set of tokens
 
-`data-theme` on `<html>` drives dark mode, not `prefers-color-scheme`, so a toggle can override the OS (domain law 9):
+`data-theme` on `<html>` drives dark mode, not `prefers-color-scheme`, so a toggle can override the OS (`color.theme-is-one-switch`):
 
 ```css
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -152,15 +152,15 @@ The dark theme is one block re-tinting the same names:
 }
 ```
 
-Utilities read the variables, so most of the site needs **no per-component `dark:` classes**. Dark surfaces are `#0b0b0b`, not `#000000` (domain law 8).
+Utilities read the variables, so most of the site needs **no per-component `dark:` classes**. Dark surfaces are `#0b0b0b`, not `#000000` (`color.themes-are-re-picked`).
 
 ### No flash of wrong theme
 
-A blocking `<head>` script sets the attribute before paint (domain law 9): `glass/color/assets/theme.ts`. → Two states, Light by default, and the toggle's 400ms plain-`ease` crossfade: `glass/color/theming.md`
+A blocking `<head>` script sets the attribute before paint (`color.theme-is-one-switch`): `glass/color/assets/theme.ts`. → Two states, Light by default, and the toggle's 400ms plain-`ease` crossfade: `glass/color/theming.md`
 
 ## 6. Some colours are runtime, not build-time
 
-The ramps and surfaces are vocabulary, in `@theme`; the **glass tints** are plain `:root` properties (domain law 10):
+The ramps and surfaces are vocabulary, in `@theme`; the **glass tints** are plain `:root` properties (`color.theme-is-one-switch`):
 
 ```css
 :root {
@@ -172,7 +172,7 @@ The ramps and surfaces are vocabulary, in `@theme`; the **glass tints** are plai
 
 Runtime because the reduced-transparency fallback swaps them, after both theme blocks (`glass/depth/guide.md` §8), and one isn't a colour at all; the `--sv-*` gradients sit in `:root` too.
 
-The nav tint is `#f2f2f2` (`gray-100`), not white: grey chrome reads as an object, not a hole in the page. Dark tints are *lighter* than the dark page (domain law 8).
+The nav tint is `#f2f2f2` (`gray-100`), not white: grey chrome reads as an object, not a hole in the page. Dark tints are *lighter* than the dark page (`color.themes-are-re-picked`).
 
 ## Assets
 

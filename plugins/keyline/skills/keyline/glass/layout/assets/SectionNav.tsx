@@ -60,7 +60,7 @@ function ChevronDownIcon() {
  * One row.
  *
  * Top-level rows sit flush and carry no marker; the active one takes weight
- * 500 as well as colour, so state is never on colour alone (type law 5).
+ * 500 as well as colour, so state is never on colour alone (type.every-weight-has-a-job).
  *
  * Nested rows carry a horizontal marker that extends and darkens when active,
  * and which doubles as their indent. It sits in a FIXED-WIDTH box so growing

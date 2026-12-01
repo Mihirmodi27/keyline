@@ -8,7 +8,7 @@ Glass's theme switch, persistence and crossfade, with the values it ships. The m
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 ```
 
-Tailwind v4 drives `dark:` off the OS media query by default; Glass has a toggle, so `data-theme` on `<html>` is the mechanism (domain law 9). For a permanently-light region inside a dark page, re-declare the custom properties on its container rather than nesting the attribute (`domains/color/theming-mechanics.md`, **Theme islands**).
+Tailwind v4 drives `dark:` off the OS media query by default; Glass has a toggle, so `data-theme` on `<html>` is the mechanism (`color.theme-is-one-switch`). For a permanently-light region inside a dark page, re-declare the custom properties on its container rather than nesting the attribute (`domains/color/theming-mechanics.md`, **Theme islands**).
 
 ## No flash of wrong theme, persistence and the crossfade
 

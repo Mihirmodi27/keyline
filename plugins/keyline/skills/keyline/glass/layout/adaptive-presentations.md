@@ -1,6 +1,6 @@
 # Adaptive presentations
 
-Glass's forks, views and breakpoints, for layout laws 8, 9 and 11; the fork test, capability queries, the touch audit and container breakpoints in general are in `domains/layout/forks-gating-and-disclosures.md`.
+Glass's forks, views and breakpoints, for `layout.fork-on-interaction-not-arrangement`, `layout.view-choices-reset` and `layout.collapsed-content-stays`; the fork test, capability queries, the touch audit and container breakpoints in general are in `domains/layout/forks-gating-and-disclosures.md`.
 
 ## Case 1: the navigation dock
 
@@ -63,11 +63,11 @@ Same tree, two containers, shared row rendering: `glass/layout/assets/SectionNav
 const nav = useMemo(() => ({ nodes: toc, active, onJump: jump }), [active, jump]);
 ```
 
-The compact version is a `<details>` (layout law 11), and costs **one line** above the article, which is what makes a nav in the reading flow acceptable.
+The compact version is a `<details>` (`layout.collapsed-content-stays`), and costs **one line** above the article, which is what makes a nav in the reading flow acceptable.
 
 ## Case 3: two views of one collection, chosen by the reader
 
-The first two cases fork on a *device* capability; the gallery's **wall** and **roll** fork on a preference. The interaction model changes, not just the arrangement (layout law 8).
+The first two cases fork on a *device* capability; the gallery's **wall** and **roll** fork on a preference. The interaction model changes, not just the arrangement (`layout.fork-on-interaction-not-arrangement`).
 
 ### The state can't live in either component
 
@@ -90,7 +90,7 @@ export function useGalleryLayout() {
 
 ### The choice doesn't persist
 
-The theme persists to `localStorage` forever; the gallery layout lives in module memory, so a fresh load, a reload and a move between galleries all open on the wall (layout law 9; the reason is in §6 of the guide).
+The theme persists to `localStorage` forever; the gallery layout lives in module memory, so a fresh load, a reload and a move between galleries all open on the wall (`layout.view-choices-reset`; the reason is in §6 of the guide).
 
 ### Each tile declares its own aspect ratio
 

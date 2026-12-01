@@ -1,12 +1,22 @@
 # UI copy
 
-Copy in a product is interface, not prose: it is scanned in passing, compared across screens, and read again a thousand times. Each rule below makes a label faster to recognise the second time. Several follow Apple's Human Interface Guidelines on writing (developer.apple.com/design/human-interface-guidelines/writing), restated here for the web and in Keyline's terms.
+Copy in a product is interface, not prose: it is scanned in passing, compared across screens, and read again a thousand times. Each rule below makes a label faster to recognise the second time. Several follow the platform style guides on writing — Apple's Human Interface Guidelines among them — restated here in Keyline's terms.
 
-## Voice and tone
+Applies `patterns.one-voice`, `patterns.labels-name-the-action`, `patterns.each-fact-once`, `patterns.input-is-forgiving`, `patterns.flow-shows-the-end`, `patterns.form-keeps-its-promise`, `color.status-hues-mean-status`, `color.encoding-has-a-key`, `type.cut-text-reads-in-full`.
 
-**Voice is chosen once.** Decide who reads the product, which words they already use, and how it should leave them feeling, then write it in one line under `## Patterns`: "Plain and direct, like a colleague who knows the work." The glossary below is the voice's vocabulary.
+## Rules
 
-**Tone moves with the moment.** The same voice is plainer when something failed or money is moving, and allowed some warmth when something good is finished:
+### Voice is written down once
+
+*Was patterns law 23, in part.*
+
+**The voice `patterns.one-voice` decides is written in one line under `## Patterns`, with the glossary as its vocabulary.**
+
+"Plain and direct, like a colleague who knows the work." A voice that isn't written down drifts with whoever wrote the last screen.
+
+### Tone moves with the moment
+
+**Each moment takes the tone `patterns.one-voice` gives it, written like this.**
 
 | Moment | Tone | Write |
 |---|---|---|
@@ -15,169 +25,142 @@ Copy in a product is interface, not prose: it is scanned in passing, compared ac
 | A goal is reached | Warm, brief | Every task closed this week. |
 | First run | Welcoming, short, useful | Projects you create or join appear here. |
 
-## Labels
+How warm the product is at rest is the tone dial.
+
+### Verb first, the object only when needed
+
+*Was patterns law 1, in part.*
+
+**A button leads with its verb and adds its object only when two verbs could be confused, and a destructive button always names its object.**
+
+One primary action on a screen needs no object ("Save"). Two that could be confused do ("Save draft", "Publish"). A destructive button takes its object ("Delete project") because the object is what's lost.
 
 | Instead of | Write | Why |
 |---|---|---|
 | Record a voice note | Record | The surrounding screen already says what is recorded |
-| Request a feature | Help & feedback | The item also takes questions and bug reports; a label covers everything behind it |
 | Submit | Send · Save changes · Create project | Say what happens, not that a form was posted |
-| OK · Yes | Delete project · Sign out | The confirm button repeats the dialog's verb, so it reads correctly without the question |
+| OK · Yes | Delete project · Sign out | `patterns.labels-name-the-action` |
 | Click here to view details | View details · or make the row itself the link | "Click here" carries no information out of context |
-| Are you sure you want to delete? | Delete "Riverside"? | Name the thing, drop the hedge |
-| Manage Team Members | Members | Sentence case; the verb is implied by the page |
-| NEW TASK | New task | Type the words in sentence case; a label role set in capitals gets them from `text-transform` (law 1; the type guide's Uppercase labels dial) |
-| Let's do it! · Sounds good! | Send · Create project | A cheerful label hides what the button does |
-| Your settings · My projects | Settings · Projects | The possessive adds nothing when there is only one kind; keep it for telling two apart ("Your tasks" beside "Team tasks") |
-| § 4.2 | Section 4.2 | A symbol is a code the reader has to know; the word isn't |
+| Manage Team Members | Members | The verb is implied by the page; the case is `patterns.labels-name-the-action`'s |
+| Let's do it! · Sounds good! | Send · Create project | No cleverness on an action (`patterns.one-voice`) |
+| Your settings · My projects | Settings · Projects | One perspective (`patterns.one-voice`): with one kind, the possessive adds nothing |
 
-**Verb first, object only when needed.** One primary action on a screen needs no object ("Save"). Two verbs that could be confused do ("Save draft", "Publish"). A destructive button always takes its object ("Delete project"), because the object is what's lost.
+### A label covers everything behind it
 
-**Labels in menus are nouns or verbs, not both styles at once.** A menu of "Rename", "Duplicate", "Move to…", "Delete" is all verbs; "Settings", "Members", "Billing" is all places. An ellipsis means the item asks for more before acting.
+**A label names everything its item leads to, not one part of it.**
 
-**Tooltips on icon buttons say the same words a text button would**, plus the shortcut: "Filter  F".
+"Request a feature" on an item that also takes questions and bug reports hides two-thirds of it; "Help & feedback" covers all three.
 
-**No internal vocabulary reaches the screen.** No tool, API or probe names, and no "sample", "synthetic", "simulated" or "placeholder" badges: a demo must not look staged. The reader's nouns come from the glossary, never from the code.
+### Spell symbols out
 
-## Sentence case, including generated labels
+**Write the word, not the symbol or code standing for it: "Section 4.2", not "§ 4.2".**
 
-Every label, title, column header, tab, field name and toast is sentence case. Keep acronyms, proper nouns and third-party product names as written ("Export to CSV", "Connect GitHub").
+A symbol is a code the reader has to know; the word isn't.
 
-Labels assembled from keys need a converter with an exception list, or the first acronym breaks it:
+### A menu group's labels are all verbs or all places
 
-```ts
-const KEEP = new Set(["ID", "URL", "API", "CSV", "PDF", "AI", "SSO"]);
+**Within a menu group the items are all actions or all places, never a mix; a menu holding both parts them into groups, actions last; and an ellipsis on an item means it asks for more before acting.**
 
-export function labelFromKey(key: string): string {
-  const words = key
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[_-]+/g, " ")
-    .trim()
-    .split(/\s+/);
-  return words
-    .map((w, i) => {
-      const upper = w.toUpperCase();
-      if (KEEP.has(upper)) return upper;
-      const lower = w.toLowerCase();
-      return i === 0 ? lower[0].toUpperCase() + lower.slice(1) : lower;
-    })
-    .join(" ");
-}
-// dueDate → "Due date"; project_id → "Project ID"; AI_summary → "AI summary"
-```
+"Rename", "Duplicate", "Move to…", "Delete" is all verbs; "Settings", "Members", "Billing" is all places. A mixed menu makes the reader read every item to learn what kind it is.
 
-Prefer a hand-written label map for anything the reader sees often; the converter is the fallback for long-tail keys, tool names and imported fields.
+### A tooltip says what a text button would
 
-## Row second lines
+**The tooltip on an icon button says the words a text button would, plus its shortcut: "Filter F".**
 
-The formula is **`{type} from {origin}`**, in the product's nouns:
+The tooltip is the button's label, so it follows the label rules; the shortcut there is where the reader learns it (`domains/patterns/shell.md`). It opens on focus and tap too (`type.cut-text-reads-in-full`), with the platform's default placement and delay (the motion guide's hover section).
 
-| Instead of | Write |
-|---|---|
-| Issue added to Riverside | Task from Riverside |
-| Created by voice note on 3 Mar | Note from site walk |
-| New item in Inbox | Request from Northgate |
-| Riverside · Task · Open · 2h ago · Sam | Task from Riverside — with status as a glyph, time and owner in their own slots |
+### Sentence case, generated labels included
 
-- **Type** is the kind of thing, from the product's glossary. If the list holds one type only, drop it: "From Riverside". The same goes for any value shared by every row: a column with one value throughout is dropped and stated once under the title ("All in Riverside").
-- **Origin** is where it came from or lives: a project, a meeting, a person, a source. Pick the one the reader sorts by.
-- **No verbs of history** ("added", "created", "moved"). They describe one moment, and the moment is already in the time slot.
-- **No status in the sentence.** Status has a glyph and a colour (the colour guide); words would say it twice.
+**The case `patterns.labels-name-the-action` sets reaches every title, column header, tab, field name and toast, labels generated from keys included; acronyms, proper nouns and other products' names stay as written.**
 
-## The glossary
+"Export to CSV", "Connect GitHub". Labels assembled from keys — field names, column headers, tool names, toasts that arrive from a schema or a config — are where Title Case slips back in, so check them whenever a sweep passes (`system/iteration.md`). Prefer a hand-written label map for anything the reader sees often; a converter with an exception list for acronyms is the fallback for long-tail keys, tool names and imported fields.
 
-One noun per kind of thing, everywhere: navigation, page titles, row lines, toasts, empty states, buttons. Record it in `DESIGN.md`:
+→ On the web, the converter and the case check: `reference/web/patterns/copy.md`.
+
+### No internal vocabulary reaches the screen
+
+**No tool, interface or probe name, no developer hint, and no "sample", "synthetic", "simulated" or "placeholder" badge reaches a screen a reader sees.**
+
+The reader's nouns come from the glossary, never from the code. A product shown to a client or a reviewer must not look staged: a badge saying "sample data" makes every figure beside it doubtful.
+
+### One noun per kind of thing
+
+*Was patterns law 2, in part.*
+
+**The glossary `patterns.one-voice` asks for is recorded in `DESIGN.md` in this shape, and checked before a new screen names anything.**
 
 ```markdown
 ## Patterns
 
 **Voice** — plain and direct, like a colleague who knows the work; warm only when something is finished.
-**Nouns** — task (never "issue", "item" or "action"); note (a recording once processed); project; member (never "user" in UI).
-**Row second line** — `{type} from {origin}`; origin is the project, or "Personal" for notes outside one.
+**Nouns** — task (never "issue", "item" or "action"); note (a recording once processed); project; member (never "user" in the interface).
+**Row second line** — `{kind} from {origin}`; origin is the project, or "Personal" for notes outside one.
 ```
 
-A synonym in one corner of the product reads as a second kind of thing. When a new screen needs a word, look it up first.
+Match the reader's own language: the term their trade uses.
 
-## Messages
+### Cut what repeats or says nothing
 
-**Toasts** say what happened, then offer the one thing to do about it:
+*Was patterns law 21, in part.*
 
-| Case | Write |
-|---|---|
-| Undo window | Task moved to Done · Undo |
-| Failure, retryable | Couldn't move task — Retry |
-| Failure, needs the reader | Couldn't save: the project was archived · View project |
-| Result off screen | Note added to Riverside · Open |
+**Cut tags true of every row, marketing subtitles, sub-lines restating a figure, identifier hashes under titles, AI badges on everything, tags that justify nothing, and help nobody needs.**
 
-Never "Successfully …" (the outcome is the message), never an exclamation mark, never an error code without words. A move the reader watched happen needs no toast.
+Each is a repeat `patterns.each-fact-once` cuts. A hint that tells the reader to fill in the field they are already looking at is a hint nobody needs.
 
-**Errors** say what to do, not what went wrong inside, as close to the problem as they can sit:
+### An error says how to fix it
+
+**An error says what to do, not what went wrong inside, in positive words, without blame, as close to the problem as it can sit.**
 
 | Instead of | Write | Why |
 |---|---|---|
 | Invalid date range | Enter a date after the start date | The reader needs the fix, not the verdict |
 | That password is too short | Use at least 8 characters | Say the rule as the way through |
+| Invalid format | Add the year | Name the fix, not the rule broken |
 | Don't use numbers or symbols | Use only letters | Positive instructions read faster and don't scold |
 | Oops! Something went wrong | Couldn't load the report — Retry | Interjections sound insincere at the worst moment |
-| We're having trouble loading this | Couldn't load this page | "We" is nobody the reader can see; name what failed |
+| We're having trouble loading this | Couldn't load this page | Name what failed; "we" is the "we" in copy dial's |
 | You entered an invalid email | Enter an email like name@example.com | Don't blame; show the shape that works |
 
-Field errors replace the field's hint (`domains/patterns/actions-and-forms.md`). An error many people hit is a design problem: change the field or the flow so it can't happen, rather than polishing the message.
+A field's error replaces its hint (`domains/patterns/forms-and-onboarding.md`). An error many people hit is a design problem: change the field or the flow so it can't happen, rather than polishing the message.
 
-**Empty states** — one line on what goes here, and the action that makes the first one:
+### Flows use one set of words
 
-| Case | Line | Action |
-|---|---|---|
-| New, nothing yet | Tasks from your notes and meetings land here. | New task |
-| Filtered to nothing | No tasks match "Overdue" and "Assigned to me". | Clear filters |
-| Search with no results | Nothing matches "riverbank". | Search all projects |
-| Failed to load | Couldn't load tasks. | Retry, and where to get help if it fails again |
-| Loading | Nothing, or a skeleton shaped like the content; never an empty-state line, which flashes before the data | — |
-
-An illustration is optional; the action is not: a friendly drawing above "Nothing here yet" teaches nothing.
-
-**Confirmations** — the title asks with the thing's name; the body says what is lost in plain words; the button repeats the verb:
-
-> **Delete "Riverside"?**
-> Its 48 tasks, 12 notes and every file attached to them will be deleted for everyone. This can't be undone.
-> [Cancel] [Delete project]
-
-**How to say it depends on how urgent it is:**
-
-| The message is… | Deliver it as | Because |
-|---|---|---|
-| About one field, as it's filled | Inline, under the field | It belongs where the eye already is |
-| The result of something just done | A toast, with Undo or Retry | It confirms without stopping the work |
-| A decision that can't wait, or loses data | A dialog | It must be answered before going on |
-| About something away from the screen | A notification, or a badge in the product | The reader isn't looking; don't interrupt unless it can't wait |
-| Always true about the page | A line on the page | Not a message at all |
-
-## Flows
-
-A task of several screens uses one set of words for moving through it (law 17 for the shape):
+**A task of several screens uses one set of words for moving through it, the same across every flow in the product.**
 
 - **Start** with the task's name or "Get started", once, on the first screen only.
-- **Between steps**, choose "Continue" or "Next", or name the next step ("Choose a plan"), and keep the choice across every flow in the product.
+- **Between steps**, "Continue" or "Next", or the next step's name ("Choose a plan") — one choice, kept everywhere.
 - **Back** is "Back", never "Previous" on one screen and "Return" on another.
-- **End** on what happened and what's next ("Project created · Open project"), not a bare "Done" or "Success".
+- **End** on what happened and what's next ("Project created · Open project"), not a bare "Done" or "Success" (`patterns.flow-shows-the-end`).
 
-## Fields and settings
+### A setting is labelled by what it controls
 
-**Every field has a label that stays visible** and, where the format isn't obvious, a hint that shows it: "name@example.com", "DD/MM/YYYY", "As it appears on the card". A placeholder alone is not a label (law 16).
+**A setting is labelled by the thing it controls and described by what happens when it's on, and a reader sent to a setting gets a link that opens on its row.**
 
-**A setting is labelled by the thing it controls** ("Weekly summary"), and its description says what happens when it's on: "Email a summary of the week's tasks every Monday." The reader infers the off state.
+"Weekly summary" — "Email a summary of the week's tasks every Monday." The reader infers the off state. "Go to Settings › Notifications › Email" is a path the reader has to walk; a link is one click.
 
-**To send someone to a setting, link to it**, open on the right row. "Go to Settings › Notifications › Email" is a path the reader has to walk; a link is one click.
+### Explainers sit beside what they explain
 
-## Words anyone can read
+**An explanation moves into an information glyph beside the thing it explains, opening on tap, hover and focus alike; a disclaimer or qualifier that changes the meaning stays on the page, as a marker.**
 
-- **Plain words over jargon.** "Sign in", not "Authenticate"; "Couldn't connect", not "Network error 503". A term of the trade is fine when the reader is in that trade (law 2's glossary decides).
-- **Whole strings, ready to translate.** Never build a sentence from fragments (`"Delete " + name + "?"`); keep the sentence whole with a placeholder (`Delete "{name}"?`), leave room for text 30–40% longer, and format dates, numbers and plurals with `Intl`.
-- **Describe images by what they're for**, not what they look like: alt text on a chart says what it shows ("Sign-ups doubled in March"), and decorative images take `alt=""`.
+A paragraph of explanation above every section is read once and then scrolled past forever. A qualifier that changes what a figure means — "estimated", "excludes tax" — is not optional reading, so it stays in view (`color.encoding-has-a-key`).
 
-## Calls to action, links and sign-ups
+### Words anyone can read
 
-On a landing page or an article the words are most of the interface (law 14):
+**The plain words and whole strings `patterns.one-voice` asks for are written like this, and images are described by what they're for.**
+
+- **Plain words.** "Sign in", not "Authenticate"; "Couldn't connect", not "Network error 503". A term of the trade is fine when the reader is in that trade; the glossary decides.
+- **Whole strings.** Never build a sentence from fragments; keep it whole with a placeholder (`Delete "{name}"?`), leave room for longer text (the room for translation dial), and format dates, numbers and plurals with the platform's own rules.
+- **Images by purpose.** A chart's description says what it shows ("Sign-ups doubled in March"); a decorative image says nothing at all.
+
+→ On the web: `reference/web/patterns/copy.md`.
+
+### Links and calls to action say where they go
+
+*Was patterns law 14, in part.*
+
+**A call to action names what happens next, a link names its destination, and a sign-up field has a visible label and says what will arrive and how often.**
+
+On a landing page or an article the words are most of the interface:
 
 | Instead of | Write | Why |
 |---|---|---|
@@ -185,6 +168,29 @@ On a landing page or an article the words are most of the interface (law 14):
 | Learn more · Click here | Pricing · Read the case study | Link text names its destination, and still does in a list of links read out of context |
 | An email field labelled only by "you@example.com" | "Email" above the field; "One essay a month. Unsubscribe any time." below it | A placeholder vanishes on typing; the line says what arrives and how often |
 
-## Numbers in copy
+### Counts agree with their noun
 
-Counts beside a noun agree with it ("1 task", "3 tasks", "No tasks" — never "0 task(s)"). Use the platform's plural rules (`Intl.PluralRules`) once there is more than one language. A count that reports a problem takes its status colour; a plain count stays in ink (the colour guide).
+**A count agrees with its noun — "1 task", "3 tasks", "No tasks", never "0 task(s)" — and takes a status colour only when it reports a problem.**
+
+Plural rules differ by language, so they come from the platform once there is more than one language. A plain count stays in ink (`color.status-hues-mean-status`); a count in navigation is the colour guide's counts in navigation dial.
+
+## Checklist
+
+- [ ] The voice is written in one line under `## Patterns`.
+- [ ] Each moment's tone is written as the tone table writes it.
+- [ ] Buttons lead with the verb; the object only when needed; destructive buttons name it.
+- [ ] Each label covers everything behind it.
+- [ ] Symbols are spelled out.
+- [ ] Each menu group is all verbs or all places, actions last; an ellipsis means more is asked.
+- [ ] Icon-button tooltips say the text label plus the shortcut.
+- [ ] Sentence case everywhere, generated labels included.
+- [ ] No internal vocabulary or staging badges on screen.
+- [ ] One noun per kind of thing, recorded.
+- [ ] Repeats and empty words are cut.
+- [ ] Errors say how to fix it, positively, without blame.
+- [ ] Flows use one set of moving words.
+- [ ] Settings are labelled by what they control; links go to the row.
+- [ ] Explainers sit beside what they explain; meaning-changing qualifiers stay in view.
+- [ ] Plain words, whole strings, images described by purpose.
+- [ ] Calls to action and links say where they go; sign-up fields say what arrives.
+- [ ] Counts agree with their noun; problem counts alone take colour.

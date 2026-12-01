@@ -6,7 +6,7 @@ For interfaces where the text *is* the product — portfolios, docs, writing. Th
 
 ## 1. The role ladder
 
-Each role gets a size in steps of 1–2px, as densely as the roles demand (domain law 1):
+Each role gets a size in steps of 1–2px, as densely as the roles demand (`type.sizes-belong-to-roles`):
 
 | Role | Size | Leading | Tracking | Weight | Text tier |
 |---|---|---|---|---|---|
@@ -31,13 +31,13 @@ Each role gets a size in steps of 1–2px, as densely as the roles demand (domai
 | Lettermark | 8.5 | 1 | +0.02em | 500 | muted |
 | Card lettering | 7.5 | 1.2 | −0.01em | 600 | primary |
 
-Text tiers (`primary` → `quiet`) come from the Glass colour guide (`glass/color/guide.md`). Only the top two are grey-ramp steps (`gray-1000`, `gray-900`); `muted` / `quiet` / `faint` are separate tokens picked for contrast (colour law 2).
+Text tiers (`primary` → `quiet`) come from the Glass colour guide (`glass/color/guide.md`). Only the top two are grey-ramp steps (`gray-1000`, `gray-900`); `muted` / `quiet` / `faint` are separate tokens picked for contrast (`color.text-tiers-are-text-tokens`).
 
-**Eighteen is the ceiling, and it's lower than you think.** The site runs on **two sizes**, 16 for headings and 14 for everything read; the detail templates that once opened two steps above every other page came down to those (domain law 2; the deleted sizes are in `glass/type/scale.md`).
+**Eighteen is the ceiling, and it's lower than you think.** The site runs on **two sizes**, 16 for headings and 14 for everything read; the detail templates that once opened two steps above every other page came down to those (`type.one-ladder-everywhere`; the deleted sizes are in `glass/type/scale.md`).
 
 ### When size stops doing the work
 
-Eight roles share 14px, each on its own axis (domain law 4); values in `glass/type/long-form-prose.md`.
+Eight roles share 14px, each on its own axis (`type.each-role-owns-a-signal`); values in `glass/type/long-form-prose.md`.
 
 The cost is a flatter page: titles and section headings are both 16px, separated by position and spacing. It's the right flat, because the home page already worked that way and the detail pages were the outlier.
 
@@ -52,17 +52,17 @@ Load 400 and 500. That is the system.
 - **400** — all body copy, all reading copy, all quiet UI.
 - **500** — headings at every level, active states, `<strong>`, lettermarks.
 
-No 600, no 700 (domain law 5).
+No 600, no 700 (`type.every-weight-has-a-job`).
 
 **The one exception** is a single `font-semibold`, on 7.5px folder-card lettering. Below about 8px a 500 doesn't survive rasterisation as a weight — too few pixels across a stem — so it's 600 or nothing. It's below the readable floor, on something recognised rather than read: the only kind of exception to accept, and one is the right number.
 
-A contents rail's active row takes `font-medium` *and* primary colour, so state is never on colour alone; no state greys a title (domain laws 3 and 5).
+A contents rail's active row takes `font-medium` *and* primary colour, so state is never on colour alone; no state greys a title (`color.state-not-colour-alone`, `type.every-weight-has-a-job`).
 
 → Weight and tracking in depth: `glass/type/weight-and-tracking.md`
 
 ## 3. Leading runs inverse to size
 
-Glass's values on the three curves (domain law 6):
+Glass's values on the three curves (`type.registers-stay-apart`):
 
 | Job | Range | Rule |
 |---|---|---|
@@ -82,7 +82,7 @@ Glass's values on the three curves (domain law 6):
 tiny caps +0.02em     (8.5px lettermarks, 11px initials)
 ```
 
-Why each direction, and never on body copy: domain law 7. With no large sizes the system barely needs tracking — two negative values, 2px apart.
+Why each direction, and never on body copy: `type.tracking-corrects-size`. With no large sizes the system barely needs tracking — two negative values, 2px apart.
 
 ## 5. Emphasis without italic or bold
 
@@ -102,7 +102,7 @@ if (bold) return <strong className="font-medium text-gray-1000">{text}</strong>;
 if (em)   return <em className="text-muted">{text}</em>;
 ```
 
-Why the mapping works, and the semantic tags it keeps: domain law 9 and `domains/type/prose-and-emphasis.md`.
+Why the mapping works, and the semantic tags it keeps: `type.emphasis-uses-existing-axes`, with the domain's Italic, Strong emphasis and Citations dials in `domains/type/guide.md`.
 
 ## 6. Numerals
 
@@ -110,11 +110,11 @@ Why the mapping works, and the semantic tags it keeps: domain law 9 and `domains
 body { font-variant-numeric: tabular-nums; }
 ```
 
-Glass sets the numerals dial (domain law 10) globally, not per component: text-heavy interfaces put numbers in columns that should align — date ranges, timestamps, read times, versions. Proportional numerals win only inside a running sentence, too rare to set the default.
+Glass sets the numerals dial (`type.aligned-numbers-are-tabular`) globally, not per component: text-heavy interfaces put numbers in columns that should align — date ranges, timestamps, read times, versions. Proportional numerals win only inside a running sentence, too rare to set the default.
 
 ## 7. One family, self-hosted
 
-One family, plus the one second register that passes domain law 5:
+One family, plus the one second register that passes `type.every-weight-has-a-job`:
 
 ```css
 --font-sans: var(--font-archivo), system-ui, -apple-system, "Helvetica Neue", sans-serif;
@@ -130,7 +130,7 @@ One family, plus the one second register that passes domain law 5:
 const archivo = Archivo({ subsets: ["latin"], display: "swap", variable: "--font-archivo" });
 ```
 
-Google's CDN cost the site three round trips over two third-party hosts before the font was requested; self-hosted, it rides the existing connection with a `<link rel="preload">` alongside the HTML (domain law 12). `display: swap` stays, and `next/font` synthesises the metric-matched fallback, a local face scaled to Archivo's metrics, so a swap that *does* happen doesn't move the line.
+Google's CDN cost the site three round trips over two third-party hosts before the font was requested; self-hosted, it rides the existing connection with a `<link rel="preload">` alongside the HTML (`type.font-arrives-in-place`). `display: swap` stays, and `next/font` synthesises the metric-matched fallback, a local face scaled to Archivo's metrics, so a swap that *does* happen doesn't move the line.
 
 ```css
 body {
@@ -141,7 +141,7 @@ body {
 
 ## 8. Prose you don't control
 
-Imported Markdown, styled by element in one scoped class on the same ladder (domain law 11):
+Imported Markdown, styled by element in one scoped class on the same ladder (`type.imported-text-joins-the-ladder`):
 
 ```css
 .skill-prose            { font-size: 14px; line-height: 1.65; color: var(--color-muted); }
@@ -151,7 +151,7 @@ Imported Markdown, styled by element in one scoped class on the same ladder (dom
 .skill-prose > :first-child { margin-top: 0; }
 ```
 
-What Glass adds to the domain's mapping (`domains/type/prose-and-emphasis.md`):
+What Glass adds to the domain's mapping (the Italic, Strong emphasis and Citations dials in `domains/type/guide.md`):
 
 - **`h4` at 13px, secondary tier.**
 - **A wrapping `.table-scroll` div on each table**, and `overflow-x: auto` on the `<pre>`.
@@ -159,7 +159,7 @@ What Glass adds to the domain's mapping (`domains/type/prose-and-emphasis.md`):
 
 ## 9. UI copy and reading copy are different systems
 
-Glass's two systems (domain law 8):
+Glass's two systems (`type.registers-stay-apart`):
 
 |  | UI copy | Reading copy |
 |---|---|---|

@@ -1,117 +1,50 @@
 # Performance
 
+Why scroll work and animated properties are shaped the way `motion.scroll-work-once-a-frame` and `motion.animate-without-reflow` ask. Every section's code for the web is in `reference/web/motion/performance.md`, under the same heading.
+
 ## The one scroll shape
 
-Every scroll-driven behaviour uses one structure. At its smallest, with `update` clearing the flag:
+Every scroll-driven behaviour has one structure: a listener that never blocks scrolling, a flag that collapses a burst of events into one measurement per drawn frame, one listener per behaviour, torn down when its component goes, and a first measurement on setup, so a page loaded already scrolled is right at once. A resize invalidates the same measurements, so it goes through the same flag.
 
-```ts
-let ticking = false;
-const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-window.addEventListener("scroll", onScroll, { passive: true });
-```
+- **Never block the scroll.** A handler the platform must wait on before scrolling is the commonest cause of scroll jank.
+- **One measurement per painted frame, and no time-based throttle** (`motion.scroll-work-once-a-frame` says why). A high-resolution trackpad fires many events per frame, so the flag does real work.
 
-In full, with teardown:
-
-```ts
-function onScrollFrame(update: () => void): () => void {
-  let ticking = false;
-  const run = () => { ticking = false; update(); };
-  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(run); } };
-  update();                                                   // correct on a page loaded already scrolled
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll);                // a resize invalidates the same measurements
-  return () => {
-    window.removeEventListener("scroll", onScroll);
-    window.removeEventListener("resize", onScroll);
-  };
-}
-```
-
-- **`passive: true`**, as the handler never calls `preventDefault()`; without it every scroll event blocks on your JavaScript, the commonest cause of scroll jank.
-- **The `ticking` flag** makes a burst of events (a high-resolution trackpad fires many per frame) one measurement per painted frame.
-- **No `throttle` or `debounce`.** A time-based throttle is faster than the frame rate, wasting work, or slower, dropping frames.
-- **One listener per behaviour**, torn down on unmount. In a component, make the effect's dependency a value, not a fresh array — `ids.join("|")` — or the listener rebuilds every render.
-
-A purely visual effect can use CSS scroll-driven animations (`animation-timeline: scroll()` or `view()`), off the main thread with no listener, behind `@supports (animation-timeline: scroll())` with a static fallback and inside `prefers-reduced-motion: no-preference`.
+A purely visual effect can be driven by the scroll position itself, off the main thread with no listener, where the platform supports it — with a static fallback where it doesn't, and only when the reader hasn't asked for reduced motion.
 
 ## Hysteresis
 
-Anything toggled by scroll *direction* needs a dead zone, or a pixel of jitter — trackpad noise, a rubber-band bounce, your own layout change — flips it for ever.
-
-```ts
-const update = () => {
-  const y = window.scrollY;
-  const atBottom = y + window.innerHeight >= document.documentElement.scrollHeight - 2;
-  if (y < 24 || atBottom) setCollapsed(false);   // always expanded at either end — checked first
-  else if (y > last + 6) setCollapsed(true);     // 6px of downward intent
-  else if (y < last - 6) setCollapsed(false);    // 6px of upward intent
-  last = y;
-};
-```
-
-The end zones come first, or a small upward scroll near the foot leaves a collapsed bar over the footer. The `- 2` absorbs sub-pixel rounding on fractional device pixel ratios.
+The jitter a dead zone absorbs (`motion.scroll-work-once-a-frame`) is trackpad noise, a rubber-band bounce and your own layout change; a few pixels of intent each way is enough. The ends are checked before the direction: within a short distance of the top, or at the bottom, it is always expanded. Measuring "at the bottom" allows a pixel or two of rounding on fractional pixel densities.
 
 ## Scroll spies
 
 Tracking the section being read, for a contents rail:
 
-```ts
-const READING_LINE = 120;   // px below the viewport top
-const update = () => {
-  let current = ids[0];
-  for (const id of ids) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    if (el.getBoundingClientRect().top > READING_LINE) break;   // document order: stop at the first not yet passed
-    current = id;
-  }
-  if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) current = ids.at(-1)!;
-  setActive((prev) => (prev === current ? prev : current));
-};
-```
-
-- **A reading line, not an `IntersectionObserver`**, because several sections are visible at once and the question is *which heading did I last pass?*
-- **The bottom clamp.** A short final section never crosses the line before the page ends, so the rail would mark the one before it.
-- **Match `scroll-margin-top` to the line**, a little smaller, within ~10px. A contents link that scrolls its heading to y = 0 puts it above the line, and the rail highlights the previous section.
-- **`history.replaceState` for the hash**, not router navigation, which runs the app's own scroll handling and cuts the smooth scroll short.
+- **A reading line, not visibility.** Several sections are visible at once, and the question is *which heading did I last pass?*: walk the headings in document order and stop at the first below a line a little way down the viewport.
+- **The bottom clamp.** A short final section never crosses the line before the page ends, so the rail would mark the one before it; at the bottom, the last section is current.
+- **The scroll offset of a jump matches the line**, a little smaller. A contents link that scrolls its heading to the very top puts it above the line, and the rail highlights the previous section.
+- **Update the address without navigating**, or the app's own scroll handling runs and cuts the smooth scroll short.
 
 ## What to animate
 
-`width`, `height`, `top`, `left`, `margin` and `padding` lay out on every frame, for the element and possibly its siblings; `transform` and `opacity` don't.
+What lays out on every frame (`motion.animate-without-reflow`) includes margins and padding, not only size and position in the flow.
 
-**Name every property.** `transition: all` picks up properties you never intended, including layout ones a parent adds later. The explicit list — `transition: color, background-color, translate` — also makes a hover's *leave* predictable: exactly the listed properties transition out.
+**The justified exception** the law names is the shared highlight (`domains/motion/patterns.md`): its size change reflows nothing.
 
-**A justified exception** looks like the shared highlight: one absolutely positioned, `pointer-events: none` element outside the flow, whose size change reflows nothing. If you can't say that about an element, scale it instead.
+**Animating to its natural size** — a disclosure opening to however tall its content is — can be done without measuring on platforms that interpolate a track or a keyword size; otherwise measure once and animate to the number. The content stays in the document either way (`layout.collapsed-content-stays`).
 
-**Animating to auto** without measuring:
-
-```css
-.region { display: grid; grid-template-rows: 0fr; transition: grid-template-rows <duration.overlay> <ease.standard>; }
-.region[data-open] { grid-template-rows: 1fr; }
-.region > * { min-height: 0; overflow: hidden; }
-```
-
-The same works on columns with `min-width: 0`. Where supported, `interpolate-size: allow-keywords` lets `height: auto` transition directly.
-
-**Transforms and `backdrop-filter`.** The moving wrapper and a translucent surface are different elements (depth law 9).
-
-**`will-change`** only on an element about to animate, removed after; left on everything, it pins memory for layers that never move.
+**Promote a layer only while it animates**, and release it after; left on everything, it pins memory for layers that never move.
 
 ## Escalating to the GPU
 
-Some shared-element trips can't be done in the DOM: the ends differ in aspect ratio, so one image distorts all the way, or the view is too large to re-lay-out per frame. Then draw one element on a canvas above the view and animate four numbers — a rectangle — in a uniform.
+Some shared-element trips can't be done in the interface's own drawing: the ends differ in aspect ratio, so one image distorts all the way, or the view is too large to re-lay-out per frame. Then draw one element on a separate surface above the view and animate four numbers — a rectangle.
 
-- **One decorative element, never the view.** A hundred tiles as textures costs hundreds of megabytes, and the tiles carry keyboard and screen-reader semantics a canvas can't. The drawn element has none of its own (`alt=""`, labels elsewhere).
-- **Setup returns `null`, never throws.** Inside an effect, an exception takes the view down instead of falling back. Check for the artefact that proves setup completed — a linked program — rather than trusting the constructor.
-- **`null` is the ordinary path:** the caller keeps its `<img>`, which also serves reduced motion, no WebGL, and a context lost later.
-- **Mipmaps, trilinear filtering**, or a large image drawn small shimmers as it moves sub-pixel.
-- **Soften the last pixel of the edge**, or a rectangle on fractional pixels crawls column by column. Fade alpha only, on a non-premultiplied context.
-- **Don't force-lose the context on teardown.** Frameworks reuse the canvas node across remounts, and a force-lost context silently poisons it.
+- **The drawn element has no semantics of its own**; its labels live elsewhere (one element, never the view: `motion.animate-without-reflow`).
+- **Setup fails quietly, into the ordinary element.** An exception during setup takes the view down instead of falling back. Check for the thing that proves setup completed, rather than trusting the constructor.
+- **The ordinary element serves more than reduced motion:** a client with no GPU drawing, and a context lost later.
+- **Filter the texture at every scale**, or a large image drawn small shimmers as it moves by fractions of a pixel.
+- **Soften the last pixel of the edge**, or a rectangle on fractional pixels crawls column by column.
+- **Don't destroy the context by force on teardown** where the framework may reuse the surface; a force-lost context silently poisons it.
 
 ## Keeping the motion code small
 
-- **Motion:** `LazyMotion` with `domAnimation` and the `m` component; `strict` makes a stray full `motion.*` import a build error. Scope a `domMax` island to the one component that needs layout animations.
-- **GSAP:** register only the plugins in use; import `Flip` or `ScrollTrigger` where they're used, not in a global setup file.
-- **React Spring:** import from `@react-spring/web` only.
-- **CSS first.** A hover, a colour change, a reveal and most presence animations need no library; reach for one when something re-targets, is dragged, or must exit after unmounting.
-
+Load only the animation features in use, and only where they're used: one library's full build on every page costs more than the motion it runs. On the web, per library: `reference/web/motion/tokens.md`.

@@ -1,196 +1,90 @@
-# Patterns
+# Motion patterns
 
-Code uses role placeholders (`<duration.state>`) and generic custom properties; swap in the names `DESIGN.md` maps them to.
-
-## The shared highlight
-
-One highlight per group, animating its position and size to whichever item is hovered or focused. It never remounts.
-
-```tsx
-// Motion. The same shape works with GSAP quickTo or React Spring's useSpring.
-const [hover, setHover] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-const enter = (el: HTMLElement) =>
-  setHover({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
-
-<ul className="group-shell" onPointerLeave={() => setHover(null)}>  {/* position: relative; isolation: isolate */}
-  <m.div
-    aria-hidden
-    className="highlight"                                       /* absolute; z-index: -1; pointer-events: none */
-    initial={false}
-    animate={hover ? { x: hover.x, y: hover.y, width: hover.w, height: hover.h, opacity: 1 } : { opacity: 0 }}
-    transition={reduce ? { duration: <duration.state> } : { ...<spring.snappy>, opacity: { duration: <duration.micro> } }}
-  />
-  {items.map((it) => (
-    <a key={it.id} onPointerEnter={(e) => enter(e.currentTarget)} onFocus={(e) => enter(e.currentTarget)} … />
-  ))}
-</ul>
-```
-
-Six details, each a bug without it:
-
-- **`initial={false}`** (outside Motion, set the first position with no transition), or the highlight flies in from the corner on first paint.
-- **Offsets, not `getBoundingClientRect()`.** `offsetLeft` / `offsetTop` are relative to the positioned parent the highlight lives in; viewport rectangles need subtraction and break if the page scrolls between measure and render.
-- **`isolation: isolate` on the group, `z-index: -1` on the highlight**: behind the items but inside the group's stacking context, so it can't drop behind the group's own surface.
-- **`pointer-events: none`**: the highlight sits under the pointer by definition, and would otherwise steal the enter event and oscillate.
-- **Focus alongside hover**, so keyboard users get the same feedback.
-- **Leave on the group, not the items**: per-item leave fires in the gaps and blanks the highlight between items.
-
-A tooltip rides the same state on one axis: an outer element animates `x` to the item's centre; an inner one is statically `translate: -50% 0`. A plain coordinate animates cleanly; `calc(centre - 50%)` asks the library to interpolate mixed units.
-
-**Current versus hovered.** The current item's static surface drops while the group is hovered, so the travelling highlight owns the surface; two at once make the selection ambiguous. The current item keeps its label colour (colour law 7) throughout, so its place is never lost.
-
-## Layout switches and page-level shared elements
-
-For an element that persists across a DOM change — a card becoming a detail view, a thumbnail becoming the open image:
-
-```css
-/* CSS View Transitions — same-document via document.startViewTransition(update),
-   cross-document via @view-transition { navigation: auto; } */
-.card-image { view-transition-name: var(--vt-name); }  /* unique per element, e.g. set inline per card */
-::view-transition-group(*) { animation-duration: <duration.overlay>; animation-timing-function: <ease.standard>; }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
-}
-```
-
-- **Motion:** give both ends the same `layoutId`; the library measures and travels between them.
-- **GSAP:** `const state = Flip.getState(els); /* change the DOM */ Flip.from(state, { duration, ease });`
-
-Whichever tool, **measure the reading position while the outgoing layout is still rendered** — the item nearest the viewport's centre — and open the incoming layout on it. Where the ends differ in aspect ratio, cross-fade two elements, each at its own aspect and sharing a centre, rather than stretching one into the other's box.
-
-## Presence: open and close
-
-```css
-/* CSS only: a popover or dialog entering from display: none */
-.menu {
-  transition: opacity <duration.popover> <ease.colour>, translate <duration.popover> <ease.standard>,
-              display <duration.popover> allow-discrete, overlay <duration.popover> allow-discrete;
-  opacity: 1; translate: 0 0;
-}
-@starting-style { .menu:popover-open { opacity: 0; translate: 0 calc(var(--motion-travel) * -1); } }
-.menu:not(:popover-open) {
-  opacity: 0; translate: 0 calc(var(--motion-travel) * -0.5);   /* the exit travels half as far */
-  transition-duration: var(--motion-exit); transition-timing-function: <ease.exit>;
-}
-```
-
-```tsx
-// Motion: AnimatePresence keeps the element mounted for its exit.
-<AnimatePresence>
-  {open && (
-    <m.div
-      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
-      animate={{ opacity: 1, scale: 1, y: 0, transition: reduce ? { duration: <duration.state> } : <spring.soft> }}
-      exit={{ opacity: 0, ...(reduce ? {} : { scale: 0.98, y: -2 }), transition: { duration: <exit>, ease: <ease.exit> } }}
-    />
-  )}
-</AnimatePresence>
-```
-
-Scale from the edge the element is anchored to (`transform-origin` at the trigger): a menu growing from its own middle seems to come from nowhere. The wrapper moves; a child carries the translucent material.
-
-## Fill means chosen, in code
-
-The filled state is a second layer over the outline, at the same coordinates, cross-fading in place:
-
-```css
-.icon .fill   { opacity: 0; transition: opacity <duration.popover> <ease.colour>; }
-.icon .detail { opacity: 1; transition: opacity <duration.popover> <ease.colour>; }  /* interior lines a solid shape swallows */
-.is-current .icon .fill,   .item:hover .icon .fill   { opacity: 1; }
-.is-current .icon .detail, .item:hover .icon .detail { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .icon .fill, .icon .detail { transition: none; } }
-```
-
-Where the solid shape would swallow an interior line, knock it out with a mask rather than deleting it: the silhouette in white (fill and stroke, matching the outline exactly), the interior lines in black at the outline's stroke width. A solid chip chosen instead of fill follows the same rule: one treatment, one meaning.
-
-## Hover intent
-
-```ts
-const closeSoon = () => {
-  clearTimeout(timer.current);
-  timer.current = window.setTimeout(() => setOpen(false), 100);
-};
-const cancelClose = () => clearTimeout(timer.current);
-useEffect(() => () => clearTimeout(timer.current), []);   // unmount
-useEffect(() => setOpen(false), [pathname]);              // navigation
-```
-
-Bind `closeSoon` to leaving the trigger *and* the panel, `cancelClose` to entering either. Any `setTimeout` driving UI state is cleared on unmount and reset on navigation, or a menu opened on one page reappears 100ms into the next. Where they're adjacent, a hover bridge is cheaper: padding on the wrapper spanning the visual gap, so the pointer never leaves the hover region.
+How the motion laws come out in the moves every interface makes: hover, press, opening and closing, travelling between layouts, changing theme, and sound. Each section is platform-neutral; its code for the web is in `reference/web/motion/`, named beside it. How one kind of screen uses these — a shell's navigation, an agent's live output — is that screen's pattern in `domains/patterns/`.
 
 ## Hover on a card
 
-A wash, with the leave on the resting rule and the arrival on the hovered one, so each direction takes its own time:
+The card hover dial sets wash or lift. A wash steps the surface colour toward the hover surface, and the edge colour only where the dial's note allows (`motion.hover-keeps-layout`), arriving and leaving on the card hover timing dial's two values (`motion.hover-fades-both-ways`); the arrival sits on the hovered state and the leave on the resting one, so each direction takes its own time. A table row or list item takes the same wash on the row hover timing dial. Why a wash, and the timings: `domains/motion/ladder-and-curves.md`.
 
-```css
-.card       { transition: background-color <hover out> <ease.colour>; }   /* the leave */
-.card:hover { background-color: var(--surface-hover); transition-duration: <hover in>; }
-```
+→ On the web: `reference/web/motion/hover-and-press.md`, card hover.
 
-Why a wash, and the timings: `domains/motion/ladder-and-curves.md`.
+## The shared highlight
+
+The second option of the hover indicator dial: one indicator per group, travelling in position and size to whichever item is hovered or focused, instead of a wash on each item. It never remounts. Six details, each a bug without it:
+
+- **It takes its first position without travelling**, or it flies in from the corner on first paint.
+- **It is measured relative to the group it lives in**, not the screen, or a scroll between measuring and drawing throws it off.
+- **It sits behind the items but inside the group's own layer**, so it can't drop behind the group's surface.
+- **It ignores the pointer**: it sits under the pointer by definition, and would otherwise steal the enter event and oscillate.
+- **Focus moves it as hover does**, so keyboard users get the same feedback (`motion.hover-reaches-every-input`).
+- **Leaving is detected on the group, not the items**: per-item leave fires in the gaps and blanks the indicator between items.
+
+Its position rides `spring.snappy`, with its opacity split out (`motion.retargets-from-where-it-is`). Its reduced path is in the substitution table (`domains/motion/guards.md`).
+
+A tooltip rides the same state on one axis: an outer element travels to the item's centre, and an inner one is offset statically by half its own width, so the animated value is a plain coordinate rather than a mix of units.
+
+→ On the web: `reference/web/motion/hover-and-press.md`, the shared highlight.
+
+### Current versus hovered
+
+The indicator marks only the hovered item; the current item's mark stays put (`color.one-current-item`). So the gliding indicator fades out on leave rather than coming to rest on the current item.
+
+## Layout switches and shared elements
+
+For an element that persists across a change of layout — a card becoming a detail view, a thumbnail becoming the open image — the element travels between its two places (`motion.identity-travels`): its position and size are measured at both ends, and the platform or library animates between them at `duration.overlay` on `ease.standard`. Its reduced path is in the substitution table (`domains/motion/guards.md`).
+
+Measure the reading position while the outgoing layout is still on screen — the item nearest the viewport's centre — and open the incoming layout on it (`layout.view-choices-reset`).
+
+→ On the web, with view transitions, shared layout ids and flip animations: `reference/web/motion/presence-and-travel.md`.
+
+## Presence: open and close
+
+An element entering fades in and travels a short way from the edge it's anchored to; leaving, it goes on the exit duration dial (`motion.exits-get-out-of-the-way`). **Scale from the edge the element is anchored to** — the trigger's side: a menu growing from its own middle seems to come from nowhere. The wrapper moves and a child carries any translucent material (`depth.translucency-keeps-contrast`). A modal's scrim leaves with its dialog, as the exit duration dial's note says. The reduced path is in the substitution table (`domains/motion/guards.md`).
+
+→ On the web: `reference/web/motion/presence-and-travel.md`, presence.
+
+## Fill means chosen
+
+Where the type guide's icon state dial gives a glyph a filled twin when current, the filled state is a second layer over the outline, at the same coordinates, cross-fading in place, so the silhouette never moves. Its timing is the icon state change dial. Where the solid shape would swallow an interior line, knock the line out of the fill rather than deleting it, at the outline's stroke width. A solid chip chosen instead of a fill follows the same rule: one treatment, one meaning.
+
+→ On the web, the cross-fade and the knockout mask: `reference/web/motion/hover-and-press.md`, fill means chosen.
+
+## Hover intent
+
+A hover-opened panel closes after the hover close grace dial's delay, not at once (`motion.hover-reaches-every-input`). Leaving either the trigger or the panel starts the timer; entering either cancels it. Where the dial takes a bridge instead, it is padding on the wrapper spanning the visual gap, so the pointer never leaves the hover region.
+
+→ On the web: `reference/web/motion/hover-and-press.md`, hover intent.
 
 ## Press
 
-`transform: scale(<press>)` on `:active`, `transition-duration: 0` in and `duration.state` back out, on `pointerdown`, not `click`. In `product`, prefer the `surface.pressed` step: a toolbar of twenty shrinking buttons is noise. Anything wider than about 200px presses with `scale(0.98)` or a 1px `translate` instead: at 0.92–0.95 a full-width button loses about 15px and reads as collapsing, not pressed.
+The press feedback dial sets the form, a wide control's included. It lands as the press begins (`motion.never-waits`) and eases back out at `duration.state`.
+
+→ On the web: `reference/web/motion/hover-and-press.md`, press.
 
 ## Live indicators
 
-An indicator that reports a live state — level bars while recording, a stroke travelling round a card while something is generated — moves only while the state does, and turns into its action on demand.
+An indicator that reports a live state — level bars while recording, a stroke travelling round a card while something is generated — follows `motion.paused-means-still`. Bars driven by a real input level fall to rest on their own; a decorative loop has to be told. Its reduced path is in the substitution table (`domains/motion/guards.md`). How the indicator turns into its action on hover and focus, and what the paused state offers, belong to the agents pattern (`domains/patterns/agents-and-drafting.md`).
 
-```css
-.live .bars span  { animation: level 900ms <ease.standard> infinite alternate; }
-.live[data-paused] .bars span { animation: none; transform: scaleY(0.25); }   /* settle low, don't freeze mid-peak */
-.live .stop, .live .bars { transition: opacity <duration.state> <ease.colour>; }
-.live .stop { opacity: 0; }
-.live:is(:hover, :focus-visible) .stop  { opacity: 1; }
-.live:is(:hover, :focus-visible) .bars  { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .live .bars span { animation: none; } }
-```
-
-- **Paused settles, it doesn't freeze.** A loop stopped mid-cycle leaves a peak that looks like a glitch; hold a low resting frame, or stop a travelling stroke and dim its glow. Bars driven by a real input level fall on their own; a decorative loop has to be told.
-- **The morph is in place.** Bars and stop square share one box and cross-fade, so the control never moves under the pointer.
-- **The name is the action throughout** — a button named "Stop recording" — because on touch nothing hovers and the tap is the stop.
+→ On the web: `reference/web/motion/hover-and-press.md`, live indicators.
 
 ## Theme cross-fade
 
-A universal colour transition left in the stylesheet makes every hover on the site `duration.theme` and sluggish. Apply it only for the toggle:
+The cross-fade runs only for the reader's own switch (`motion.duration-follows-area`): the whole page fades its colours together on `ease.colour` (`motion.one-curve-no-overshoot`) for `duration.theme`, and then the transition is taken away again, or every hover on the site runs at `duration.theme` and feels sluggish.
 
-```ts
-root.classList.add("theme-transition");
-applyTheme(choice);
-setTimeout(() => root.classList.remove("theme-transition"), THEME_MS + 40);
-```
+A system theme change suspends the everyday colour transitions for a frame, the same law's case for a theme with no switch to hook. A reader who chose a theme keeps it: the system setting doesn't override an explicit choice. The reduced path is in the substitution table (`domains/motion/guards.md`).
 
-```css
-@media (prefers-reduced-motion: no-preference) {
-  :root.theme-transition, :root.theme-transition *, :root.theme-transition *::before, :root.theme-transition *::after {
-    transition: background-color <duration.theme> <ease.colour>, color <duration.theme> <ease.colour>,
-                border-color <duration.theme> <ease.colour>, fill <duration.theme> <ease.colour>,
-                stroke <duration.theme> <ease.colour> !important;
-  }
-}
-```
+The theme mechanism and a flash-free first paint belong to the colour guide.
 
-The `!important` beats each component's own transition for that window; removing the class stops it poisoning everything after. Pseudo-elements are listed because `*` doesn't match them, and decoration built with them would snap. The curve is `ease.colour`, never one that overshoots: an overshooting colour passes its target and returns. `duration.theme` runs only under this class, when the page itself switches.
-
-A theme that follows the OS by media query changes with no toggle to hook, and every control carrying its own colour transition fades at its own duration while the page around it snaps. So everyday colour transitions never include the page background, and a theme change suspends them: listen for the query's `change` and hold a class for one frame.
-
-```ts
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-  if (readChoice() !== "system") return;   // the reader chose a theme: the OS doesn't override it
-  root.classList.add("theme-instant");   /* :root.theme-instant * { transition: none !important; } */
-  applyTheme(e.matches ? "dark" : "light");
-  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-instant")));
-});
-```
-
-The theme mechanism and flash-free first paint belong to the colour guide.
+→ On the web: `reference/web/motion/presence-and-travel.md`, theme cross-fade.
 
 ## Sound, if the preset allows it
 
-Sound is off wherever the user didn't choose to be there. Where it exists, synthesise it with Web Audio rather than shipping files — no request, no decode latency, so it lands with the input — and, non-negotiably:
+Sound is off wherever the user didn't choose to be there. Where it exists, it is synthesised rather than shipped as files where the platform allows — no request, no decode latency, so it lands with the input — and, non-negotiably:
 
-- **Arm the context on every activation gesture:** `pointerdown`, `keydown` and `touchstart`. Hover is activation in no engine, and a keyboard Enter dispatches `click`, not `pointerdown`, so a pointer-only unlock leaves keyboard users in silence for ever. `wheel` activates nothing; leave it out.
-- **Hover sounds for `pointerType === "mouse"` only**, deduplicated per element: a touch tap fires `pointerover` just before `click`, and plays both.
-- **Dense surfaces opt out of hover sound** with an attribute on the container; above about three ticks a second it stops being feedback.
-- **A visible, persisted mute**, checked at the top of playback rather than at the listener, so it applies to in-flight input; storage access wrapped so it can't throw.
+- **It is armed by every activation gesture** — a press, a key, a touch — so keyboard users aren't left in silence. Hover and scrolling activate nothing.
+- **Hover sounds play for a mouse only**, once per element: a touch tap also fires hover just before the press, and would play both.
+- **Dense surfaces opt out of hover sound.** Above about three ticks a second it stops being feedback.
+- **A visible, persisted mute**, checked when a sound plays rather than when input arrives, so it applies to input already in flight.
 - **Two sounds is a texture; five is a soundtrack.** Press and, at most, hover.
+
+→ On the web, with Web Audio: `reference/web/motion/sound.md`.

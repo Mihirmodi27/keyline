@@ -81,7 +81,7 @@ At 8 or above, the section is **To reach 9**, or says what keeps it from 10 when
 
 ## One screen
 
-**Read:** `DESIGN.md`. Then the law headings (the `### N.` lines) of all six domain guides — enough to know which laws exist and cite them by number: `grep -n '^### [0-9]' <keyline>/domains/*/guide.md`. Read a law's full text only for the two or three domains where the screen's biggest problems sit, after step 3 has found them: `awk '/^## /{p = /^## Laws/} p' <keyline>/domains/<domain>/guide.md`. A screen audit ranks a few changes; it doesn't need every law in full.
+**Read:** `DESIGN.md`. Then the law headings of all six domain guides — enough to know which laws exist and cite them by id: `grep -n '^### `' <keyline>/domains/*/guide.md`. Read a law's full text only for the two or three domains where the screen's biggest problems sit, after step 3 has found them: `awk '/^## /{p = /^## Laws/} p' <keyline>/domains/<domain>/guide.md`. A screen audit ranks a few changes; it doesn't need every law in full.
 
 **Steps:**
 
@@ -90,7 +90,7 @@ At 8 or above, the section is **To reach 9**, or says what keeps it from 10 when
    - `node <keyline>/scripts/check.mjs --root <project root> --json <the screen's files>` adds the detector's findings with file and line.
 2. **Name what the screen is for and who reads it**, in one sentence. Everything below is measured against it.
 3. **Read it as its reader would, in order:** what the eye lands on first, second, third — and whether that order matches what matters. Then how it groups, what competes, what's missing, what's noise.
-4. **Tie each problem to a law**, by domain and number (`layout law 3`), so the fix is a rule rather than a taste. Then mark its kind (**Fix, optional or question**). Where a named UX law explains *why* the reader feels it, name that too (`layout law 13, Fitts's law`) — it tells the owner the problem is about people, not preference. The names, and where Keyline holds each, are in `commands/ux-laws.md`.
+4. **Tie each problem to a law**, by its id (`layout.sections-show-their-boundaries`), so the fix is a rule rather than a taste. Then mark its kind (**Fix, optional or question**). Where a named UX law explains *why* the reader feels it, name that too (`layout.targets-fit-the-pointer`, Fitts's law) — it tells the owner the problem is about people, not preference. The names, and where Keyline holds each, are in `commands/ux-laws.md`.
 5. **Score it**, as **The score out of 10** says: the anchor first, then the caps, each with its owner. Write both scores into `<report dir>/findings.json` (`score`, `designScore`, `scoresDraft: false`) and re-render it with `npx trykeyline report <report dir>`.
 
 **Report:**
@@ -138,8 +138,8 @@ Don't pad to five. Don't list what's fine as a problem to fix. The report folder
    - hierarchy, and what the eye lands on first;
    - grouping, and whether a box should exist at all;
    - one style per kind of thing (one table style, one chip shape);
-   - states: empty, loading, error, long text and none (patterns laws 9, 15, 16);
-   - whether the copy keeps one voice (patterns law 23);
+   - states: empty, loading, error, long text and none (`domains/patterns/states-and-notifications.md`, `patterns.slow-work-says-so`, `patterns.input-is-forgiving`);
+   - whether the copy keeps one voice (`patterns.one-voice`);
    - whether the page looks designed for its reader or assembled from a template.
 
    Each judge answers every rule in its ledger and adds each problem to the ledger's `findings` (format in `system/reports.md`). When all six pass `ledger.mjs check`, `ledger.mjs merge` adds them to `findings.json`, as `system/workers.md` says. A finding has its `kind` (**Fix, optional or question**), the domain, a rule id of your own (`layout/hierarchy`, `states/empty-missing`, `slop/template-feel`), the law, the page, a `selector` for the element whenever there is one (`system/reports.md` says why), and a `shot` and `box` when you can point at it. Where a UX law explains why the reader feels it, name it in `detail` (`commands/ux-laws.md`).

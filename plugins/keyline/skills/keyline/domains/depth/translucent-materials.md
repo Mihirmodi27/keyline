@@ -1,52 +1,46 @@
 # Translucent materials
 
-Only for presets that allow translucency, and surfaces that passed the decision flow in `domains/depth/guide.md` (*Building it for a project*).
+Only for presets that allow translucency, and surfaces that passed the decision flow in `domains/depth/guide.md` (*Building it for a project*). The same materials as CSS: `reference/web/depth/materials.md`.
 
 ## What convinces
 
 Material, not effect, takes all five; drop one and it stops convincing.
 
-| | Property | Job | Without it |
+| | Part | Job | Without it |
 |---|---|---|---|
-| 1 | `blur()` | Suppress the backdrop so the surface's own content reads | Text over text |
-| 2 | `saturate()` | Undo the greying that blur causes | Cloudy, dirty wash |
+| 1 | Blur | Suppress the backdrop so the surface's own content reads | Text over text |
+| 2 | Saturation correction | Undo the greying that blur causes | Cloudy, dirty wash |
 | 3 | Tint | Carry legibility, identity and the theme | Illegible whenever the blur fails |
 | 4 | Edge (`border.layered`) | Say where the surface ends | Mush at the boundary |
 | 5 | Shadow (the level's) | Say it is above | A flat patch, not a floating object |
 
-Properties 4 and 5 are the level's, not the material's: a translucent floating menu takes an opaque one's edge weight, shadow and layer. The material only swaps the surface.
+Parts 4 and 5 are the level's, not the material's (`depth.material-follows-the-backdrop`).
 
 ## Choosing the tier
 
-The tiers are law 7's. Most projects need one tier, chrome; a second when a floating panel opens over it, a third only when something decorative wants its backdrop seen. Define tiers for real surfaces, never expected ones; an unused tier is dead CSS someone will treat as load-bearing. Name tiers by job under `material.translucent` — `chrome`, `defensive`, `soften` — in the project's naming style.
+The tiers are `depth.material-follows-the-backdrop`'s, their values the tiers dial, and how many a project needs the tiers note. A third comes only when something decorative wants its backdrop seen. Define tiers for real surfaces, never expected ones; an unused tier is dead code someone will treat as load-bearing. Name tiers by job under `material.translucent` — `chrome`, `defensive`, `soften` — in the project's naming style.
 
 ## Why saturation
 
-Blur is a convolution: each pixel averages its neighbours, pulling colours toward grey, more so the wider the blur. Filters apply in order, so `saturate()` after `blur()` corrects the already-blurred result:
-
-```css
-backdrop-filter: blur(20px) saturate(1.7);
-```
-
-More blur wants more saturation; softening tiers sit lower, since boosting a backdrop that is the subject makes the pocket louder than its contents. Above about 2.0, colours look radioactive. `brightness()` and `contrast()` are second-order; `grayscale()` on a backdrop defeats the material.
+Why blur greys a backdrop, and where the correction runs, is `depth.material-follows-the-backdrop`. More blur wants more saturation; softening tiers sit lower, since boosting a backdrop that is the subject makes the surface louder than its contents. Brightness and contrast adjustments are second-order; greyscale on a backdrop defeats the material.
 
 ## The tint
 
-Its colours belong to the colour guide, as does why they are runtime custom properties, not build-time tokens (a media query replaces them; a gradient isn't a colour token systems accept). This guide sets **opacity** by tier, plus three depth rules:
+Its colours belong to the colour guide, as does why they are runtime values, not build-time tokens. This guide sets **opacity** by tier, plus three depth rules:
 
 - **In light themes, not pure white.** A tint matching `surface.raised`, a step off the page, reads as an object on it; white on a white page reads as a hole.
-- **In dark themes, lighter than the page**, since raised means more contrast; a darker tint is a hole the other way.
-- **On a large surface, a gradient**, brighter at the top where the light is — the inset highlight at a scale where a 1px line would be lost. In dark themes keep the direction, change the base: a white-based gradient over a dark page reads as fog.
+- **In dark themes, lighter than the page**, since raised means more contrast (`depth.tone-follows-level`); a darker tint is a hole the other way.
+- **On a large surface, a gradient**, brighter at the top where the light is — the top highlight at a scale where a single line would be lost. In dark themes keep the direction, change the base: a white-based gradient over a dark page reads as fog.
 
 ## Text against the worst backdrop
 
-Browsers composite a translucent tint per channel:
+A translucent tint composites per channel:
 
 ```
 shown = α × tint + (1 − α) × backdrop
 ```
 
-Blur doesn't rescue the worst case; a large dark patch stays dark after averaging. Composite over the lightest and darkest possible backdrop — `#fff` and `#000` if arbitrary — and check every tier against both.
+Blur doesn't rescue the worst case; a large dark patch stays dark after averaging. Composite over the lightest and darkest possible backdrop — white and black if arbitrary — and check every tier against both (`depth.translucency-keeps-contrast`).
 
 A worked check: chrome tint `rgb(250 250 250 / 0.72)`, light-theme ladder `text.primary #16161a`, `text.secondary #4b4b52`, `text.tertiary #6b6b73`.
 
@@ -64,88 +58,35 @@ node <keyline>/scripts/contrast.mjs --over "#000" --ladder "rgba(250,250,250,0.7
 
 Record the ratio against the worst composite in `DESIGN.md`, naming the backdrop.
 
-## A pocket on art
+## Over still art
 
-The one material a `product` preset keeps outside its floating layers: a frosted pocket on an illustration — a folder's front panel showing the sheets behind it — at the soften tier.
-
-```css
-.pocket { background: var(--surface-page); }                     /* opaque baseline */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .pocket {
-    background: linear-gradient(180deg, var(--pocket-tint-top), var(--pocket-tint-bottom));
-    backdrop-filter: blur(8px) saturate(1.4);
-    box-shadow: inset 0 1px 0 var(--pocket-catch);              /* catch light on the top edge */
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .pocket { background: var(--surface-page); backdrop-filter: none; }
-}
-```
-
-The backdrop is drawn by you and holds still, so saturation stays low (it is the subject) and nothing needs measuring for text. Over art that animates, skip the filter and draw the frost into the art.
+Not in `product` (the translucency dial). Where `expressive` names one as brand material, a soften-tier surface over still art — a folder's front panel showing the sheets behind it — keeps saturation low, since the backdrop is the subject, and needs no text measured, since it carries none. Its opaque path: `domains/depth/fallbacks-and-performance.md`. Over art that animates, skip the material and draw the frost into the art. On the web: `reference/web/depth/materials.md`, Over still art.
 
 ## Glass over glass
 
-The upper filter samples the lower one's filtered output, so the result varies with stacking context, paint order and browser rather than doubling the frost; and two surfaces at one tint read as one object. The upper surface goes defensive or opaque, its blur decoration. **At most one meaningful blur in any vertical stack.**
+`depth.one-blur-per-stack`: the upper surface goes defensive or opaque, and its blur is then decoration.
 
 ## The wrapper and the surface
 
-A `transform`, `filter`, `perspective`, `contain: paint` or `will-change: transform` on an element or any ancestor changes what `backdrop-filter` samples in its subtree — on an animating wrapper, every frame. Animate one element, filter another:
-
-```html
-<div class="menu-motion">                 <!-- animates scale and translate; no filter -->
-  <ul class="material-defensive …">        <!-- filters; never transformed -->
-```
-
-The same properties make an ancestor the containing block for `position: fixed` descendants, trapping a full-bleed overlay in a transformed strip. When a filtered or fixed element misbehaves, walk the ancestors for all five first.
+On some platforms, a surface that moves, or an ancestor that moves it, changes what the material samples, for every frame of the movement; the two remedies are `depth.translucency-keeps-contrast`'s. On the web, which properties do it and what else they trap: `reference/web/depth/materials.md`, The wrapper and the surface.
 
 ## Gradient strokes
 
-A 1px edge that changes colour down its height, with no wrapper and no mask:
+*Was depth law 13.*
 
-```css
-.stroke-panel {
-  border: 1px solid transparent;
-  background-image:
-    linear-gradient(var(--panel-fill-top), var(--panel-fill-bottom)),   /* fill */
-    linear-gradient(180deg,                                             /* stroke */
-      var(--panel-edge-top) 0px,
-      var(--panel-edge-mid) 120px,
-      var(--panel-edge-bottom) 240px);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-}
-```
+**A gradient on an element that changes size is anchored in fixed lengths, so it holds still while the element grows.** Stops placed as fractions rescale with the box: a panel opening from a slim bar runs its whole sweep inside the closed bar — louder closed than open — and shimmers as it grows. Anchored at fixed distances from the top, the top holds still and the colour grows downward. Fractional stops suit only a box that never changes size. A gradient stroke is the fill and the stroke as two layers of one box, each sized to the whole box, or every side shows the wrong end of the ramp — which looks almost right.
 
-The fill clips to `padding-box`, the stroke to `border-box`, and `background-origin: border-box` sizes both to the border box; without it the stroke is sized to the padding box but clipped to the border box, and every side shows the wrong end of the ramp — which looks almost right. Pixel stops because the panel resizes: percentages re-fit every frame, so a closed bar runs the whole sweep in its own height and shimmers as it grows. They suit only a fixed-size box.
+The stroke colours are a chromatic spend — in most presets the colour system's one exception — and the colour guide's to name (the gradient strokes and glows dial). On the web, the two layers with no wrapper or mask: `reference/web/depth/materials.md`, Gradient strokes.
 
-The stroke colours are a chromatic spend — in most presets the colour system's one exception — and the colour guide's to name.
+## Glows and sheens
 
-## Glows
+*Was depth law 14, in part.*
 
-```css
---panel-glow:
-  0 1px 2px rgb(from var(--panel-ink) r g b / 0.05),        /* contact */
-  -10px 0 20px -18px rgb(from var(--panel-hue) r g b / 0.38), /* left */
-  10px 0 20px -18px rgb(from var(--panel-hue) r g b / 0.38),  /* right */
-  0 10px 24px -16px rgb(from var(--panel-hue) r g b / 0.30);  /* below */
-```
+Light is emitted from the sides and passes once.
 
-The two horizontal casts make it emission, and heavy negative spread keeps each tucked. A glow reporting state holds for the state — `:hover, [data-open="true"]` — so the light agrees with the chevron. Timing is the motion guide's; under reduced motion the change is instant, not removed.
+- **A coloured glow is weighted to the sides**, two horizontal casts and one below, each tucked well under the element, so it reads as emission. One centred coloured shadow is a drop shadow that happens to be blue.
+- **A glow reporting a state holds as long as the state** — hovered *and* open — so the light agrees with the chevron. Timing is the motion guide's; under reduced motion the change is instant, not removed.
+- **A sheen crosses once and stops.** A looping sheen claims the thing is still working; whether a live loop runs at all is the motion guide's (`motion.paused-means-still`). Under reduced motion there is no sweep, only the plain colour. Text a sheen paints by clipping a gradient is restored to painted text when the sweep ends, or selection and forced colours break.
+- **The inner glow** is the agent material's, described in `depth.agent-has-one-material`.
 
-## Sheens
-
-```css
-.sheen {
-  background-image: linear-gradient(100deg, var(--label) 40%, var(--label-hi) 50%, var(--label) 60%);
-  background-size: 250% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: sheen 700ms <ease.standard> both;   /* once — never infinite */
-}
-@media (prefers-reduced-motion: reduce) {
-  .sheen { animation: none; background-image: none; color: var(--label); }
-}
-```
-
-Remove the class on `animationend` so the label returns to painted text; clipped-background text left in place breaks selection highlighting and forced colours.
+On the web: `reference/web/depth/materials.md`, Glows and Sheens.

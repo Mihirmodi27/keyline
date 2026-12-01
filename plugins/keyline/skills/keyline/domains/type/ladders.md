@@ -4,7 +4,7 @@ Worked ladders for the three adaptable presets, and how to extend or cut one. Th
 
 ## Against modular scales
 
-A ratio can sanity-check *gaps* — a heading under about 1.15× the body relies on weight alone — but never produces sizes.
+A modular scale from a 14px base at 1.25× gives 14, 17.5, 21.9, 27.3: the failure `type.sizes-belong-to-roles` describes, plus fractions that render differently from engine to engine. A ratio can sanity-check *gaps* — a heading under about 1.15× the body relies on weight alone — but never produces sizes (`type.sizes-belong-to-roles`).
 
 ## Editorial
 
@@ -19,45 +19,43 @@ Body 17px, an article's title well above it so the piece visibly starts, and eve
 | `type.body` | 17 | 1.7 | 0 | regular | `text.primary` | the baseline |
 | `type.supporting` | 17 | 1.5 | 0 | regular | `text.secondary` | tier, tighter leading |
 | pull quote (project role) | 20 | 1.4 | 0 | regular, italic | `text.primary` | a bar and a voice, the reading family's italic |
-| `type.ui` | 15 | 1 / 1.4 | 0 | regular | `text.secondary` | size, curve |
+| `type.ui` | 15 | 1 / 1.4 | 0 | regular | `text.secondary` | size, register |
 | `type.meta` | 14 | 1.5 | 0 | regular | `text.tertiary` | size, tier |
 | `type.label` | 13 | 1.3 | 0 | regular | `text.secondary` | size |
 | `type.code` | 15 | 1.6 | 0 | regular, mono | `text.secondary` | family |
 | tooltip (project role under `type.meta`) | 12 | 1 | +0.01em | regular | `text.inverse` | the floor |
 
-Seven sizes above the floor; ceiling 36 ÷ 17 = 2.12. An index page's title may sit lower, at `type.heading`. Four roles share 17px, each owning a signal. The pull quote may rise to `type.heading`'s size, never above it (law 3), and parts from the heading there on regular weight, the bar and the italic; without a true italic its voice is `weight.strong` instead. A quote at body size is a blockquote, not a pull quote. A subheading and a keyline (if the project has one) both take `weight.strong`: the subheading separates on tight leading and asymmetric space (it belongs to what follows), the keyline on open leading and symmetric space.
+Seven sizes above the floor; ceiling 36 ÷ 17 = 2.12. An index page's title may sit lower, at `type.heading`. Four roles share 17px, each owning a signal. The pull quote here sits at `type.heading`'s size and parts from the heading on regular weight, the bar and the italic; without a true italic its voice is `weight.strong` instead (the pull quote row in `domains/type/prose-and-emphasis.md`). A subheading and a keyline (if the project has one) both take `weight.strong` and part on leading and space (the keyline row there).
 
-An article's navigation, buttons, tables and forms may take a sans `family.ui` when the reading face is a serif: reading and interface are two registers (law 5).
+With a serif reading face, the article's chrome may take a sans `family.ui` (the families dial).
 
 ## Product
 
-Body 14px, chrome at 13. UI and data roles dominate; two weights, with strong at 500, so a heading is found by size and tier without going heavy — or a recorded third for headings (below).
+Body 14px, chrome at 13. UI and data roles dominate; two weights, per the weights dial, or a recorded third for headings (below).
 
 | Role | Size | Leading | Tracking | Weight | Tier | Separates on |
 |---|---|---|---|---|---|---|
-| `type.title` | 20 | 1.3 | −0.02em | strong | `text.primary` | size |
-| `type.heading` | 16 | 1.35 | −0.02em | strong | `text.primary` | size |
+| `type.title` | 20 | 1.3 | −0.02em | strong | `text.primary` | size, leading, and its place: first in the content |
+| `type.heading` | 16 | 1.35 | −0.02em | strong | `text.primary` | size, leading, and the section space above it |
 | `type.subheading` | 14 | 1.4 | −0.02em | strong | `text.primary` | weight, tracking |
 | `type.body` | 14 | 1.5 | 0 | regular | `text.primary` | the baseline |
 | `type.supporting` | 14 | 1.45 | 0 | regular | `text.secondary` | tier |
-| `type.ui` | 13 | 1 / 1.4 | 0 | regular; strong when active | `text.secondary` | size, curve |
+| `type.ui` | 13 | 1 / 1.4 | 0 | regular; the current item per its dial | `text.secondary` | size, register |
 | `type.data` | 13 | 1 | 0 | regular; totals strong | `text.primary` | tabular figures |
 | `type.label` | 12 | 1.3 | 0 | regular; strong as a field label | `text.secondary` | tier |
 | `type.meta` | 12 | 1.4 | 0 | regular | `text.tertiary` | tier |
 | group label (project role under `type.label`) | 12 | 1.3 | 0 in sentence case; +0.06em in capitals | regular; strong in capitals | `text.tertiary` | tier or case, and the space above; no rule |
 | `type.code` | 12.5 | 1.5 | 0 | regular, mono | `text.secondary` | family |
 
-Five sizes plus code; ceiling 20 ÷ 14 = 1.43, and the dial allows up to 22 if a dashboard title needs it. The 12.5 compensates for a family rather than serving a role: monospace runs wide and steps down to fill the same measure. The row applies wherever literal code appears; paths, URLs, IDs, hostnames and times stay in the text face, tabular with a slashed zero, unless they are code the reader will type.
+Five sizes plus code; ceiling 20 ÷ 14 = 1.43, inside the ceiling dial. The 12.5 compensates for a family rather than serving a role: monospace runs wide and steps down to fill the same measure. The row applies wherever literal code appears; paths, URLs, IDs and hostnames follow the identifier face dial.
 
-Headline figures — a stat strip's values, a plan card's price — are data, not a tier (law 3): they sit at `type.title` or one step above it, and their label keeps the lead by position and weight. Headings from 14px take −0.02em as a role signal (the tracking dial); a figure or title at 24px and over, if the ladder has one, takes −0.04em. `type.ui`, `type.label` and the reading roles stay at 0.
+Headline figures — a stat strip's values, a plan card's price — have no row: how large they may go is `type.size-follows-rank`. The tracking column follows the tracking dial and its note.
 
-A field's label is `type.label` at 12/500; its hint is `type.meta`, the same size in `text.tertiary` at 400. The label leads by weight and tier, not size. A row's second line may be 13px.
-
-Two product rules. A dense table (a ledger, a log) may drop `type.ui` and `type.data` to 12px together, never one alone, or row and figures stop sharing a baseline rhythm. And an app's page title labels where you are; don't raise it to announce a feature. In a header bar it is chrome — the nav's size and weight, 13/500 (law 2) — while the title of the open record or pane is the heading and takes the heading weight. A page uses one or the other: a header bar holding the title at chrome size, or a page that opens with a heading in its content at `type.title` — never both.
+Where a dense table drops its sizes, how a field's label and hint part, and where an app's page title sits are the patterns domain's: lists and tables, forms, and the shell.
 
 ### Three weights: quiet, lifted, heading
 
-The recorded third weight, for a dense screen where most lines share two or three sizes and each needs a quiet and a lifted voice. Weight is chosen by what the text is doing in that spot; the table goes into `DESIGN.md` as written, one row per size in use. A records app's:
+The recorded third weight, for a dense screen where most lines share two or three sizes and each needs a quiet and a lifted voice. Weight is chosen by what the text is doing in that spot; the table goes into `DESIGN.md` as written, one row per size in use. For example:
 
 | Size | Quiet, 400 | Lifted, 500 | Heading, 600 |
 |---|---|---|---|
@@ -67,34 +65,15 @@ The recorded third weight, for a dense screen where most lines share two or thre
 | 13 | a row's second line, a card's time | nav items, header-bar page title, tabs, buttons, table header labels | — |
 | 12 | timestamps, hints, captions | field labels, a group label's count | — |
 
-Where this table is recorded it replaces the ladder's weight column: nav items, tabs and buttons sit lifted throughout, and the current one is marked by its fill (colour law 7), not by a weight. Beyond law 5, nothing inside a row, card or folder goes above 500 but the state weight. A board's card titles sit a step lighter than a list's row titles: a board shows many titles at once, and at 500 the whole board reads heavy.
+Where this table is recorded it replaces the ladder's weight column, and nav items, tabs and buttons sit lifted throughout (the weight on the current item dial says what then marks the current one). Beyond `type.every-weight-has-a-job`, nothing inside a row, card or folder goes above 500 but the state weight. A board's card titles sit a step lighter than a list's row titles: a board shows many titles at once, and at 500 the whole board reads heavy.
 
-Expect the first pass to be a step too heavy everywhere. Correct it one step at a time per context, then sweep (`domains/patterns/iteration.md`, The sweep): a partial step-down is worse than none.
+Correcting a table that came out too heavy: the weights dial's note.
 
 ### Worked example: Tally
 
-**Tally**, a fictional invoicing app: preset `product`, with `app/(marketing)/** → expressive`; a grotesque with a large x-height, `tnum`, no italic, weights 400 and 500. The app shell is the ladder above, in tokens.
+**Tally**, a fictional invoicing app: preset `product`, with `app/(marketing)/** → expressive`; a grotesque with a large x-height, tabular figures, no italic, weights 400 and 500. The app shell is the product ladder above; its tokens are in `reference/web/type/tokens.md`.
 
-```css
-:root {
-  --font-sans: "Tally Grotesk", "Tally Grotesk Fallback", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
-  --text-title: 1.25rem;    /* 20px type.title */
-  --text-heading: 1rem;     /* 16px type.heading */
-  --text-body: 0.875rem;    /* 14px type.body · type.subheading */
-  --text-ui: 0.8125rem;     /* 13px type.ui */
-  --text-meta: 0.75rem;     /* 12px type.meta · type.label */
-  --text-code: 0.78125rem;  /* 12.5px type.code */
-
-  --weight-regular: 400;
-  --weight-strong: 500;     /* headings, active tab, column totals, <strong> */
-}
-body { font: var(--weight-regular) var(--text-body)/1.5 var(--font-sans); font-synthesis: none; }
-.data, td, time, .figure, .count { font-variant-numeric: tabular-nums; }  /* product: every numeric element, not the root */
-```
-
-`type.subheading` shares the body size and separates on weight; `type.label` and the group label share the meta size and separate on tier, or on case where the group label is in capitals; `type.data` has no size of its own. The marketing area adds a derived `type.display` and a larger ladder, while `type.ui` and `type.meta` stay identical across the boundary (law 2).
+`type.subheading` shares the body size and separates on weight; `type.label` and the group label share the meta size and separate on tier, or on case where the group label is in capitals; `type.data` has no size of its own. The marketing area adds a derived `type.display` and a larger ladder, while `type.ui` and `type.meta` stay identical across the boundary (`type.one-ladder-everywhere`).
 
 Its display tier is the neutral-grotesque derivation in `display-tier.md` — 960 ÷ (20 × 0.52) and 343 ÷ (14 × 0.52), between 375px and 1280px viewports: 47 → 92px at 1.0 leading and −0.035em. Against a 28–40px expressive `type.title`, it stays above 1.5× at both ends.
 
@@ -117,9 +96,9 @@ Body 18px, a wide ladder, and a derived display tier above it all (`display-tier
 | eyebrow (project role under `type.label`) | 13 | 1.2 | +0.08em, caps | strong | `text.secondary` | case |
 | `type.code` | 16 | 1.6 | 0 | regular, mono | `text.secondary` | family |
 
-Seven sizes above the floor, excluding display; ceiling 40 ÷ 18 = 2.2. Title and section headings are fluid with display, each via `clamp()` with a `rem` intercept. Heading and phone title meet at 28 at the narrowest width; the title separates there on position and the space above it, acceptable because it is alone at the top of its page. A landing page whose `h1` is the display has no title: display clears 1.5 × the heading at every width — at least 42px on a phone and 54px at full width.
+Seven sizes above the floor, excluding display; ceiling 40 ÷ 18 = 2.2. Title and section headings are fluid with display (the responsive sizes dial). Heading and phone title meet at 28 at the narrowest width; the title separates there on position and the space above it, acceptable because it is alone at the top of its page and never smaller than the heading. A landing page whose top heading is the display has no title, so the display dial's gap is measured against the heading: at least 42px on a phone and 54px at full width here.
 
-The 21 lead clears law 3 under a 28 heading, not under a 21 subheading; a lead never opens a subsection.
+The 21 lead clears `type.size-follows-rank` under a 28 heading, not under a 21 subheading; a lead never opens a subsection.
 
 ## Adding a role
 
@@ -133,7 +112,7 @@ Record the answer as a project role under its canonical parent, with its separat
 
 ## Cutting a ladder
 
-Cut from the top down, asking after each cut what the next rung was holding up. A worked cut, and why each size went: `glass/type/scale.md`, What was deleted.
+Cut from the top down, asking after each cut what the next rung was holding up: removing one size often takes others that existed only to sit beside it. A worked cut, and why each size went: `glass/type/scale.md`, What was deleted.
 
 Three of its four cut sizes served the size above them, the usual shape.
 
@@ -143,8 +122,8 @@ In the 11–16px band a 1px step isn't negligible: perceived difference scales w
 
 ## Viewports
 
-Outside expressive display, title and section headings, nothing resizes. A phone held closer roughly cancels its narrower column, so a 17px paragraph reads at a similar apparent size; bumping body up gives four-word lines and a dominant ragged edge.
+Outside what the responsive sizes dial allows, nothing resizes. A phone held closer roughly cancels its narrower column, so a 17px paragraph reads at a similar apparent size; bumping body up gives four-word lines and a dominant ragged edge.
 
 ## Units
 
-Pick one and hold it. `rem` from a 16px root: 24 → 1.5rem, 20 → 1.25rem, 17 → 1.0625rem, 14 → 0.875rem, 13 → 0.8125rem, 12 → 0.75rem, 11 → 0.6875rem; a user's 20px root scales every step, which is the point. A ladder kept in `px` for exact 1px relationships says so in `## Decisions`, having traded a user setting for them.
+One unit across the ladder (`type.text-scales-with-the-reader`); on the web, `rem` and the conversions: `reference/web/type/tokens.md`.

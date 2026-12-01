@@ -1,120 +1,62 @@
 # Theming mechanics
 
-The machinery behind laws 9 and 10, with notes where a framework changes the answer.
+The method behind `color.theme-is-one-switch`, on any platform. The code for the web — the head script, persistence, framework variants, `color-scheme`, preference overrides — is in `reference/web/color/theming.md` and `reference/web/color/tokens.md`.
 
-## The switch: an attribute, a class, or the media query
+## The switch: one source of truth
 
 | The project has… | Mechanism |
 |---|---|
-| One theme | None. Declare `color-scheme` and stop |
-| Two themes, no toggle, follows the OS | `@media (prefers-color-scheme: dark)` re-declares the tokens. One source of truth, so the media query is fine |
-| A toggle | An attribute (`data-theme="dark"`) or a class (`.dark`) on `<html>`, set by script. The media query only *seeds* the first visit |
+| One theme | None. Tell the platform's own controls which scheme they sit in, and stop |
+| Two themes, no control, following the device | The device's setting re-declares the tokens. One source of truth, so it is fine |
+| A theme control | The reader's choice, stored and applied at the root, which every theme block keys off. The device's setting only *seeds* the first visit |
 
-An attribute suits more than two values. Every theme block keys off it:
-
-```css
-:root                    { color-scheme: light; --surface-page: …; --text-primary: …; }
-:root[data-theme="dark"] { color-scheme: dark;  --surface-page: …; --text-primary: …; }
-```
-
-Utility frameworks need telling. In Tailwind v4, `@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));` — the `:where()` keeps specificity at zero, so a `dark:` utility doesn't outrank an unprefixed one just for the attribute selector. Tailwind v3: `darkMode: ["selector", '[data-theme="dark"]']`. A CSS-in-JS provider reads the same attribute instead of holding its own state.
+A stored value with room for more than two names suits a third theme later. Whatever the platform, every theme is one block re-declaring the same role names, and components reference the roles, so no component branches on the theme.
 
 ### Theme islands
 
-A region that must stay light in a dark page — an embedded document preview, a print-styled code sample — can't nest `data-theme="light"` if the dark selector matches descendants: the ancestor's match applies all the way down. Re-declare the custom properties and `color-scheme` on its container; since components reference role variables, everything inside re-themes. A dark band on a light-only page — a testimonial strip, a closing call to action — is the same island, and `--focus` is among what it re-declares, measured at 3:1 against the band.
+A region that must stay light in a dark page — an embedded document preview, a print-styled code sample — re-declares the role values, and the platform controls' scheme, on its own container; since components reference roles, everything inside re-themes. A dark band on a light-only page — a testimonial strip, a closing call to action — is the same island, and `focus` is among what it re-declares, measured at 3:1 against the band (`color.focus-is-findable`). On the web, nesting a theme attribute doesn't do this on its own: `reference/web/color/theming.md`.
 
-## No flash of wrong theme
+## No frame in the wrong theme
 
-The theme must be on `<html>` before first paint:
-
-```html
-<script>
-  (function () {
-    try {
-      var t = localStorage.getItem("theme");
-      document.documentElement.dataset.theme = t === "dark" || t === "light" ? t
-        : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    } catch (e) {}
-  })();
-</script>
-```
-
-Inline, since an external script is a round trip the page paints during; blocking, with no `async`, `defer` or `type="module"` (which defers implicitly); before the stylesheet, so the attribute is there when the CSS applies; in `try/catch`, because storage throws in some private-browsing modes and cookie policies, and an uncaught throw stops every script after it. It duplicates the theme module on purpose; comment each to point at the other. Setting the theme in a mount effect instead flashes every dark-mode visitor white on every load.
-
-**Under SSR** a cookie is the only way, since the server can't read storage. Check that a theming library injects a blocking head script or renders server-side — some apply the theme only after hydration.
+The choice is read and applied before anything draws. On the web that is a blocking script in the document head, before the stylesheet; a server-rendered page renders the choice from a cookie, since the server can't read the reader's storage; a native app applies it before its first window appears. Applying it after the first frame — once the interface has mounted — flashes every dark-mode reader white on every load. Check that a theming library applies the theme before first paint; some apply it only after the page becomes interactive.
 
 ## Persistence
 
-Keep three functions apart; they have different callers:
+Keep three things apart, since they have different callers: **reading** the stored choice (which seeds the interface's own state and mirrors the before-first-frame step), **applying** a theme (the one write to the root), and **choosing** one (the reader's action: store, then apply). Keeping apply apart from choose lets the toggle animate and the first frame not.
 
-```ts
-type Theme = "light" | "dark";
-
-export function readTheme(): Theme {          // initial UI state — mirrors the head script
-  try {
-    const t = localStorage.getItem("theme");
-    if (t === "dark" || t === "light") return t;
-  } catch {}
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-export function applyTheme(t: Theme): void {  // the DOM write
-  document.documentElement.dataset.theme = t;
-}
-export function chooseTheme(t: Theme): void { // the user's action
-  try { localStorage.setItem("theme", t); } catch {}
-  applyTheme(t);                               // plus the crossfade, below
-}
-```
-
-**Compare, don't parse:** exact matching lets a stale, corrupted or older-version value fall through to the default. **Wrap every storage access:** a lost preference is an annoyance; a thrown exception is a broken page. Keeping `applyTheme` apart from `chooseTheme` lets the toggle animate and the first paint not.
+**Compare, don't parse:** match the stored value exactly against the known names, so a stale, corrupted or older-version value falls through to the default. **Guard every storage access:** storage can be refused in private modes and by cookie policies, and a lost preference is an annoyance where a thrown error is a broken page.
 
 ## Two states or three
 
-**Two (light, dark)** is predictable, and two buttons with `aria-pressed` are simpler to build and explain than a tri-state.
+**Two (light, dark):** two buttons each reporting whether it is pressed are simpler to build and explain than a tri-state.
 
 **Three (light, dark, system)** costs two things; skipping either is the common bug:
 
-1. The head script resolves `system` too, with `matchMedia` inline, and a `readChoice()` returning the stored three-way choice sits beside `readTheme()`, which returns the resolved theme.
-2. A live listener, so the page follows the OS *while it's open*:
+1. The before-first-frame step resolves "system" too, and the interface can read both the stored three-way choice and the resolved theme.
+2. A live listener, so the page follows the device *while it's open*. The listener, and the transition hold it needs so a device switch doesn't cross-fade, are in `domains/motion/patterns.md` (*Theme cross-fade*).
 
-The listener, and the transition hold it needs so an OS switch doesn't cross-fade, are in `domains/motion/patterns.md` (*Theme cross-fade*).
-
-Following the OS on load and then silently stopping is worse than not offering the option. Which to ship is a dial (the colour guide's theme control).
+Following the device on load and then silently stopping is worse than not offering the option. Which to ship is the theme control dial.
 
 ## The crossfade on toggle
 
-A reader's toggle cross-fades and an OS switch doesn't; the CSS, the timing and the reduced-motion branch are motion's (`domains/motion/patterns.md`, *Theme cross-fade*), since `duration.theme` and `ease.colour` are its tokens. Call it around `applyTheme`.
+A reader's toggle cross-fades and a device switch doesn't; the timing is motion's (`domains/motion/patterns.md`, *Theme cross-fade*) and its reduced-motion branch is in `domains/motion/guards.md`, since `duration.theme` and `ease.colour` are its tokens. Call it around the apply step.
 
 ## `color-scheme`
 
-In every theme block. Beyond scrollbar tracks and thumbs it re-tints checkbox, radio and select chrome, date pickers, autofill and the default canvas before your background paints; a white scrollbar track reads as broken dark mode like little else.
+The platform's own controls follow the theme, in every theme block: scrollbar tracks and thumbs, checkboxes, radios and selects, date pickers, autofill, and the default canvas before your background paints. A white scrollbar track reads as broken dark mode like little else. On the web the declaration is `color-scheme` (`reference/web/color/theming.md`); a native toolkit's appearance setting does the same job.
 
-## Runtime or build-time
+## What changes at run time
 
 | Value | Where it lives | Why |
 |---|---|---|
-| The role vocabulary — surfaces, text tiers, borders, accent | Custom properties per theme, surfaced through the framework's token system | Themes re-declare them |
-| Translucent material tints | Runtime custom properties | `prefers-reduced-transparency` swaps them for solids |
-| Lower text tiers, if the project supports it | Runtime custom properties | `prefers-contrast: more` may raise them |
-| Gradients, shadow stacks, filter chains | Runtime custom properties or one shared constant | No colour-token system has a slot for them |
+| The role vocabulary — surfaces, text tiers, borders, accent | One value per theme, behind the role's name | Themes re-declare them |
+| Translucent material tints | A value a preference can replace | Reduced transparency swaps them for solids |
+| Lower text tiers, if the project supports it | A value a preference can replace | A request for more contrast may raise them |
+| Gradients, shadow stacks, filter chains | One shared constant, holding each theme's form | No colour-token slot holds them |
 
-"Build-time" is any value compiled to a literal — a Sass variable, an inlined JS constant, a token pipeline resolving to hex, Tailwind v4's `@theme inline` holding a literal — which no media query or theme attribute can re-declare. Keep literals in the theme blocks and point the build-time layer at them: in Tailwind v4, `@theme` entries, or `@theme inline { --color-surface: var(--surface-page); }` so themes can re-declare them; in a Tailwind config, `theme.extend.colors` entries set to `var(--…)`, as in `colors: { surface: "var(--surface-page)" }`; in a JS theme object, keys holding the same `var()` references.
+A value compiled to a literal can't be re-declared by a theme or a preference. How that splits between run-time and build-time tokens on the web: `reference/web/color/tokens.md`.
 
-### Preference overrides
-
-After every theme block, naming every theme selector:
-
-```css
-@media (prefers-reduced-transparency: reduce) {
-  :root, :root[data-theme="dark"] {
-    --material-nav-tint: var(--surface-raised);
-  }
-}
-```
-
-That swaps the tint only; dropping the blur is the other half, owned by the depth guide.
-
-In **forced-colours mode** system colours replace the palette: backgrounds and box-shadows vanish, outlines and borders survive — and with them goes a `box-shadow` focus ring and any state carried only by a background tint (law 6).
+In the platform's high-contrast mode system colours replace the palette: backgrounds and shadows go, outlines and borders survive — and with them goes a shadow-drawn focus ring and any state carried only by a background tint (`color.state-not-colour-alone`).
 
 ## Where per-theme variants are still needed
 

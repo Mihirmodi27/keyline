@@ -37,7 +37,7 @@ Write `<report dir>/plan/plan.json`:
       "id": "c1",
       "title": "One readable quiet tier",
       "domain": "color",
-      "law": "color law 3",
+      "law": "`color.contrast-holds-on-the-worst-ground`",
       "points": 1,
       "lifts": "cap 6",
       "detail": "--text-3 3.55 → 4.91:1 on the page; every caption, axis label and 'vs prior' line.",
@@ -51,7 +51,7 @@ Write `<report dir>/plan/plan.json`:
       "id": "c2",
       "title": "A reduced-motion branch for the chart reveal",
       "domain": "motion",
-      "law": "motion law 10",
+      "law": "`motion.reduced-motion-substitutes`",
       "points": 0,
       "lifts": "cap 7",
       "visible": false,
@@ -64,7 +64,7 @@ Write `<report dir>/plan/plan.json`:
       "kind": "optional",
       "title": "Panels flat, no shadow",
       "domain": "depth",
-      "law": "depth law 2",
+      "law": "`depth.card-is-one-object`",
       "points": 0,
       "why": "Shadowed panels are a valid style; flat reads calmer in a product.",
       "detail": "The three settings panels keep their edge and lose the shadow.",
@@ -124,11 +124,12 @@ A change is optional when it changes how the design looks, not whether a reader 
 
 | The change | From | Why it's a choice |
 |---|---|---|
-| Surface treatment: shadow or flat panels | Layout law 3; depth law 2 (a section panel is `elevation.flat`) and the depth dial "`elevation.flat` separates by" | Shadowed panels are a valid style. Flat reads calmer in a product, but either can be right for the design |
-| How the current item is marked: a tint, a rule or weight | Colour law 7 and the colour dial "Current location" | Each one shows the reader where they are. Which one fits is the theme's choice |
-| Decorative containers, such as logo tiles | Depth law 2 (an icon never sits in its own tile) | A tile adds a box but hides nothing from the reader. Whether the design wants it is taste |
-| Ornament, such as a dialog's icon | Depth law 1 (every dialog is the system's dialog) | Some people like icons. It changes the look, not what the dialog says |
-| How strongly controls are edged | Colour law 2 (an edge a user must see to operate a control) and `border.control` (`system/roles.md`) | It depends on the theme. Standard: WCAG 1.4.11 asks 3:1 for control boundaries, so the plan names it in `standard` and the choice is made knowing it |
+| Surface treatment: shadow or flat panels | `layout.sections-show-their-boundaries`; `depth.card-is-one-object` (a section panel is `elevation.flat`) and the depth dial "Section panel framing" | Shadowed panels are a valid style. Flat reads calmer in a product, but either can be right for the design |
+| How the current item is marked: a tint, a rule or weight | `color.one-current-item` and the colour dial "Current location" | Each one shows the reader where they are. Which one fits is the theme's choice |
+| Navigation an existing design draws in its brand colour | `color.one-hue-acts` and `color.keep-the-brand` | The owner chose it, and it does a job. Moving it to neutral is how a new system would do it, not a repair |
+| Decorative containers, such as logo tiles | `depth.card-is-one-object` (an icon never sits in its own tile) | A tile adds a box but hides nothing from the reader. Whether the design wants it is taste |
+| Ornament, such as a dialog's icon | `patterns.one-role-one-style` (every dialog is the system's dialog) | Some people like icons. It changes the look, not what the dialog says |
+| How strongly controls are edged | `color.contrast-holds-on-the-worst-ground` (an edge a user must see to operate a control) and `border.control` (`system/roles.md`) | It depends on the theme. Standard: WCAG 1.4.11 asks 3:1 for control boundaries, so the plan names it in `standard` and the choice is made knowing it |
 
 **Anything a reader is stopped by is never optional**, whatever row it seems to fit. These are always fixes:
 

@@ -10,120 +10,210 @@ Reads `DESIGN.md` `## Motion`.
 
 ## Laws
 
-### 1. Motion makes a change legible, or it goes
+### `motion.confirms-a-change` Motion confirms a change, or it goes
 
-**Every animation must answer "what just changed?" — and one that answers nothing is removed, not shortened.** Motion is the strongest attention signal an interface has; spent on nothing, it trains the eye to ignore it, and the animation that matters — a save confirming, a row arriving — goes unseen. A pulsing "New" badge beside a live sync indicator is the classic: the user tunes out both. Nothing animates to attract attention, and nothing loops except to report a state still in progress, like a spinner or a progress bar; any other loop is decoration, under law 4. The one exception: a single finite loop may mark the one item waiting on the reader, and it stops once that item has been seen; under reduced motion it is a static halo instead.
+*Was motion law 1.*
 
-**Paused means still.** A loop reporting a live state — level bars on a recorder, a stroke travelling round a card while something works — stops or settles low when that state pauses; still moving, it claims the thing is still listening. Only a progress indicator loops through a wait, because waiting is its state. On hover or focus a live indicator morphs in place into the action that ends it — bars into a stop square — so the control's next move appears where the eye already is.
+**Every animation answers "what just changed?", and one that answers nothing is removed, not shortened; nothing animates to attract attention, and nothing loops except to report a state still in progress.**
 
-Hover travel answers nothing either: a card rising under the pointer claims it moved, or can be picked up. Hover is a wash; how far, if at all, a preset lets a hovered thing travel is a dial (`domains/motion/ladder-and-curves.md`).
+Motion is the strongest attention signal an interface has; spent on nothing, it trains the eye to ignore it, and the animation that matters — a save confirming, a row arriving — goes unseen. A pulsing "New" badge beside a live sync indicator is the classic: the user tunes out both. A spinner, a progress bar or a skeleton's shimmer loops because waiting is its state; any other loop is decoration, and is classed under `motion.exemptions-are-named` or removed.
 
-→ Live indicators, pausing and the morph to their action: `domains/motion/patterns.md`
+The one exception is the item waiting on the reader — "your turn": a single finite loop may mark it, and stops once it has been seen. Whether a preset allows it is the waiting-item loop dial.
 
-### 2. Duration grows with how much of the screen changes
+→ Why each dial sits where it does: `domains/motion/ladder-and-curves.md`.
 
-**Duration is set by how much the eye has to re-read, never by how important the element feels, and every tier is longer than the one below it.** Tie it to importance and the primary button gets a 500ms flourish, the navigation 150ms: the most-used control is the slowest, and nothing feels like one system.
+### `motion.paused-means-still` A live loop stops when the live state pauses
+
+*Was motion law 1.*
+
+**A loop that reports a live state moves only while that state is live: when it pauses, the loop stops or settles at rest, and only a progress indicator keeps moving through a wait.**
+
+Still moving, a paused recorder's level bars claim it is still listening. Paused settles; it doesn't freeze: a loop stopped mid-cycle leaves a peak that looks like a glitch, so it holds a low resting frame, or a travelling stroke stops and dims. What the paused state then offers the reader, and how a live indicator turns into the action that ends it, are the agents pattern's (`domains/patterns/agents-and-drafting.md`).
+
+→ On the web: `reference/web/motion/hover-and-press.md`, live indicators.
+
+### `motion.duration-follows-area` Duration grows with how much of the screen changes
+
+*Was motion law 2.*
+
+**Duration is set by how much the eye has to re-read, never by how important the element feels, and every tier is strictly longer than the one below it.**
+
+Tie it to importance and the primary button gets a long flourish and the navigation a short one: the most-used control is the slowest, and nothing feels like one system. A tooltip that outruns a drawer puts the ladder upside down, an open issue whatever the numbers.
 
 | Role | What changes |
 |---|---|
 | `duration.instant` | A pressed element's own response; a focus ring |
 | `duration.micro` | One property with no position — opacity on hover |
 | `duration.state` | One small element — colour, background, icon swap, small transform |
-| `duration.popover` | A small element *and* its surroundings — a menu, a hover card |
+| `duration.popover` | A small element *and* its surroundings — a menu, a hover card, a toast |
 | `duration.overlay` | A large region entering or collapsing — a sheet, a panel, a reveal |
 | `duration.theme` | Everything on the page at once |
 
-An element tied to a larger change takes its tier: a disclosure chevron runs at `duration.popover` and lands with the panel opening below it. Hover is no exception: a wash across a large card takes a longer tier than a row swept in bulk (Dials). `duration.route` is the one tier size doesn't set; law 3 caps it. The numbers are dials; the ordering is not.
+An element tied to a larger change takes its tier: a disclosure chevron runs at `duration.popover` and lands with the panel opening below it. Hover is no exception: its tier follows the area washed (`motion.hover-fades-both-ways`). The page transition, `duration.route`, is the one tier size doesn't set; `motion.never-waits` caps it. The numbers are dials; the ordering is not.
 
-**`duration.theme` runs only when the page itself switches theme**, under a class held on the root for the length of the switch. Everyday colour transitions leave out the page background and are suspended during a theme change: otherwise an OS switch by media query, which has no class to hold, cross-fades every control at its own duration while the page around it snaps.
+**`duration.theme` runs only when the reader switches the theme**, and everyday colour transitions sit out a theme change and never include the page background: otherwise a theme that follows the system changes with no switch to hold, and every control cross-fades at its own duration while the page around it snaps.
 
-### 3. Nothing repeated waits on an animation
+→ The ladder's reasoning and a derivation from a messy codebase: `domains/motion/ladder-and-curves.md`. On the web, the theme cross-fade: `reference/web/motion/presence-and-travel.md`.
 
-**Anything a user does many times a session must never wait on motion: feedback starts on the input, every transition can be interrupted, and anything on the path to content is capped.** An animation is watched the first time and endured the fortieth: a tab switch that slides for 300ms is charming once and a tax by lunchtime, and a dialog that ignores clicks until its exit completes turns a double-click into a missed one.
+### `motion.never-waits` Nothing repeated waits on an animation
 
-- Press feedback lands on `pointerdown` at `duration.instant`; waiting for `click` feels dead.
-- Controls stay live while animating: a new target re-targets the motion in flight, never queues.
-- A route transition sits between "I clicked" and "I can read": opacity only, never longer than `duration.overlay`, the incoming page interactive from its first frame.
+*Was motion law 3.*
 
-### 4. Off-ladder motion names its exemption
+**Anything a user does many times a session never waits on motion: feedback starts on the input itself, every transition can be interrupted, and anything on the path to content is capped and usable from its first frame.**
 
-**The ladder is for state. Anything longer must be classed as not-state — the subject of the moment, a set piece, or ambient — with the class written down beside it.** Forced onto the ladder these get worse; unclassed, a 900ms flourish ends up on a menu.
+An animation is watched the first time and endured the fortieth: a tab switch that slides is charming once and a tax by lunchtime, and a dialog that ignores clicks until its exit completes turns a double-click into a missed one.
+
+- **Press feedback lands as the press begins**, at `duration.instant` — when the finger or the button goes down, not on release; waiting for the release feels dead.
+- **Controls stay live while animating:** a new target re-targets the motion in flight, never queues behind it (`motion.retargets-from-where-it-is`).
+- **A page transition sits between "I clicked" and "I can read":** never longer than `duration.overlay`, the incoming page interactive from its first frame. Whether it fades, slides or doesn't run is the page transition dial.
+
+What slow work shows while it runs is the patterns guide's (`patterns.slow-work-says-so`); this law is only that motion never adds to the wait.
+
+### `motion.exemptions-are-named` Off-ladder motion names its exemption
+
+*Was motion law 4.*
+
+**The ladder is for state; anything longer is classed as subject, set piece or ambient, and the class is written down beside it.**
+
+Forced onto the ladder these get worse; unclassed, a long flourish ends up on a menu.
 
 | Class | What it is | What it must earn |
 |---|---|---|
 | Subject | The motion *is* the content being looked at — a dissolve between photographs, a chart drawing itself once | It isn't chrome reporting a change; the same component's *state* changes stay on the ladder |
-| Set piece | A greeting, a first-run sequence, a launch moment | Law 15: once a session, blocks nothing |
-| Ambient | A background loop in a hero | Never behind text being read, paused off screen, absent under reduced motion; `expressive` only. Where nothing can pause it off screen, it is finite — a few iterations, then rest — or removed |
+| Set piece | A greeting, a first-run sequence, a launch moment | `motion.set-pieces-play-once` |
+| Ambient | A background loop in a hero | Never behind text being read, paused off screen, absent under reduced motion, and only where the preset allows ambient loops. Where nothing can pause it off screen, it is finite — a few iterations, then rest — or removed |
 
-The test for all three: **would a user see this more than a handful of times a session?** If yes, it's state, and on the ladder.
+The test for all three: **would a user see this more than a handful of times a session?** If yes, it's state, and on the ladder. A timer — a toast's auto-dismiss — is not motion, and sits outside the ladder altogether.
 
-### 5. One standard curve; colour never overshoots
+### `motion.one-curve-no-overshoot` One standard curve; colour never overshoots
 
-**Everything that moves shares `ease.standard`; colour and opacity use `ease.colour`; and no curve may pass its target on a property with a floor.** One shared curve makes unrelated elements moving together feel like one mechanism; the urge for a second bezier is the urge for a spring, where character belongs (law 6).
+*Was motion law 5.*
 
-Colour has no mass, so overshoot on a background is a wobble in the light; opacity clamps at 1, so overshoot is a wasted tail that mistimes the fade. On a property with a hard floor — `blur()` or `brightness()` toward 0, a radius toward 0, a scale that mustn't invert — browsers clamp rather than error, and the track *stalls* for its last few frames, which is hard to trace. **Check what else rides the curve:** transform with opacity is fine; add a filter and the whole track needs a monotone curve. Whether `ease.standard` overshoots is a dial; this law bites only where it does.
+**Everything that moves shares one standard curve, colour and opacity share one of their own, and nothing passes its target on colour, opacity or a property with a floor.**
 
-### 6. Springs are named by character, and move only things with position
+One shared curve makes unrelated elements moving together feel like one mechanism; the urge for a second curve is the urge for a spring, where character belongs (`motion.retargets-from-where-it-is`).
 
-**A spring is named for how it feels (`spring.snappy`, `spring.soft`), used wherever something can be re-targeted mid-flight or grabbed, and never drives opacity, colour or filter.** A bezier restarts from a standstill at each new target, so a highlight chasing the pointer across five items stutters five times; a spring keeps its velocity. **If the user could grab it, or it could change target mid-flight, it's a spring.** A number isn't a decision: `spring-400-30` says nothing about when to reach for it. Opacity splits out as its own short tween, because a spring's overshoot on opacity hitches at the tail of every fade.
+Colour has no mass, so overshoot on a background is a wobble in the light; opacity stops at full, so overshoot is a wasted tail that mistimes the fade. On a property with a hard floor — a blur or brightness toward nothing, a radius toward zero, a scale that mustn't invert — the platform clamps rather than errors, and the track *stalls* for its last few frames, which is hard to trace. **Check what else rides the curve:** position with opacity is fine; add a filter and the whole track needs a curve that never passes its target (`ease.floor`). Whether `ease.standard` overshoots is a dial; this law bites only where it does.
 
-Springs are wrong for discrete flips with no travel, anything that must land in step with a bezier, and long distances at low stiffness: a soft spring across 800px takes over a second and feels broken.
+→ Why each preset's curve sits where it does, and `ease.floor`: `domains/motion/ladder-and-curves.md`. On the web: `reference/web/motion/tokens.md`.
 
-→ Curves and springs per preset in four libraries, the opacity split in code, squash and stretch, and tuning by symptom: `domains/motion/ladder-and-curves.md`
+### `motion.retargets-from-where-it-is` What can change target continues from where it is
 
-### 7. Exits get out of the way
+*Was motion law 6.*
 
-**Closing is faster than opening, flat, and eases in — no spring, no overshoot, and it travels less far.** Opening answers the user's intent and can afford character; closing comes after they've moved on, so a bounce reads as reluctance and stands in their way, and a disappearing element needn't travel the full distance. In the Glass preset a menu opens on a spring of about 400ms and closes on a 130ms `ease-in` tween. The law is for things leaving; a hover wash fading behind a pointer that has already moved on stands in nobody's way, so its leave may run longer than its arrival.
+**Anything the user can grab, or that can change target mid-flight, continues from where it is and how fast it is moving rather than restarting or queuing, and that physics moves position, size and scale only, never opacity or colour.**
 
-### 8. Where identity persists, the element travels
+A fixed curve restarts from a standstill at each new target, so a highlight chasing the pointer across five items stutters five times; a spring keeps its velocity. **If the user could grab it, or it could change target mid-flight, it's a spring**, and so is anything interrupted before it lands. A spring is named for how it feels (`spring.snappy`, `spring.soft`), never by its numbers: `spring-400-30` says nothing about when to reach for it. Opacity splits out as its own short tween, because a spring's overshoot on opacity hitches at the tail of every fade.
 
-**If the same thing is on screen before and after a change, it moves between the two positions rather than fading out in one place and in at another.** Per-item hover backgrounds across a row of icons give overlapping fades, one brightening as its neighbour dims: a stutter, not an object. One shared highlight that re-targets its position and size can't flicker, because there is only one; it skips its mount animation, or it flies in from the corner on first paint.
+Springs are wrong for discrete flips with no travel, for anything that must land in step with a fixed curve, and for long distances at low stiffness: a soft spring across a whole screen takes over a second and feels broken.
 
-A view switch keeps the reader's place (layout law 9), so **measure the reading position before the outgoing layout unmounts** and open the incoming one there, neither end stretched to the other's aspect. A shared element is the wrong tool for a lone item, items that reflow while hovered, items in different scroll containers, and a grid crossed diagonally.
+→ The two spring vocabularies, tuning by symptom, squash and stretch: `domains/motion/ladder-and-curves.md`. On the web, real springs and where a plain transition is enough: `reference/web/motion/tokens.md`.
 
-→ Highlight, tooltip and layout-switch patterns in View Transitions, Motion `layoutId` and GSAP Flip: `domains/motion/patterns.md`
+### `motion.exits-get-out-of-the-way` Exits get out of the way
 
-### 9. One highlight travels between hovered and current
+*Was motion law 7.*
 
-**Where a group shows both a current item and the one under the pointer — a nav, a segmented control — one highlight travels with the pointer and comes to rest on the current item, rather than a second treatment appearing beside the first.** What current looks like is colour law 7's, never re-picked here, and weight never changes on hover (type law 5). Previewing a choice and reporting one are the same gesture a beat apart, so they share one moving shape (law 8): two signals each doing half the job, never one doing both. Outside such a group, hover is a wash (the dials). Nothing is filled because it looks better.
+**Closing is faster than opening, flat and accelerating away — no spring, no overshoot — and it travels less far.**
 
-A filled icon is the same outline with its interior painted, cross-faded in place at `duration.popover` on `ease.colour`, so the silhouette never moves. Marks that can't take it — a brand's official solid mark, a chevron with no interior, a lone toggle with nothing to be picked out from — signal another way. **Fill that distinguishes nothing is just weight.** Nor is a step from `text.secondary` to `text.primary` a signal (colour law 6).
+Opening answers the user's intent and can afford character; closing comes after they've moved on, so a bounce reads as reluctance and stands in their way, and a disappearing element needn't travel the full distance. The law is for things leaving; a hover wash fading behind a pointer that has already moved on stands in nobody's way (`motion.hover-fades-both-ways`).
 
-### 10. Reduced motion is a branch with a substitute
+→ The ratios behind the exit duration dial: `domains/motion/ladder-and-curves.md`, exits. The Glass menu's open and close: `glass/motion/guide.md`.
 
-**Every animated component reads `prefers-reduced-motion` and takes its own reduced path that still communicates the change; a global off switch is a regression.** The preference exists because large-area and accelerating motion causes nausea and dizziness, not to remove visible state: `* { animation: none !important }` strips the signals with the decoration, and a menu appears with no sign it opened.
+### `motion.identity-travels` Where identity persists, the element travels
 
-Imperative APIs — `scrollIntoView`, `scrollTo`, `Element.animate`, a GSAP timeline, a canvas loop — don't read the preference; pass it in. Motion's `MotionConfig reducedMotion="user"` and React Spring's `skipAnimation` are a floor, not the plan.
+*Was motion law 8.*
 
-→ Every substitute in CSS, Motion, GSAP and React Spring, and how to test: `domains/motion/guards.md`
+**When the same thing is on screen before and after a change, it travels between the two places rather than fading out in one and in at the other.**
 
-### 11. Motion never owns whether content is visible
+A card becoming its detail view, a thumbnail becoming the open image, a row moving to its new group: the eye follows one object instead of matching two. Where the two ends differ in shape, two elements sharing a centre cross-fade, each at its own aspect, rather than one stretching into the other's box. A rolled-back move travels back the same way, so the reader sees it go rather than finding it there later.
 
-**Any style that hides content until an animation runs must resolve to visible whenever that animation can't run** — no JavaScript, no observer, reduced motion, print, or an element too tall to trip its trigger. The failure is not a plainer page but a correct document the reader can't see. The usual causes: an observer threshold a very tall section can't reach, and a class added outside the framework, which a re-render rewrites away.
+The switch between views keeps the reader's place (`layout.view-choices-reset`); motion owns only the travel. A shared element is the wrong tool for a lone item, items that reflow while hovered, items in different scroll containers, and a grid crossed diagonally. A group's hover may also use one indicator that glides between items (the hover indicator dial).
 
-So reveals are one-shot, with a zero threshold and a root margin, re-observed on client navigation, marked by a data attribute the framework doesn't own, and reset by a `<noscript>` style and a print rule. A collapsible animates its height but stays mounted (layout law 11).
+→ Layout switches, presence and the gliding indicator: `domains/motion/patterns.md`. On the web: `reference/web/motion/presence-and-travel.md`.
 
-### 12. Scroll work runs once a frame, and never hides what it can't bring back
+### `motion.hover-keeps-layout` Hover never moves layout
 
-**Each scroll-driven behaviour is one passive listener collapsed to one `requestAnimationFrame`, with a dead zone on anything that toggles on direction.** A rAF flag gives one measurement per painted frame, which no time-based throttle can. A dead zone of a few pixels stops trackpad jitter toggling a collapsing header forever. Whether it may collapse at all on touch is layout law 8.
+*Was motion laws 1 and 9.*
 
-### 13. Animate what the compositor can; escalate one element, never a view
+**Hover never moves layout: no element under or beside the pointer changes size, weight, border width or place in the flow, so nothing the pointer points at shifts.**
 
-**Animate `transform` and `opacity`, list every transitioned property by name, justify any layout property you animate, and when the DOM can't carry a transition, move one decorative element to the GPU — never the view.** `transition: all` catches properties you never meant, including layout ones a parent adds later. Animating `width` is defensible only where nothing reflows, as on one absolutely positioned element outside the flow; otherwise use a transform, or the `0fr`↔`1fr` grid track to "animate to auto". The moving wrapper and a translucent surface are separate elements (depth law 9).
+A row that grows a pixel of border, a label that turns bold, a button that gains an icon on hover each push their neighbours, and the pointer ends up over something else. Weight never changes on hover: a heavier weight sets wider, so a label turning bold widens and shifts everything beside it; an edge that appears on hover is there at rest, transparent; a filled icon is the same silhouette with its interior painted; a live indicator and the action it turns into share one box.
 
-GPU escalation is for one travelling element with no semantics of its own, never a view of tiles, whose semantics a canvas can't carry and whose textures cost hundreds of megabytes; its setup returns `null` rather than throwing, the path reduced motion and no-WebGL already take.
+Whether the hovered thing itself rises is the card hover dial, not this law: a lift moves nothing else.
 
-→ The scroll shape with hysteresis, scroll spies, the grid technique, GPU rules and bundle discipline: `domains/motion/performance.md`
+→ Card hover and the hover indicator: `domains/motion/patterns.md`. On the web: `reference/web/motion/hover-and-press.md`.
 
-### 14. Pointer gaps get intent, not luck
+### `motion.hover-fades-both-ways` Hover is seen, and fades both ways
 
-**A hover-opened element gets a close grace period of about 100ms, or a hover bridge across the gap; the timer is cleared on unmount and on navigation; and whatever hover reveals, focus reveals too, with a separate path for touch.** Without it, the menu closes in the gap; where trigger and menu touch, a bridge of padding is cheaper, because the pointer never leaves. A timer left running across a navigation reopens a stale menu on the next page. Delay the *close*, never the open (law 3).
+*Was motion laws 2 and 7.*
 
-### 15. Set pieces play once and block nothing
+**A hover state is plainly visible against rest, and it fades in and fades out, never snapping either way; its leave may run longer than its arrival.**
 
-**A greeting, a first-run sequence or a launch flourish plays at most once a session, is decided before the first paint, skips for deep links and reduced motion, and never covers content or the skip link.** Its long budget is defensible only because it never recurs. A set piece may instead be recorded as once ever, persisted rather than kept for the session; the `DESIGN.md` entry says which. Gate it in a blocking inline script that sets a root attribute for CSS to answer at paint: the server can't see session storage, and a component decides a frame too late. Record "seen" on *completion*, or the write cancels the animation it records; branch client-only flags on the *transition*, never a rendered style, or server and client paint differently. Focusing the skip link, pressing a key or following a link ends it at once.
+A hover nobody can see is no feedback, and a hover that snaps on, or snaps off when the pointer leaves, flickers across a list. The hover surface clears rest by a step the eye catches in both themes; a step from secondary to primary text alone isn't one (`color.state-not-colour-alone`). Its tier is set by area: a row swept in bulk stays short, or a fast pointer leaves a trail; a card the eye rests on takes longer, or the change looks instant. The leave runs on its own timing because the pointer has already moved on, so a sweep across a board fades behind it instead of strobing. Only the properties that change animate (`motion.animate-without-reflow`), so the leave is as predictable as the arrival.
 
-→ The inline gate, the hydration-safe variant and the "seen" bookkeeping: `domains/motion/guards.md`
+→ The hover timing dials, for a card and for a row, and why: `domains/motion/ladder-and-curves.md`. On the web: `reference/web/motion/hover-and-press.md`.
+
+### `motion.hover-reaches-every-input` Hover gets intent, and never only hover
+
+*Was motion law 14.*
+
+**Hover is drawn only for a pointer that can hover; whatever hover reveals, focus reveals too and touch reaches another way; and a hover-opened element survives the gap to it, its close delayed and never its open.**
+
+A touch screen that fires hover on tap leaves a stuck hover state, so hover is gated on what the pointer can do, not on the window's width (where a component forks for touch is `layout.fork-on-interaction-not-arrangement`). Without a grace period, a hover menu closes in the gap between trigger and panel. Any timer driving what's on screen is cleared when its component goes and reset on navigation, or a menu opened on one page reopens on the next. Delay the *close*, never the open (`motion.never-waits`). A tooltip is the one exception: it opens on the platform's or component library's own delay and placement, which Keyline doesn't override, so tooltips don't flash as the pointer crosses a toolbar. How long the grace runs, or whether a bridge stands in for it, is the hover close grace dial.
+
+→ Hover intent: `domains/motion/patterns.md`. On the web, the pointer gate and the timer: `reference/web/motion/hover-and-press.md`.
+
+### `motion.reduced-motion-substitutes` Reduced motion is a branch with a substitute
+
+*Was motion law 10.*
+
+**Every animated component reads the reader's reduced-motion setting and takes its own reduced path that still shows the change; a global off switch is a regression.**
+
+The setting exists because large-area and accelerating motion causes nausea and dizziness, not to remove visible state: switching every animation off strips the signals with the decoration, and a menu appears with no sign it opened. For each animation, find the cheapest thing that still communicates its change. Anything started from code — a programmatic scroll, an imperative animation, a canvas loop — doesn't read the setting on its own; pass it in. A library-wide setting is a floor, not the plan.
+
+→ The substitution table and testing: `domains/motion/guards.md`. On the web: `reference/web/motion/guards.md`.
+
+### `motion.never-owns-visibility` Motion never owns whether content is visible
+
+*Was motion law 11.*
+
+**Anything hidden until an animation runs resolves to visible whenever that animation can't run** — no script, no trigger, reduced motion, print, or an element too tall to trip its trigger.
+
+The failure is not a plainer page but a correct document the reader can't see. The usual causes: a trigger threshold a very tall section can't reach, and a state set outside the framework, which a re-render rewrites away. So a reveal is one-shot (re-animating on scroll-back is nauseating), re-armed on client navigation, and has a visible end state for every reader its trigger can miss. A collapsible keeps its content in the document while it animates shut (`layout.collapsed-content-stays`).
+
+→ Which reader each guard saves: `domains/motion/guards.md`. On the web: `reference/web/motion/guards.md`.
+
+### `motion.scroll-work-once-a-frame` Scroll work runs once a frame, and never hides what it can't bring back
+
+*Was motion law 12.*
+
+**Each scroll-driven behaviour measures at most once per drawn frame, and anything toggled by scroll direction has a dead zone and is always restored at either end of the page.**
+
+One measurement per painted frame is the most that can show; a time-based throttle is either faster than the frame rate, wasting work, or slower, dropping frames. A dead zone of a few pixels stops trackpad jitter toggling a collapsing header forever, and the ends come first, or a small upward scroll near the foot leaves a collapsed bar over the footer. Whether it may collapse at all on touch is `layout.fork-on-interaction-not-arrangement`.
+
+→ The scroll shape, hysteresis and scroll spies: `domains/motion/performance.md`. On the web: `reference/web/motion/performance.md`.
+
+### `motion.animate-without-reflow` Animate what doesn't re-lay-out; escalate one element, never a view
+
+*Was motion law 13.*
+
+**Animate properties that move without re-laying-out the page, name every property that animates, animate a layout property only where nothing else reflows, and move one decorative element to a separate drawing surface, never a view.**
+
+Size and position in the flow lay out on every frame, for the element and possibly its siblings; transform and opacity don't. "Animate everything" catches properties you never meant, including layout ones a parent adds later, and makes a hover's leave unpredictable. Animating a size is defensible only where nothing reflows, as on one out-of-flow element that ignores the pointer; otherwise scale it. The moving wrapper and a translucent surface are separate elements (`depth.translucency-keeps-contrast`).
+
+Escalation is for one travelling element with no semantics of its own, never a view of tiles, whose semantics a drawing surface can't carry and whose textures cost hundreds of megabytes; its setup fails quietly into the ordinary element, the path reduced motion already takes.
+
+→ Why, and escalating: `domains/motion/performance.md`. On the web: `reference/web/motion/performance.md`.
+
+### `motion.set-pieces-play-once` Set pieces play once and block nothing
+
+*Was motion law 15.*
+
+**A set piece plays at most once, is decided before the first frame, skips for deep links and reduced motion, and never covers content or waits on anything: any input ends it at once.**
+
+Its long budget is defensible only because it never recurs: a sweep across the home page the first time it loads, never replayed. How many a preset allows is the set pieces dial; whether "once" means once a session or once ever is chosen per set piece and recorded. It is decided before the first frame, because a component decides a frame too late and the page flashes; "seen" is recorded when it *completes*, or the write cancels the animation it records. Focusing the skip link, pressing a key or following a link ends it at once, and the page underneath is already there and usable.
+
+→ The gate and the "seen" bookkeeping: `domains/motion/guards.md`. On the web: `reference/web/motion/guards.md`.
 
 ## Dials
 
@@ -131,69 +221,116 @@ GPU escalation is for one travelling element with no semantics of its own, never
 |---|---|---|---|
 | `duration.instant` | 0 | 0 | 0 |
 | `duration.micro` | 100ms | 80ms | 120ms |
-| `duration.state` | 150ms | 100ms | 200ms |
+| `duration.state` | 150ms | 100ms | 200ms on entrances and single controls; a row's hover is the row hover timing dial |
 | `duration.popover` | 200ms | 150ms | 280ms |
 | `duration.overlay` | 300ms | 200ms | 450ms |
-| `duration.route` | 250ms opacity fade | none | 400ms fade; directional only where routes have a real order |
 | `duration.theme` | 400ms | 250ms | 600ms |
-| Exit duration | ≈ ⅔ of the entrance (popover exit 130ms) | 100ms | 180ms |
-| `ease.standard` | `cubic-bezier(0.22, 1, 0.36, 1)` — no overshoot | `cubic-bezier(0.2, 0, 0, 1)` — no overshoot | `cubic-bezier(0.34, 1.2, 0.64, 1)` — slight overshoot |
+| Page transition: fade · none · slide | fade, opacity only, 250ms | fade, opacity only, at `duration.overlay`; none where it would run under ≈ 200ms | fade, 400ms; a slide only where routes have a real order (was motion law 3) |
+| Exit duration, menu or popover · sheet or panel | 130ms · 200ms | 100ms · 130ms | 180ms · 280ms (was motion law 7) |
+| `ease.standard` | `cubic-bezier(0.22, 1, 0.36, 1)` — no overshoot | `cubic-bezier(0.2, 0, 0, 1)` — no overshoot | `cubic-bezier(0.34, 1.2, 0.64, 1)` — slight overshoot (was motion law 5) |
 | `ease.colour` · `ease.exit` | `ease` · `ease-in` | `ease-out` · `ease-in` | `ease` · `ease-in` |
-| Springs | `snappy` 0.15 / 0.35s, `soft` 0.2 / 0.45s, one `playful` 0.3 / 0.5s | `snappy` 0 / 0.25s, for drag, throw and a re-targeting indicator only | `snappy` 0.2 / 0.4s, `soft` 0.3 / 0.6s, `playful` 0.45 / 0.7s |
+| Springs (bounce / settle) | `snappy` 0.15 / 0.35s · 400 / 34, `soft` 0.2 / 0.45s · 260 / 26, one `playful` 0.3 / 0.5s · 300 / 24 | `snappy` 0 / 0.25s · 600 / 49, for drag, throw and a re-targeting indicator only | `snappy` 0.2 / 0.4s · 380 / 31, `soft` 0.3 / 0.6s · 180 / 19, `playful` 0.45 / 0.7s · 220 / 16 (was motion law 6) |
+| Squash and stretch | once, as the one `playful` beat | never | on menus throughout |
 | Reveal-on-scroll | 8px travel, `duration.overlay`, no stagger | none | up to 24px, stagger ≤ 80ms, whole group ≤ 600ms |
-| Press feedback | scale 0.96 on small controls | `surface.pressed` step, no scale | scale 0.92–0.95; wider than ≈ 200px, `scale(0.98)` or a 1px translate |
-| Hover on a card or large surface | a wash, 200ms in · 250ms out; no travel | a wash, 200ms in · 250ms out; no travel, no shadow change | a wash, 280ms in · 350ms out; a lift ≤ 4px on primary navigation only |
-| Set pieces | at most one on the site | none, or one named entry on the agent surface's first load | a few, each named |
-| Ambient loops | none | progress indicators, live-state indicators while the state is live, and one finite loop on the single item waiting on the reader, stopped once seen (a static halo under reduced motion) | a hero only, paused off screen; where nothing can pause it, one finite motion — a few iterations, then rest |
+| Press feedback | scale 0.96 on small controls; wider than ≈ 200px, scale 0.98 or a 1px nudge | `surface.pressed` step, no scale | scale 0.92–0.95; wider than ≈ 200px, scale 0.98 or a 1px nudge |
+| Card hover: wash · lift | a wash; no travel | a wash; no travel, no shadow change | a wash; a lift ≤ 4px on primary navigation only (was motion law 1) |
+| Hover timing on a card or large surface | 200ms in · 250ms out | 200ms in · 250ms out | 280ms in · 350ms out |
+| Hover timing on a row or list item | `duration.micro` in · `duration.state` out | `duration.micro` in · `duration.state` out | `duration.micro` in · `duration.micro` out |
+| Hover indicator in a group: a wash on the hovered row · one indicator that glides between rows | a wash on the hovered row | a wash on the hovered row | one indicator that glides between rows (was motion law 9) |
+| Hover close grace | ≈ 100ms, or a bridge where trigger and panel touch | as editorial | as editorial (was motion law 14) |
+| Icon state change | the filled twin cross-fades in place at `duration.state` on `ease.colour` | as editorial | as editorial (was motion law 9) |
+| Set pieces | at most one on the site | at most one: a single named moment on a first load, never replayed | a few, each named (was motion law 15) |
+| Waiting-item loop | none | allowed | as product |
+| Skeleton shimmer | none: the skeleton holds still | a slow sweep, at most one every ≈ 2s | as product |
+| Ambient loops | none | none | a hero only (was motion law 4) |
 | Sound | absent, or opt-in behind a visible toggle | absent | opt-in, default off, visible toggle |
 
-Springs are Motion's `bounce / duration`.
+**Chosen once.** Good products go both ways on this, so no preset has a default: `init` asks, and `DESIGN.md` records the answer.
 
-The presets move the tiers together, so law 2's ordering survives any row. Each set piece and ambient loop is a named entry in `DESIGN.md` with its law 4 class; exceeding the preset's allowance is a decision with a reason, not a drift.
+| Choose at init | Options | From |
+|---|---|---|
+| Set piece replay, per set piece | once a session · once ever, persisted | (was motion law 15) |
 
-→ Why each dial sits where it does: `domains/motion/ladder-and-curves.md`. Sound's rules: `domains/motion/patterns.md`
+The presets move the tiers together, so `motion.duration-follows-area`'s ordering survives any row. Each set piece, waiting-item loop and ambient loop is a named entry in `DESIGN.md` with its `motion.exemptions-are-named` class; exceeding the preset's allowance is a decision with a reason, not a drift. Progress indicators, and live-state indicators while the state is live, are allowed under every preset by `motion.confirms-a-change`; the loop dials govern only the loops beyond them. The skeleton shimmer dial is the one exception: the law permits a shimmer, and the dial says whether a preset spends it and how fast.
+
+**Card hover.** A wash names only the surface's colour (and its edge colour, if that moves), never a travel or a shadow: a card that rises or darkens its shadow under the pointer claims it moved, or can be picked up. `expressive` lets primary navigation lift, because there the travel is the invitation.
+
+**Hover indicator.** Both options mark the hovered item, never the current one, whose mark stays put (`color.one-current-item`). The gliding indicator re-targets on a spring (`motion.retargets-from-where-it-is`) and is one shape, so it can't flicker the way per-item fades do across a row of icons; it costs a measured, layered build (`domains/motion/patterns.md`), and a fluent user in a dense list reads a plain wash faster.
+
+**Icon state change.** Which glyph a mark shows at rest and when current is the type guide's icon state dial (`type.marks-match-their-text`); this row is only how the change moves. It runs at `duration.state` even when a route change sets it: the glyph sits in chrome that stays put while the page changes, so it is one small element, not part of the larger change (`motion.duration-follows-area`). Fill that distinguishes nothing is just weight: marks that can't take a fill — a brand's official solid mark, a chevron with no interior, a lone toggle with nothing to be picked out from — signal another way.
+
+**Page transition.** Its duration is the role `duration.route`, capped by `motion.never-waits`. It is latency the user blames on the product, so it is opacity only wherever it fades. Below about 200ms a full-viewport fade looks like a rendering glitch, so a preset too short for that drops it rather than shortening it.
+
+**Exit duration.** A dialog takes the sheet or panel value. Its scrim leaves with it, fading out over the dialog's exit on `ease.exit`, and takes no input from the moment the close begins, so a click during the fade reaches the page (`motion.never-waits`). Where focus goes on close is `depth.scrim-means-modal`'s.
+
+**Springs.** Each spring is given in both vocabularies: bounce / settle, then stiffness / damping at mass 1 (`domains/motion/ladder-and-curves.md`, springs).
+
+**Press feedback.** `product` steps the surface because a toolbar of twenty shrinking buttons is noise. A control wider than about 200px takes the smaller press in any preset that scales: at the small-control scale a full-width button loses about 15px and reads as collapsing, not pressed.
+
+**Skeleton shimmer.** A shimmer is a loop reporting a wait, so `motion.confirms-a-change` permits it; this dial says whether a preset spends it, and how fast. A slow sweep with a rest between says the region is still coming; a continuous one strobes across every placeholder on the screen at once. `editorial` keeps its skeleton still: a reading page spends no motion it can do without. When a skeleton shows, and how long it stays, is the patterns guide's waits dial.
+
+→ Why each dial sits where it does: `domains/motion/ladder-and-curves.md`. Sound's rules: `domains/motion/patterns.md`. Glass's values: `glass/motion/guide.md`.
 
 ## Building it for a project
 
 1. **Read the preset and its areas.** A `product` app with an `expressive` marketing area gets two ladders; the area's paths say which a file uses.
 2. **Inventory what moves**, built or planned, with what each changes and how much screen it covers. The ladder comes from this list, not a token file.
-3. **Assign tiers by area** (law 2), promoting anything tied to a larger change. What doesn't fit is a stray to snap or an exemption to class under law 4; nothing is left unclassed.
-4. **Take the preset's numbers** and check them against the project: a consistent existing value within ~20ms of a dial is kept and recorded; scattered strays snap to the ladder. Confirm the tiers strictly ascend.
-5. **Fix the curves.** One `ease.standard`, one `ease.colour`, `ease.exit` only if exits differ. If the standard curve overshoots, find every track carrying a filter or floored property.
+3. **Assign tiers by area** (`motion.duration-follows-area`), promoting anything tied to a larger change. What doesn't fit is a stray to snap or an exemption to class (`motion.exemptions-are-named`); nothing is left unclassed.
+4. **Take the preset's numbers** and reconcile the project's existing clusters with them (`domains/motion/ladder-and-curves.md`, deriving a project's ladder). Confirm the tiers strictly ascend.
+5. **Fix the curves.** One `ease.standard`, one `ease.colour`, `ease.exit` only if exits differ. If the standard curve overshoots, find every track carrying a filter or floored property (`motion.one-curve-no-overshoot`).
 6. **Name only the springs the inventory needs**, by character; with no drag and no re-targeting indicator, maybe none.
-7. **Write the reduced path for every inventory row** (law 10), and the visible end state for everything that starts hidden (law 11).
-8. **Emit tokens in the project's mechanism**: custom properties, a Tailwind theme or a JS theme object.
+7. **Settle hover:** the card hover, hover indicator and hover timing dials, and a focus and touch path for everything hover reveals.
+8. **Write the reduced path for every inventory row** (`motion.reduced-motion-substitutes`), and the visible end state for everything that starts hidden (`motion.never-owns-visibility`).
+9. **Ask the choices made once** and record the answers.
+10. **Emit tokens in the project's mechanism** (`reference/web/motion/tokens.md` on the web).
 
-→ Per-preset tables, the *Ledgerline* token file with Tailwind mappings, and a derivation from a messy codebase: `domains/motion/ladder-and-curves.md`
+→ The reasoning behind the dials, and a derivation from a messy codebase: `domains/motion/ladder-and-curves.md`.
 
 ## Auditing existing code
 
-Collect evidence, then report:
+Collect evidence, then report. The searches are in `reference/web/motion/audit.md`. Evidence per law:
 
-- **Off-ladder durations:** `rg -n "\d+ms|duration[-:]\s*\d|duration-\[" src`; each value is a tier, a stray or an unclassed exemption.
-- **Curves:** `rg -n "cubic-bezier|ease-in-out|ease:" src`; more distinct beziers than the preset's two or three is a finding, as is an overshooting one on a track with a filter.
-- **Entrances on `ease-in`**, exits on springs: `rg -n "exit=|ease-in" src`.
-- **Opacity inside a spring:** `type: "spring"` with no per-property opacity override.
-- **`transition: all`**, `transition-all`, animated `width|height|top|left|margin`; a colour transition on the page background outside the theme switch's class.
-- **Reduced motion:** animated components against `useReducedMotion|prefers-reduced-motion|matchMedia` branches; global `animation: none !important`; `scrollIntoView|scrollTo|\.animate\(` with no branch.
-- **Hidden until animated:** `opacity: 0` initial states, reveal classes, `threshold:` above 0, `classList.add` on framework-rendered elements; a missing `<noscript>` reset or print rule.
-- **Scroll:** `addEventListener\("scroll"` without `passive` or rAF, or several per behaviour.
-- **Loops:** `infinite`, `repeat: Infinity`, `setInterval` driving UI; an ambient `infinite` that nothing pauses off screen.
-- **Hover:** timers never cleared on unmount; any hover style, decoration included, outside a `(hover: hover) and (pointer: fine)` gate; `rg -n "hover:-?translate|:hover[^{]*\{[^}]*transform" src` for cards that lift where the preset says wash.
-- **Live indicators:** loops with no paused branch.
+- **`motion.confirms-a-change`, `motion.paused-means-still`.** Every loop, and what it reports; live loops with no paused branch.
+- **`motion.duration-follows-area`.** Each duration as a tier, a stray or an unclassed exemption; tiers that don't strictly ascend; a whole-page colour transition outside the reader's theme switch.
+- **`motion.never-waits`.** Press feedback on release; controls that ignore input while animating; a page transition over `duration.overlay` or blocking input.
+- **`motion.exemptions-are-named`.** Off-ladder motion with no class in `DESIGN.md`.
+- **`motion.one-curve-no-overshoot`.** More distinct curves than the preset's two or three; an overshooting curve on colour, opacity or a track with a filter.
+- **`motion.retargets-from-where-it-is`.** A highlight or dragged item on a fixed curve; opacity riding a spring.
+- **`motion.exits-get-out-of-the-way`.** Exits on springs, or slower than their entrances; entrances accelerating in.
+- **`motion.identity-travels`.** One object fading out and another in where it could travel; one end stretched to the other's aspect.
+- **`motion.hover-keeps-layout`.** Hover that changes weight, border width, size or content; cards that lift where the preset says wash.
+- **`motion.hover-fades-both-ways`.** Hover that snaps on or off; a hover hard to see against rest; an "everything" transition.
+- **`motion.hover-reaches-every-input`.** Hover styles outside the pointer gate; hover-only reveals; timers never cleared.
+- **`motion.reduced-motion-substitutes`.** Animated components with no reduced branch; a global off switch; programmatic scrolls and animations with no branch.
+- **`motion.never-owns-visibility`.** Hidden initial states with no visible end for every missed trigger.
+- **`motion.scroll-work-once-a-frame`.** Scroll handlers that measure per event or toggle without a dead zone.
+- **`motion.animate-without-reflow`.** Layout properties animated in the flow; a view escalated to a drawing surface.
+- **`motion.set-pieces-play-once`.** Set pieces decided after paint, replayed, covering content, or recording "seen" on start.
 
-Then tab through with reduced motion on, and with JavaScript off, for anything that never appears or appears with no sign it opened. Check hover states on *leave* as well as enter; the leave state is where transition-property mistakes live.
+Then walk it with reduced motion on, and with scripts off, for anything that never appears or appears with no sign it opened. Check hover states on *leave* as well as enter; the leave state is where transition mistakes live.
 
 ## Writing back to DESIGN.md
 
-Under `## Motion`: ladder rows (role, name here, value, used for); curves; springs by character; the reduced-motion policy in a sentence; each off-ladder entry as a row in the **Named exemptions** table (exemption, values, why — its law 4 class and where it plays), which the detector reads; the sound policy, if any.
+Under `## Motion`: ladder rows (role, name here, value, used for); curves; springs by character; the hover choices (card hover, hover indicator, timing); the reduced-motion policy in a sentence; each off-ladder entry as a row in the **Named exemptions** table (exemption, values, why — its `motion.exemptions-are-named` class and where it plays), which the detector reads; the answers to the choices made once; the sound policy, if any.
 
-Under `## Decisions`, besides moved dials: a set piece added, sound turned on.
+Under `## Decisions`, besides moved dials: a set piece added, a hover lift where the preset washes, sound turned on.
 
 ## Checklist
 
-- [ ] Live indicators morph in place to their action on hover and focus.
-- [ ] `duration.theme` runs only under the page's own switch class; everyday colour transitions leave out the page background.
-- [ ] Shared elements skip their mount animation; layout switches keep the reading position.
-- [ ] Set pieces record "seen" on completion.
-- [ ] Sound only if the preset allows it, off by default behind a visible, persisted toggle.
+- [ ] Every animation answers what changed; nothing loops but progress, a live state, or the one waiting item.
+- [ ] Live loops stop or settle at rest when their state pauses.
+- [ ] Durations follow area, and every tier is longer than the one below.
+- [ ] Repeated actions never wait: feedback on input, interruptible, page transitions capped.
+- [ ] Every off-ladder motion is classed and recorded.
+- [ ] One standard curve; nothing overshoots on colour, opacity or a floored property.
+- [ ] Anything grabbed or re-targeted continues from where it is, on a spring; opacity never springs.
+- [ ] Exits are faster, flat and travel less.
+- [ ] Persistent things travel between their places.
+- [ ] Hover never moves layout.
+- [ ] Hover is visible against rest and fades in and out.
+- [ ] Hover is gated to hovering pointers, mirrored by focus and touch, and survives the gap.
+- [ ] Every animated component has a reduced path that still shows the change.
+- [ ] Nothing stays hidden when its animation can't run.
+- [ ] Scroll work runs once a frame; direction toggles have a dead zone.
+- [ ] Nothing animates layout in the flow; every animated property is named.
+- [ ] Set pieces play once, are decided before paint and block nothing.

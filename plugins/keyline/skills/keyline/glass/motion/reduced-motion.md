@@ -1,6 +1,6 @@
 # Reduced motion
 
-Glass's substitutes and the code that takes them. The principle, the full substitution table, imperative APIs and testing are law 10 and `domains/motion/guards.md`; reduced transparency and high contrast are §8 of `glass/depth/guide.md`.
+Glass's substitutes and the code that takes them. The principle, the full substitution table, imperative APIs and testing are `motion.reduced-motion-substitutes` and `domains/motion/guards.md`; reduced transparency and high contrast are §8 of `glass/depth/guide.md`.
 
 ## The glass substitutes
 

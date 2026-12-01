@@ -1,6 +1,6 @@
 /**
  * Motion presets — the springs and tweens glass uses. Why each number is what
- * it is: glass/motion/springs.md. Opacity never springs (motion law 6).
+ * it is: glass/motion/springs.md. Opacity never springs (motion.retargets-from-where-it-is).
  */
 
 /** Shared highlight or tooltip re-targeting: moving, not arriving. */

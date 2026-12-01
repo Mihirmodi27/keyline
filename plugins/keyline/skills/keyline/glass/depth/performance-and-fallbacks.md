@@ -1,6 +1,6 @@
 # Performance and fallbacks
 
-Glass's budget and fallbacks, for depth laws 15 and 16. The cost model, what to avoid, how to measure, containment and the fallback order in general are in `domains/depth/fallbacks-and-performance.md`.
+Glass's budget and fallbacks, for `depth.material-has-an-opaque-path` and the translucency budget dial. The cost model, what to avoid, how to measure, containment and the fallback order in general are in `domains/depth/fallbacks-and-performance.md`.
 
 ## What makes it affordable here
 

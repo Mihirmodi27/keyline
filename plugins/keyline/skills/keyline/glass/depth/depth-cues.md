@@ -1,6 +1,6 @@
 # Depth cues
 
-Glass's edges, shadows and tiers, for depth laws 1–5; the bundle and the shadow derivation in general are in `domains/depth/elevation-recipes.md`. Corners and the nesting rule are layout's: `glass/layout/radius-and-elevation.md`.
+Glass's edges, shadows and tiers, for `depth.level-follows-behaviour`, `depth.card-is-one-object`, `depth.edge-says-where-it-ends`, `depth.shadow-is-one-light` and `depth.tone-follows-level`; the bundle and the shadow derivation in general are in `domains/depth/elevation-recipes.md`. Corners and the nesting rule are layout's: `glass/layout/radius-and-elevation.md`.
 
 ## 1. The hairline
 
@@ -20,7 +20,7 @@ Vertical dividers inside the dock are layout's (`glass/layout/radius-and-elevati
 
 ## 2. The shadow stack
 
-`.dock-shadow` lives in `glass/depth/assets/glass.css`, both themes side by side; depth law 4 gives each layer's job. Light is 2–6% black with a 0.6 catch light; dark is 30–60% black with the catch light at 0.10, because a 4%-black shadow on `#0b0b0b` is invisible. It's also why the dark page is `#0b0b0b`, not `#000000` (depth law 5). Because the structure changes and not just the values, elevation **cannot be a single token**: it's a per-theme pair — the one place raw `rgba()` outside the token file is acceptable — in a **CSS class**, not a JS constant.
+`.dock-shadow` lives in `glass/depth/assets/glass.css`, both themes side by side; `depth.shadow-is-one-light` gives each layer's job. Light is 2–6% black with a 0.6 catch light; dark is 30–60% black with the catch light at 0.10, because a 4%-black shadow on `#0b0b0b` is invisible. It's also why the dark page is `#0b0b0b`, not `#000000` (`depth.tone-follows-level`). Because the structure changes and not just the values, elevation **cannot be a single token**: it's a per-theme pair — the one place raw `rgba()` outside the token file is acceptable — in a **CSS class**, not a JS constant.
 
 The reference implementation started with an exported constant and moved to the class:
 
@@ -30,7 +30,7 @@ The reference implementation started with an exported constant and moved to the 
 
 ## 3. Elevation tiers
 
-**More layers as the element floats higher and persists longer** (depth law 4).
+**More layers as the element floats higher and persists longer** (`depth.shadow-is-one-light`).
 
 | Tier | Recipe | Radius | For |
 |---|---|---|---|
@@ -40,13 +40,13 @@ The reference implementation started with an exported constant and moved to the 
 | **Card** | `0 4px 12px -4px rgba(0,0,0,0.22)` + `ring-1 ring-black/[0.06]` / dark `ring-white/[0.08]` | 9px | Cards in a stack |
 | **Transient** | `0 4px 10px -4px rgba(0,0,0,0.3)` | 6px | Tooltips |
 
-**A tooltip's shadow is 30% black in *both* themes.** It sits on `bg-gray-1000`, near-black in light mode and near-white in dark, so the surface sets its requirement (depth law 4).
+**A tooltip's shadow is 30% black in *both* themes.** It sits on `bg-gray-1000`, near-black in light mode and near-white in dark, so the surface sets its requirement (`depth.shadow-is-one-light`).
 
 **The stacked card uses a `ring`, not a `border`.** A ring doesn't affect layout, so it can't shift a card positioned by transform mid-animation. `ring-black/[0.06] dark:ring-white/[0.08]` carries the alpha ramp's information in a utility that doesn't take a token.
 
 ### A confirmation takes an existing tier
 
-A destructive confirmation takes the panel the rest of the system floats (depth law 1), in the pattern patterns law 4 sets out. Its focus returns to the opener, held on open:
+A destructive confirmation takes the panel the rest of the system floats (`depth.level-follows-behaviour`), in the pattern `patterns.confirmation-states-the-loss` sets out. Its focus returns to the opener, held on open:
 
 ```tsx
 const opener = useRef<HTMLElement | null>(null);
@@ -65,8 +65,8 @@ A sliding highlight must sit **behind** the icons but **in front of** the surfac
 </ul>
 ```
 
-`-z-10` alone would drop the bar behind the container, tint included; `isolate` scopes it, so the bar goes behind the icons but not behind the glass (layout law 7).
+`-z-10` alone would drop the bar behind the container, tint included; `isolate` scopes it, so the bar goes behind the icons but not behind the glass (`layout.layers-order-by-permanence`).
 
 `bg-highlight` is a token, white in light mode and `#2c2c2c` in dark: an elevated surface within an elevated surface, lighter than the glass in light mode and lighter again in dark, so it can't be a fixed colour.
 
-The enclosing fixed strip carries **no transform**: it would weaken the `backdrop-filter` in its subtree *and* trap the mobile sheet's full-bleed overlay (depth law 9).
+The enclosing fixed strip carries **no transform**: it would weaken the `backdrop-filter` in its subtree *and* trap the mobile sheet's full-bleed overlay (`depth.translucency-keeps-contrast`).

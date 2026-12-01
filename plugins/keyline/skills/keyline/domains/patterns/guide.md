@@ -2,209 +2,338 @@
 
 The other domains decide how an interface looks: its type, colour, layout, surfaces and motion. This one decides how it behaves and what it says — the label on a button, what a confirmation asks, how an agent shows its work, what happens when a save fails. **A pattern is a promise the product keeps everywhere**: once delete asks one way, every delete must, or the reader has to read every dialog to learn what it wants. Most product bugs a reviewer can't name are a pattern kept in one place and broken in another.
 
-The laws hold under every preset. How much keyboard, how much is remembered and how much copy a screen carries are dials.
+The laws below hold on every kind of screen and under every preset. How one kind of screen applies them — a shell, a table, a sign-in page, an agent's panel — is that screen's pattern file. How much keyboard, how much is remembered and how much copy a screen carries are dials.
 
 ## Before you start
 
-Reads `DESIGN.md` `## Patterns`: the product's nouns, its destructive pattern, its shortcut map, which views are remembered. Write copy in the project's nouns.
+Reads `DESIGN.md` `## Patterns`: the product's voice and nouns, its destructive pattern, its shortcut map, which pages remember their view, and the answers to the choices made once. Write copy in the project's nouns.
 
-Boundaries: how a label or figure is set is the type guide's; what colour danger, brand and status take, the colour guide's; where things sit and which views fork, the layout guide's; what a dialog or card is built from, the depth guide's; how long anything takes to move, the motion guide's. This guide decides the flow and the words, and names the owner where the rest is someone else's.
+Boundaries: how a label or figure is set is the type guide's; what colour danger, brand and status take, the colour guide's; where things sit, which regions get a surface and which views fork, the layout guide's; what a dialog or card is built from, the depth guide's; how long anything takes to move, and everything about hover, the motion guide's. This guide decides the flow and the words, and names the owner where the rest is someone else's.
+
+Each kind of screen has one file, read when the target is that kind of screen:
+
+| File | Covers |
+|---|---|
+| `domains/patterns/shell.md` | Navigation shells, sidebars, top bars, header bars, switchers, the account menu, the shortcut map |
+| `domains/patterns/lists-and-tables.md` | Tables, lists, boards, cards as a view, choosing and switching views, rows |
+| `domains/patterns/filters-and-toolbars.md` | Search, filters, sort and the toolbar over a list |
+| `domains/patterns/forms-and-onboarding.md` | Fields, buttons in forms, validation, sign-in, setup, creating an object |
+| `domains/patterns/dashboards.md` | Home and overview pages, greetings, stat strips, figures, charts |
+| `domains/patterns/timelines-and-calendars.md` | Timelines, calendars, week boards, chronologies |
+| `domains/patterns/agents-and-drafting.md` | Agent and chat surfaces, tool calls, reasoning, suggestions, drafting, live output |
+| `domains/patterns/dialogs-and-destructive.md` | Dialogs, confirmation, destructive actions, undo |
+| `domains/patterns/states-and-notifications.md` | Empty, loading and error states, status markers, toasts, notifications, activity, action items |
+| `domains/patterns/copy.md` | Voice, labels, messages, the glossary |
 
 ## Laws
 
-### 1. A label is as short as its action, in sentence case
+### `patterns.one-role-one-style` One role, one style
 
-**A label names the action in the fewest words that still say it: a button reads its verb — "Send", "Save changes", "Record" — not the sentence around it ("Record a voice note").** Labels are scanned, not read; every extra word moves the verb away from where the eye lands, and the tail is the first thing to truncate. A confirm button repeats its dialog's verb, never "OK" or "Yes".
+*New.*
 
-**Sentence case everywhere in the words themselves**, labels the code generates from keys included. Title case marks every word as a name, and a label typed in capitals can't be set any other way. Capitals as a style are a type dial: a label role recorded in capitals is still written in sentence case and set by `text-transform` (the type guide's Uppercase labels dial). What the law asks is one capitalisation per kind of element: a product that follows a platform's title-case convention for one kind (a macOS app's menu items) records it in `DESIGN.md` and applies it to every element of that kind; a mix inside one kind is the failure.
+**Elements with the same role are one component with one look and one behaviour on every screen and in every portal of the product — the same size, weight, padding, corner and response — so a fix to one is a fix to all.**
 
-### 2. A row's second line says what it is and where it's from
+A reader learns a role once: what a pill means, how a board is laid out, how a confirmation asks. Two pills drawn two ways, a board that differs between pages, a card title one step heavier on one screen, a confirm dialog that asks differently on settings than on a row: each makes the reader relearn the role, and each reads as two products stitched together. The commonest failure isn't a wrong style but a fix applied where it was asked and nowhere else, so that some screens carry the new look and some the old.
 
-**Under a title, the second line names the record's type and origin in the product's own nouns — "Task from Riverside", "Note from site walk" — never an event ("Issue added to Riverside").** The title says which one; the reader's next questions are what kind and from where, and those let them triage without opening it. Event phrasing describes something that happened to the record once, in a verb nobody filters by, and often swaps the noun, so the reader wonders whether an "issue" here is a "task" everywhere else. **One noun per kind of thing across the product**, listed in `DESIGN.md`. Time, owner and status take their own slots — a column, a meta line, a glyph — not the sentence. The title stays the strongest line in the row (the type guide, the colour guide).
+So a role is one shared component, and a change to it is made once, in that component, and reaches every screen and every portal that shows it — the operator's console and the client's portal alike. Where two elements must look different on purpose, they are two roles, named and recorded; where two versions of one role drifted, the better one wins. The other domains keep their own parts of this: one table style and one group-label style (`layout.content-on-the-page`), one floating panel and one primary button (`depth.level-follows-behaviour`), one status marker (`color.status-hues-mean-status`), one element set the same wherever it appears (`type.one-ladder-everywhere`).
 
-→ Before-and-after labels, when a label takes an object, generated labels and their acronyms, toasts and error copy: `domains/patterns/copy.md`
+→ How a request about one element becomes a change to its role, and the sweep that checks it: `system/iteration.md`.
 
-### 3. Destructive and session-ending actions look alike, and come last
+### `patterns.labels-name-the-action` A label names its action, in one case
 
-**Every action that destroys data or ends the session — delete, remove, clear, revoke, sign out — takes one treatment and one place: set apart at the end of its menu, after a divider, with no icon.** Position and treatment are recognised before words are read; when delete has a bin, clear has none and sign out sits mid-menu, the reader learns three severities that don't exist. This is **similarity** at work — things that look alike are read as one kind — and **serial position**: the first and last items of a list are the ones remembered, so the end of a menu is a place readers learn to find, and to avoid. The colour is ground, not decoration (the colour guide). Such an action is never the default focus, never beside the item clicked most, and never the primary button of a dialog that isn't about it. The reverse holds too: **nothing that isn't destructive borrows its look** — a recording or live state is not danger.
+*Was patterns law 1.*
 
-### 4. A confirmation says what is lost, in the system's own dialog
+**A label names the action in the fewest words that still say it, a confirming button repeats its question's verb, and every element of one kind takes one capitalisation, sentence case unless the platform's convention for that kind says otherwise.**
 
-**A confirmation states in plain words what will be lost, uses the product's standard dialog, and asks for proof of intent in proportion to the loss.** The dialog is the system's own (depth law 1). Proof runs from none for the reversible, which gets Undo, to a typed word for a project, an account or a workspace (→ `domains/patterns/actions-and-forms.md`).
+Labels are scanned, not read: a button reads its verb — "Send", "Save changes", "Record" — not the sentence around it ("Record a voice note"). Every extra word moves the verb away from where the eye lands, and the tail is the first thing to truncate. A confirm button repeats its dialog's verb, never "OK" or "Yes", so it reads correctly without the question. How long a label may run is the label length dial.
 
-**One pattern everywhere**: deleting a project and deleting an account read the same.
+**Sentence case in the words themselves**, labels the code generates from keys included. Title case marks every word as a name, and a label typed in capitals can't be set any other way. Capitals as a style are a type choice (the type guide's label case): a label role set in capitals is still written in sentence case, and the role sets the case. What the law asks is one capitalisation per kind of element: a product that follows a platform's title-case convention for one kind — a desktop app's menu items — records it in `DESIGN.md` and applies it to every element of that kind. A mix inside one kind is the failure.
 
-### 5. An agent's work is shown step by step, and approved where it happens
+→ Labels, menus, tooltips and generated labels: `domains/patterns/copy.md`. On the web: `reference/web/patterns/copy.md`.
 
-**Every tool call an AI agent makes appears as a collapsible card — the tool's name in sentence case, its arguments, its result — never as a lone spinner; a step that needs approval asks inline, under its own card.** A spinner asks for trust; a card lets the reader check what was done and catch it going wrong. A modal approval hides the card and the conversation the decision depends on. The approve button names the action and takes the brand action colour; reject is muted.
+### `patterns.one-voice` One voice, one vocabulary
 
-**Every AI statement opens one level down** to its reasoning, its sources, what would change it, and a way to ask about it — laid out as the evidence thread, never a paragraph. Confidence is phrased as how well the evidence supports the claim, never as a probability of an outcome. A suggestion arrives pre-filled where the work happens, with a one-line reason, editable before it runs; it never runs on its own.
+*Was patterns laws 2 and 23.*
 
-The conversation carries no avatar per message: the reader's turns sit right-aligned on a tint, the agent's run full width with no fill, because the agent's output is the content. AI output takes the colour guide's one AI mark, and every agent surface rests on the depth guide's one agent material. The panel is non-modal, so the reader keeps working beside it.
+**The product speaks with one voice chosen for its reader, from one perspective and with one noun for each kind of thing, and shifts only its tone with the moment: plain and direct when something failed or money is moving, warm only when something good is finished.**
 
-### 6. Live output separates the settled from the forming
+The voice is a decision, not a mood: who reads this, which words they already use, and how the product should leave them feeling — a bank's words carry steadiness, a game's carry play. Tone is the same voice in a different room: "Payment declined. Check the card's expiry date" and "You closed every task this week" can come from one product. What never changes is clarity.
 
-**A streaming state — a live transcript, an answer being generated — shows committed text in ink and the phrase still forming muted, with a caret; keeps the newest line in view under a top fade; and lets the reader scroll back without being dragged down.** Words that may still change shouldn't look final; ink that rewrites itself reads as a glitch. Follow the bottom while the reader is there; once they scroll up, stop following and offer "Jump to latest". Screen readers hear committed segments only.
+- **One noun per kind of thing**, everywhere — navigation, breadcrumbs, headings, rows, toasts, empty states — listed in `DESIGN.md` as the glossary. A synonym in one corner reads as a second kind of thing, and the reader wonders whether an "issue" here is a "task" everywhere else.
+- **Every word earns its place.** Read the line aloud; if a word can go, it goes.
+- **No cleverness on an action**: "Let's do it!" hides what the button does, where "Send" says it.
+- **Plain words for everyone**: no jargon the reader didn't bring, no gendered terms, no idioms that don't translate, and strings built whole so they can be translated.
+- **One perspective.** "Your" only where it tells two things apart ("Your tasks" beside "Team tasks"). Whether the product ever says "we" is the "we" in copy dial.
+- **Verbs that match the device**: "tap" on touch, "click" with a pointer, "select" or "choose" where both apply.
 
-**Paused means still** (motion law 1), and the paused state offers what the reader wants next — the text so far, Copy, Resume. One "working now" signal per screen; how a live control turns into Stop is the motion guide's.
+→ Voice and tone, the glossary, errors, flows and settings: `domains/patterns/copy.md`.
 
-→ Tool-call cards, inline approvals, the evidence thread, suggestions, conversation layout, follow-the-bottom and announcing: `domains/patterns/agents-and-live-states.md`
+### `patterns.destructive-looks-alike` Destructive actions look alike, and come last
 
-### 7. Dense tools are keyboard-first, and Escape closes one layer
+*Was patterns law 3.*
 
-**In a tool used all day, every frequent action has a key — ⌘K or Ctrl+K for a command palette, J and K to move through a list, a single key to filter, Enter to send and Shift+Enter for a new line — and Escape closes only the innermost layer.** The pointer is the slow path for an action repeated a hundred times a day, and an Escape that closes the dialog and the panel under it throws away context. Single-letter keys never fire while focus is in a text field. **Every drag has a keyboard path** ("Move to…" in the row menu), so dragging is a shortcut, never the only way. A shortcut is shown where its action lives — menu item, tooltip, palette — from one map recorded in `DESIGN.md`.
+**Every action that destroys data or ends the session takes one treatment and one place, is never the default nor beside the item used most, and nothing that isn't destructive borrows its look.**
 
-### 8. Few choices up front; the rest one step away
+Position and treatment are recognised before words are read; when delete has a bin, clear has none and sign out sits mid-menu, the reader learns three severities that don't exist. This is **similarity** — things that look alike are read as one kind — and **serial position**: the first and last items of a list are the ones remembered, so the end of a menu is a place readers learn to find, and to avoid. Such an action is never the default focus, never the primary button of a dialog that isn't about it, and never in the corner a hurried flick lands in (`layout.actions-sit-where-the-eye-is`).
 
-**A launcher offers only the choices the task has, and a toolbar or a long list holds back what isn't needed every time.** Every option on the path of the most frequent action is something to read before starting: a record launcher asks one question with two answers — which project, or a personal note — not a form. Toolbar filters are icons with tooltips, not a text label on every control. A long admin list groups into collapsed bars, closed by default, each with a summary of what the reader would open it to check ("Admins · 3 of 12 with access"), and a search opens every group it matches.
+The reverse holds too: a recording or live state is not danger (`color.status-hues-mean-status`), and a cancel button is not destructive.
 
-**Hick's law** is why, and **progressive disclosure** the cure — the common path visible, the rest one step away (layout law 11 keeps it in the markup). By **Miller's law**, chunk long lists and long strings — three groups of four nav items, `4242 4242 4242 4242` — but don't treat "seven" as a cap that cuts what the product needs.
+→ Which actions count, where each sits and how a destructive row is coloured: `domains/patterns/dialogs-and-destructive.md`.
 
-### 9. An empty state offers the first action
+### `patterns.confirmation-states-the-loss` A confirmation says what is lost, and asks in proportion
 
-**Where the user's own data is empty, say in one line what goes here and offer the one action that creates the first item — never "No items found."** "No … found" reports a failure and sends the reader looking for the create button elsewhere. Empty because filtered is a different state: name the filter and offer to clear it. Owner-curated collections don't get an empty state at all; they disappear (layout law 10). → Empty-state copy: `domains/patterns/copy.md`
+*Was patterns law 4.*
 
-### 10. Work is shown the way it moves
+**A confirmation states in plain words what will be lost and asks for proof of intent in proportion to the loss — none for what can be undone, which acts at once and offers Undo — and every confirmation in the product asks the same way.**
 
-**Items that move through stages get a board whose columns run in the order work moves, each headed by its status glyph; items placed in time get a week board with Week, 3 days and Day spans; the list stays as the second view of the same items.** The board makes the state of the work the layout; a list makes it a column to sort by. Both share data, filters and rows (layout law 8).
+Proof runs from nothing for the reversible to a typed word for a project, an account or a workspace, and it escalates on what is lost, not on how serious the screen looks: a bulk delete of two hundred rows deserves more than a delete of one empty project. A confirmation in front of every reversible action trains the reader to click through dialogs, which is how the dangerous one gets clicked through too. The Undo rides in a toast only where the change took its item out of view (`patterns.interrupt-by-urgency`); a change still in view is undone where it happened — moved back, toggled back, or by the product's undo shortcut — so the offer is the control itself. Deleting a project and deleting an account read the same, in the system's one dialog (`depth.level-follows-behaviour`).
 
-Whether the view and span are remembered is layout law 9; list each page that remembers under `## Patterns`. Status changes by drag (law 11) and by the keyboard path (law 7).
+→ The proof scale, the type-to-confirm dialog and Undo: `domains/patterns/dialogs-and-destructive.md`.
 
-### 11. A move happens now and rolls back visibly
+### `patterns.agent-shows-its-work` An agent's work can be checked where it appears
 
-**A drag, toggle, rename or reorder updates the screen at once, saves in the background, and on failure puts the item back where it was with a toast that says what failed and offers Retry.** Waiting on the network for a move the reader can already see makes every action feel broken. The rollback has to be seen: a card that silently snaps back reads as a missed drop, and one that silently stays reads as saved. Keep the previous state until the save confirms, and drop responses older than the latest change. **Not for the irreversible** (law 4) **or for results the server decides** — sending, paying, anything another person sees at once.
+*Was patterns law 5.*
 
-→ Board and list, remembered views, rollback code, the shortcut map, launchers and grouped lists: `domains/patterns/collections-and-dashboards.md`
+**Whatever an agent does or claims can be checked where it appears: each action it takes is shown as it happens, each statement opens to its reasoning and evidence, a step that changes something outside the conversation waits for approval beside it, and nothing it suggests runs until the reader accepts it.**
 
-### 12. A dashboard opens on the reader's turn, then overview, trends and action items, from one pipeline
+A spinner asks for trust; a visible step lets the reader check what was done and catch it going wrong. An approval in a modal hides the step and the conversation the decision depends on. A statement that can't be opened asks to be believed, and a confidence given as a probability of an outcome asks the same thing in numbers; one phrased as how well the evidence supports the claim can be weighed. A suggestion that runs on its own has stopped being a suggestion.
 
-**A screen opens on the one item waiting on the reader — a "your turn" hero — and the action that moves it; then it answers three questions in order — where things stand (overview), which way they're moving (trends), what else needs the reader (the remaining action items) — and drops anything nobody acts on.** A recent-activity feed nobody clicks is a column of noise next to the items that need a decision. **Wireframe it first and share the wireframe**: arguing about boxes is cheaper than arguing about a built page. A long page is fine, as long as the essentials and action items sit above the fold and what scrolls is detail; a page that hides what needs action to stay short is not. **A scoped overview runs the global overview's pipeline with its sources filtered**, never a parallel query, so the two can't disagree. Figures under a header can double as the table's filters (stat rows: layout law 3; figure colours: the colour guide). A panel the product or its brief requires stays; make it earn its place, don't cut it (`commands/refine.md`).
+→ Tool calls, approvals, the evidence thread, suggestions, the AI mark, the composer and live output: `domains/patterns/agents-and-drafting.md`. The agent's material: `depth.agent-has-one-material`.
 
-### 13. A form leads with the field that decides the rest
+### `patterns.reachable-without-a-pointer` Every action has a path without the pointer
 
-**The field whose answer changes what follows comes first and full width — a category before the free text — and every field has its label above, its hint below, and its error in the hint's place.** Asking for the free text first makes the reader write before they know what kind of thing they're writing, then reshuffles the form under them. An error replaces the hint rather than adding a line, so nothing jumps; a failure of the whole form is one line with an icon above the button; the one primary button reads the verb.
+*Was patterns law 7.*
 
-**A sign-in screen is a form with nothing else**: unboxed in its own column of about 360px — title, one muted line, fields, one brand button — with an art panel taking the other half from a wide breakpoint, and the form alone on a phone. List the auth routes as an `expressive` area in `DESIGN.md`'s `## Profile`, since that is the only place the art may move; elsewhere it holds one still frame (the panel: the depth guide's art-panel recipe; its motion: the motion guide's ambient class; 16px inputs on phones: the type guide).
+**Every action has a path that needs no pointer: a drag has a menu path beside it, dismissing closes only the innermost layer, and a single-key shortcut never fires while the reader is typing.**
 
-→ The confirmation dialog, undo toasts, field anatomy and the sign-in layout in code: `domains/patterns/actions-and-forms.md`
+Dragging is a shortcut, never the only way: a card that only moves by drag can't be moved by keyboard, switch access or a shaky hand, so "Move to…" sits in its menu. An Escape that closes the dialog and the panel under it throws away context the reader meant to keep. A single-letter shortcut that fires inside a text field types a command into the reader's sentence.
 
-### 14. Every element keeps the promise its form makes
+How much of the product runs on keys is the keyboard dial: in a tool used all day, every frequent action has a key, because the pointer is the slow path for an action repeated a hundred times. Under every preset the floor holds: everything reachable in order by keyboard, and one layer closed at a time.
 
-**What an element looks like says what it does, and it does that: a play icon opens a video, a link goes somewhere, and anything that doesn't act doesn't react.** Landing pages and articles are where these promises break, because they are built to look a certain way before anyone decides what each piece does, and a reader who clicks a dead logo or a silent play icon stops trusting the rest. A logo that isn't a link takes no hover state; an email address is a `mailto:` link; "Copy link" is a button, not a link to the page already open; link text names its destination ("Pricing", not "Learn more"). A call to action names what happens next — "Start free", "Book a demo" — so two on one page can't be mistaken for each other, as "Get started" beside "Start free" can. A subscribe or sign-up field has a visible label and says what will arrive and how often.
+→ The shortcut map and where shortcuts are shown: `domains/patterns/shell.md`. On the web, the key handler and the layer stack: `reference/web/patterns/shell.md`.
 
-**Conventions are promises too** (Jakob's law): the logo goes home, search sits behind ⌘K or a magnifier, the account is at the end of the navigation, a link is underlined or obviously a link. Break a convention only for a gain the reader will feel on first use, and never for novelty alone.
+### `patterns.few-choices-up-front` Few choices up front; the rest one step away
 
-→ Calls to action, link text and sign-up lines: `domains/patterns/copy.md`
+*Was patterns law 8.*
 
-### 15. Every action answers at once, and anything slow says what it's doing
+**The path of the most frequent action offers only the choices the task has, what isn't needed every time sits one step away, and long lists and long strings are chunked without capping what the product needs.**
 
-**An input is acknowledged within 100ms — a press state, a toggle flipping, a row moving — and any result that takes longer than about 400ms shows what is happening in the place it was asked for.** 400ms is the Doherty threshold. The acknowledgement is instant and local (press feedback is the motion guide's), the slow part runs in the background where it can (law 11), and the wait is honest where it can't, its form set by how long it runs (→ `domains/patterns/actions-and-forms.md`, pending states).
+**Hick's law** is why: every option on the path is something to read before starting. **Progressive disclosure** is the cure — the common path visible, the rest one step away, and still in the document (`layout.collapsed-content-stays`). By **Miller's law**, chunk long lists and long strings — three groups of four navigation items, a card number in groups of four — but don't treat "seven" as a cap that cuts what the product needs.
+
+→ Creating from a name: `domains/patterns/forms-and-onboarding.md`. Long lists in summarised groups: `domains/patterns/lists-and-tables.md`. The toolbar: `domains/patterns/filters-and-toolbars.md`.
+
+### `patterns.nothing-shown-done-early` Nothing is shown done before it is
+
+*Was patterns law 11.*
+
+**A change the reader can watch — a move, a toggle, a rename, a reorder — may show at once and save behind it, but if the save fails it goes back where the reader can see it, saying what failed and offering a retry; anything irreversible, decided by the server, or seen at once by another person shows only once it is true.**
+
+Waiting on the network for a move the reader can already see makes every action feel broken, so the screen moves now and the save runs in the background, with nothing disabled while it does. The rollback has to be seen: a card that silently snaps back reads as a missed drop, and one that silently stays reads as saved. It travels back the way it came (`motion.identity-travels`). Keep the previous state until the save confirms, and when two changes race, only the newest one's failure rolls back.
+
+Not for sends, payments, invitations or deletes without Undo: a message shown as sent that wasn't is worse than a wait. How often a preset shows changes ahead of the save is the optimistic updates dial.
+
+→ On the web, the rollback in code: `reference/web/patterns/lists-and-tables.md`.
+
+### `patterns.form-keeps-its-promise` Every element keeps the promise its form makes
+
+*Was patterns law 14.*
+
+**What an element looks like says what it does, and it does that: anything that looks as if it acts, acts; anything that doesn't act doesn't react; and a convention is broken only for a gain the reader will feel on first use.**
+
+A play icon opens a video, a link goes somewhere, a logo that isn't a link takes no hover state, an email address opens a message, and "Copy link" is a button, not a link to the page already open. Landing pages and articles are where these promises break, because they are built to look a certain way before anyone decides what each piece does, and a reader who clicks a dead logo or a silent play icon stops trusting the rest. A control that can't act yet is removed, or says why it can't (`color.disabled-means-unavailable`).
+
+**Conventions are promises too** (Jakob's law): the logo goes home, search sits behind the palette key or a magnifier, the account is at the end of the navigation, a link is underlined or obviously a link, and a platform's own controls behave as that platform's do. Break one only for a gain the reader feels on first use, never for novelty.
+
+→ Calls to action, link text and sign-up lines: `domains/patterns/copy.md`.
+
+### `patterns.slow-work-says-so` Slow work says what it's doing, where it was asked
+
+*Was patterns law 15.*
+
+**Every action is acknowledged where it was taken, anything slower than the reader will wait for without wondering shows what is happening in the place it was asked for, and the result appears there too.**
+
+The acknowledgement is the press itself, and motion's: feedback starts on the input (`motion.never-waits`). What this law adds is the wait. Past the Doherty threshold the reader starts to wonder, so the slow part runs in the background where it can (`patterns.nothing-shown-done-early`), and where it can't, the wait is honest, its form set by how long it runs (the waits dial).
 
 **The loop closes where it opened**: the result appears where the action was taken, and what changed is visible without reading a toast. A save that succeeds silently, a filter that applies off screen, or an error reported in a corner the reader isn't looking at breaks the loop, and readers repeat the action to find out what happened.
 
-### 16. Input is forgiving, and the product does the remembering
+→ The wait by its length: `domains/patterns/states-and-notifications.md`. On the web: `reference/web/patterns/states-and-notifications.md`.
 
-**Accept what people type in any reasonable form and store one canonical form; show choices rather than ask for things from memory; and let the product carry the complexity the reader would otherwise carry.** Three laws meet here:
+### `patterns.input-is-forgiving` Input is forgiving, and the product does the remembering
+
+*Was patterns law 16.*
+
+**Input in any reasonable form is accepted and stored in one canonical form, choices are shown rather than asked for from memory, and the product never asks for what it already knows.**
+
+Three laws meet here:
 
 - **Postel's law** — spaces, dashes, case and a trailing space are valid input, normalised, never rejected for format. Errors are for what's actually wrong, and say how to fix it.
-- **Recognition over recall** — recent and frequent items lead a picker; a command palette lists what it can do before the reader types; labels stay visible above fields; a filter shows its current value, not just its name.
-- **Tesler's law** — default to the likely answer, infer what can be inferred, and never ask for what the product already knows.
+- **Recognition over recall** — recent and frequent items lead a picker; a command palette lists what it can do before the reader types; labels stay visible above fields, and a placeholder is never the only label; a filter shows its current value, not just its name.
+- **Tesler's law** — default to the likely answer, infer what can be inferred, and let the product carry the complexity the reader would otherwise carry.
 
-### 17. A flow shows how near the end is, and the end is designed
+→ Normalising input and field anatomy: `domains/patterns/forms-and-onboarding.md`. Error copy: `domains/patterns/copy.md`.
 
-**A task of several steps shows where the reader is and how much is left, and its last screen is built as carefully as its first.** A visible count pulls the reader through (the goal-gradient effect), and the end is what is remembered (the peak-end rule): it says what happened in the product's nouns, shows the result, and offers the next action. A failure at the peak — a payment declined, an upload lost — gets the most careful copy in the product, never a code.
+### `patterns.flow-shows-the-end` A flow shows how near the end is, and the end is designed
 
-→ Pending states, skeletons, forgiving inputs and progress in code: `domains/patterns/actions-and-forms.md`
+*Was patterns law 17.*
 
-### 18. A hand-off names who it waits on
+**A task of several steps shows where the reader is and how much is left, and its last screen, success or failure, is built as carefully as its first.**
 
-**When work passes to another person or role, the item names who it waits on and what they must do — "Waiting on Priya to approve the budget" — so no flow looks stuck.** An item that only says "Pending" leaves both sides wondering whether it's theirs. The person it waits on sees it as their turn (law 12).
+A visible count pulls the reader through (the goal-gradient effect), and the end is what is remembered (the peak-end rule): it says what happened in the product's nouns, shows the result, and offers the next action. A failure at the peak — a payment declined, an upload lost — gets the most careful copy in the product, never a code.
 
-### 19. A greeting briefs
+→ Progress through a flow and its end: `domains/patterns/forms-and-onboarding.md`. Flow words: `domains/patterns/copy.md`.
 
-**A page greeting states the count that needs the reader today — "3 tasks need you, 1 overdue" — with the problem figure in its status colour; a greeting that says nothing is cut.** "Good morning, Sam" alone takes the best line on the screen and spends it on nothing (figure colours: the colour guide).
+### `patterns.handoff-names-who` A hand-off names who it waits on
 
-### 20. Setup is one path
+*Was patterns law 18.*
 
-**First-time setup is one list of what to set up, the required apart from the helpful, never two parallel systems; every step can be skipped or left for later.** Afterwards the product says what's left in a quiet place and offers Resume. Entry asks only what the product can't work without, and the rest is asked in context, when it's needed. Sign-in lands on home.
+**When work passes to another person or role, the item names who it waits on and what they must do, and the person it waits on sees it as their turn.**
 
-### 21. Each fact once
+"Waiting on Priya to approve the budget" leaves nobody wondering; an item that only says "Pending" or "In review" leaves both sides wondering whether it's theirs, and a flow that doesn't say looks stuck. On the waiting person's screens the item is "your turn", which is the one thing a dashboard opens on (`domains/patterns/dashboards.md`).
 
-**A number or sentence appears once, where it is acted on.** Cut tags true of every row, marketing subtitles, sub-lines restating a figure, hash IDs under titles, and AI marks on everything: each repeat is one more thing to read before the reader finds what changed.
+### `patterns.each-fact-once` Each fact once
 
-### 22. Status that doesn't block goes to one attention list
+*Was patterns law 21.*
 
-**Status that doesn't block the current task goes to one attention list — a bell in the top bar — holding only items that need the reader; its dot takes the danger colour only when one is critical.** A banner is reserved for a state that blocks the whole screen. Banners stacked for every notice push the work down and teach the reader to ignore the one that matters.
+**A number or sentence appears once, where it is acted on.**
 
-### 23. One voice, a tone for the moment, in words anyone can read
+Each repeat is one more thing to read before the reader finds what changed, and makes the screen look generated rather than designed. A value shared by every row is said once, above them. What to cut: `domains/patterns/copy.md` and `domains/patterns/lists-and-tables.md`.
 
-**The product speaks with one voice, chosen for its reader, and shifts its tone with the moment: plain and direct when something failed or money is moving, warm only when something good is finished.** The voice is a decision, not a mood: who reads this, which words they already use (the glossary in law 2), and how the product should leave them feeling — a bank's words carry steadiness, a game's carry play. Tone is the same voice in a different room: "Payment declined. Check the card's expiry date" and "You closed every task this week" can come from one product. What never changes is clarity. **Every word earns its place** — read the line aloud; if a word can go, it goes. **No cleverness on an action**: "Let's do it!" hides what the button does, where "Send" says it. **Plain words for everyone**: no jargon the reader didn't bring, no gendered terms, no idioms that don't translate, and strings built whole so they can be translated. **"Your" only where it disambiguates, one perspective throughout, and never "we"** — a reader can't tell who "we" is, least of all in an error. **Verbs that match the device**: "tap" on touch, "click" with a pointer, "select" or "choose" where both apply.
+### `patterns.interrupt-by-urgency` A message interrupts only as much as it must
 
-→ Voice and tone, plain and translatable words, flow labels, field hints, settings and delivery: `domains/patterns/copy.md`
+*Was patterns law 22.*
+
+**A message is delivered as loudly as its urgency and no louder — beside what it is about, as a passing note only for what the reader can't see happen, as a question that stops the work only when it can't wait — and status that doesn't block the current task goes to one place for attention, never a banner.**
+
+A banner stacked for every notice pushes the work down and teaches the reader to ignore the one that matters, so a banner is kept for a state that blocks the whole screen. A dialog for what could have been a line spends attention on nothing, and so does a toast for what the reader watched happen. What they can't see happen is work finished or failed out of their view — in the background, on another page — and a change that took its item out of view, whose note carries the Undo; a change they watched, its item still in view, needs no note. A failure of something they waited on is reported where they asked, not in a note (`patterns.slow-work-says-so`). The place for attention is one place, because two split one queue in two; it holds only what needs the reader, and calls for them loudly only when something is critical.
+
+→ Where each message goes, toasts and the attention list: `domains/patterns/states-and-notifications.md`.
 
 ## Dials
 
 | Dial | editorial | product | expressive |
 |---|---|---|---|
-| Label length | 1–3 words | 1–2 words, verb first | A call to action may run to a short phrase |
-| Keyboard | Tab order, skip link, Escape | Palette, list movement, single-key actions, shown in menus | Tab order and Escape |
-| View memory | Reset on arrival | Remembered per page on daily working pages (layout law 9) | Reset on arrival |
-| Optimistic updates | Rare | Default for moves, toggles, renames, reorders | Rare |
-| Proof of intent for large deletes | Typed word | Typed word | Typed word |
-| Empty-state copy | One sentence and the action | One line and the action | A headline, a line and the action |
-| Tone at rest | Plain, close to the reading | Plain and brief; warmth only at finished work | The brand's voice, still plain on errors and payments |
-| Agent steps | Collapsed to one line each | Collapsed when done; running and failed steps open | Collapsed to one line each |
+| Label length | 1–3 words | 1–2 words, verb first | A call to action may run to a short phrase (was patterns law 1) |
+| Keyboard | Keyboard order, skip link, Escape | Palette, list movement, single-key actions, shown in menus | Keyboard order and Escape (was patterns law 7) |
+| View memory | Reset on arrival | Remembered per page on pages worked daily (`domains/patterns/lists-and-tables.md`) | Reset on arrival |
+| Optimistic updates | Rare | Default for moves, toggles, renames, reorders | Rare (was patterns law 11) |
+| Undo window | 5–8s | 5–8s | 5–8s |
+| Waits | as product | Acknowledged on input; a pending label from ≈ 400ms; a skeleton from ≈ 1s, held at least ≈ 300ms once shown; progress with Cancel past ≈ 10s | as product (was patterns law 15) |
+| Empty-state copy | One sentence and the action | One line and the action | A headline, a line and the action (was patterns law 9) |
+| Empty-state glyph | Optional | A large tile on a page that is empty, a compact one in an empty section | An illustration allowed; the action still required |
+| Tone at rest | Plain, close to the reading | Plain and brief; warmth only at finished work | The brand's voice, still plain on errors and payments (was patterns law 23) |
+| "We" in copy | Never | Never | Never (was patterns law 23) |
+| Agent steps | Finished steps collapsed to one line each | Finished steps collapsed to their header | Finished steps collapsed to one line each |
+| Conversation layout | as product | No avatar per message; the reader's turns at the end edge on a light tint, at most about two-thirds of the panel; the agent's full width with no fill | as product (was patterns law 5) |
 | Toasts | Failures and Undo only | Failures, Undo, and results off screen | Failures and Undo only |
+| Toast position | Bottom centre, under the reading column | Bottom end corner — bottom right in a left-to-right script — clear of the sidebar | Bottom centre |
+| Toast dismiss | as product | ≈ 5s, paused while hovered or focused; with Undo, the undo window; a failure stays until acted on or closed | as product |
+| Filter controls | Text labels | Text labels; icons with tooltips are an optional change on a plan | Text labels (was patterns law 8) |
+| Sign-in surface | The page, no card | The page, no card; a card is an optional change on a plan | The page or a card |
+| Sign-in column width | ≈ 360px | ≈ 360px | ≈ 360px |
+| Figures | `layout.content-on-the-page` | as editorial; where a table sits below, its figures filter it (`domains/patterns/dashboards.md`) | as editorial |
+| Sidebar row height | — | ≈ 30px | — |
+| Header bar height | — | ≈ 44px | — |
+| Header-bar title | — | the nav size; any ladder size up to 24px; above 24px is a recorded override | — |
+| Table row / group bar height | ≈ 44px / — | ≈ 44px / ≈ 36px | as editorial |
+| Table paging | None; a short list shows whole | ≈ 10 rows a page | None |
+| Calendar spans | — | Week, 3 days, Day | — (was patterns law 10) |
+| Room for translation | Strings 30–40% longer fit | as editorial | as editorial |
+
+**Chosen once.** Good products go both ways on these, so no preset has a default: `init` asks, and `DESIGN.md` records the answer.
+
+| Choose at init | Options | From |
+|---|---|---|
+| Shell | a sidebar holding every destination · a slim top bar for product-wide pages, with a column per object holding its sections (`domains/patterns/shell.md`) | new |
+| Page actions | at the end of the header bar, as quiet buttons · in the heading row of the section they act on, the header bar keeping the breadcrumb and at most one primary (`domains/patterns/shell.md`) | new |
+| First view of a list | a table, other views behind a toggle · the view the content's shape suggests (`domains/patterns/lists-and-tables.md`) | (was patterns law 10) |
+| Selected segment | a raised segment on a recessed track · a brand tint, as the current item takes (`domains/patterns/filters-and-toolbars.md`) | new |
+| Unread mark | a dot in the brand colour · a count in a neutral pill · a dot in ink (`domains/patterns/states-and-notifications.md`) | new |
+| Table header style (`table.style`) | framed · group bar · unframed (`domains/patterns/lists-and-tables.md`) | new |
+| Dashboard shape | figures with their context, for a reader watching outcomes · status grouped by object, for an operator working many objects (`domains/patterns/dashboards.md`) | (was patterns law 12) |
+| Secondary button | flat grey, no edge · bordered (`domains/patterns/forms-and-onboarding.md`) | new |
+| Field | a grey well, no border · a bordered field (`domains/patterns/forms-and-onboarding.md`) | new |
+| Sign-in art | none · art generated in the brand's colours · a photograph · a gradient wash (`domains/patterns/forms-and-onboarding.md`) | (was patterns law 13) |
+| Status groups on a timeline | neutral group rows with a count, the status colour on the items · group rows tinted by their status (`domains/patterns/timelines-and-calendars.md`) | new |
+| What a chronology spans | the whole arc — the last thing done, what is overdue, what is next and the key points between · from now to the next action items (`domains/patterns/timelines-and-calendars.md`) | new |
+
+How a status is marked is chosen once too, as the colour guide's `status.marker`; `domains/patterns/states-and-notifications.md` applies it.
 
 The `glass` preset carries no pattern dials; take them from the preset nearest the reader.
 
-**Keyboard.** Product readers repeat; editorial and expressive readers arrive, read and leave, so a palette there is a feature nobody discovers. Every preset keeps the floor: everything reachable by Tab, Escape closing one layer.
+**Keyboard.** Product readers repeat; editorial and expressive readers arrive, read and leave, so a palette there is a feature nobody discovers. Every preset keeps the floor of `patterns.reachable-without-a-pointer`.
 
-**Toasts.** A toast confirms what the reader can't see happen. A move they watched needs none; a save that failed, an undo window, or a result on another page does.
+**Waits.** 400ms is the Doherty threshold, past which a reader starts to wonder whether anything happened. Each form shows only once its threshold passes, so a fast response never flashes it, and a skeleton once shown stays long enough not to flicker twice.
 
-## Iterating on feedback
+**Toasts.** Which toasts appear at all is `patterns.interrupt-by-urgency`'s; the dial picks which of those a preset sends. An editorial or expressive reader isn't running work in the background, so a result off screen is rare enough to need no note of its own.
 
-Most product feedback is one step: "one step lighter", "25% smaller", "to 16px". Make exactly that change, at the size asked, sweep everywhere the rule reaches and report what moved, then record it under `## Decisions` (→ `domains/patterns/iteration.md`: the step table, the sweep, wireframes, references and the preview harness).
+**Toast position and dismiss.** Starting points, not checks: an existing design's values stay unless the user asks. In a product the start side holds the sidebar and the work, so the toast takes the far corner; on an editorial or expressive page it sits under the centred column it belongs to. On a phone it is bottom centre at every preset, the page's width less its gutters, above any bottom bar. Several stack, the newest nearest the edge. Five seconds reads a short sentence and its action twice; the pause on hover and focus is there because a note that leaves while the reader is reaching for its action breaks the action. A failure doesn't time out: one that leaves unread is a failure nobody saw.
+
+**"We" in copy.** A product's errors and buttons speak from the reader's side, and "we" is nobody the reader can see. No preset uses it. A product that wants to speak as its makers on a brand page records that as a decision in `DESIGN.md`; an error or a payment never does. Quotations and the reader's own content are exempt.
+
+**Conversation layout.** Two speakers don't need faces to be told apart, and the agent's turns hold tables, cards and code that need the width. A product that names each speaker instead, or gives both turns a fill, records it: it is taste, offered on a plan as optional, never a fix.
+
+**Filter controls.** Filters keep their words: a row of icons asks the reader to hover each to learn what it filters. A product whose toolbar must fit beside its page actions on narrow screens may take icons with tooltips, each showing its active state; it is an optional change on a plan. A view toggle is a different control, with its own rule in `domains/patterns/filters-and-toolbars.md`.
+
+**Sign-in surface.** On a page holding nothing but a form, the page is the surface: a card round it is a box round nothing. A product that wants the card may have it; it is taste, never a fix.
+
+**Sizes.** The row, bar and paging values are where products have landed, and starting points for a new system, not checks; an existing design's values stay unless the user asks.
+
+## Building it for a project
+
+1. **Write the voice in a line**, and the glossary: one noun per kind of thing, in the reader's words (`patterns.one-voice`).
+2. **Ask the choices made once**, from the table above, and record the answers.
+3. **List the shared components by role** — button tiers, field, select, menu, dialog, table, group bar, marker, toast, empty state — one each (`patterns.one-role-one-style`).
+4. **List the destructive and session-ending actions**, where each sits, and the proof each asks (`domains/patterns/dialogs-and-destructive.md`).
+5. **Write the shortcut map** at the keyboard dial's depth (`domains/patterns/shell.md`).
+6. **List the pages that remember their view**, and the ones pinned to a default (`domains/patterns/lists-and-tables.md`).
+7. **Set the agent conventions**, if there is an agent: step cards, approvals, the evidence structure, the mark (`domains/patterns/agents-and-drafting.md`).
+8. **Write the setup list**, required apart from helpful (`domains/patterns/forms-and-onboarding.md`).
+9. **Wireframe each new page type** before building it, and show structural choices as concepts side by side (`system/iteration.md`).
 
 ## Auditing existing code
 
-| Law | Look for | Evidence |
-|---|---|---|
-| 1 | Title case labels, or labels typed in capitals; buttons that are sentences; "OK", "Yes", "Submit"; generated labels shown raw | Label, file, count |
-| 2 | Second lines built from event verbs; two nouns for one kind of thing | The template string; the noun pairs |
-| 3 | Destructive items with icons, mid-menu or styled differently from each other | Menu, item, treatment |
-| 4 | Bespoke confirm dialogs; `window.confirm`; Cancel focused for large deletes; no pending label; focus lost on close | Component, and which step is missing |
-| 5 | Spinners standing in for agent steps; approvals in modals; per-message avatars; AI statements with no way down to their reasoning; confidence as a percentage; suggestions that run on their own; AI marks on chrome or inside the agent material; agent surfaces in different materials | Component |
-| 6 | Interim text styled as final; auto-scroll that fights the reader; ambient motion while paused; interim text in a live region | Component and the behaviour |
-| 7 | Frequent actions with no key; drag with no keyboard path; Escape handlers that close more than one layer; single keys firing in inputs | Action, and its key or "none" |
-| 8 | Launchers with more than two or three choices; text-labelled filter rows; long flat admin lists | Screen, choice count |
-| 9 | "No … found" / "No … yet" on user data; empty states with no action | Route, and which case |
-| 10 | Status work with only a list; columns out of workflow order; view memory unrecorded | Page and view key |
-| 11 | Moves awaiting the server; silent rollbacks; optimistic sends or payments | Mutation and its failure path |
-| 12 | No "your turn" item at the top; action items below the fold; panels nobody acts on; scoped views with their own query | Panel; the two queries |
-| 13 | Free text before the field that decides it; errors added beside hints; several primary buttons | Form, field order |
-| 14 | Play icons with no video; hover on logos that aren't links; plain-text email addresses; copy controls built as links; "Learn more", "Click here", "Get started" beside a second call to action; sign-up fields with a placeholder for a label or no line on what arrives; conventions broken for novelty — a logo that doesn't go home, search hidden in a menu | Element, and what it promises against what it does |
-| 15 | Async actions with no pending label; centred spinners over blank regions; long jobs with no progress or cancel; results shown away from where they were asked for; silent saves | Action, its wait, and what the reader sees meanwhile |
-| 16 | Inputs that reject spaces, dashes, case or a trailing space; placeholders as labels; pickers with no recent items; questions the product could answer itself | Field, the input it rejects or the question it needn't ask |
-| 17 | Multi-step flows with no position or count; a last screen that says only "Success" or "Done"; failure copy with a code and no next step | Flow, step, and its end state |
-| 18 | Hand-offs shown as a bare "Pending" or "In review"; a role switch shipped to readers | Item, and who it waits on |
-| 19 | Greetings with no count; problem figures in ink | Route, the greeting |
-| 20 | Two setup systems; steps that can't be skipped; entry forms asking what could wait; sign-in landing anywhere but home | Flow, step |
-| 21 | A figure or sentence shown twice; tags on every row; marketing subtitles in product screens; hash IDs under titles | The repeat, and both places |
-| 22 | Non-blocking status as banners; several notification places; a red dot with nothing critical | Notice, where it sits |
-| 23 | Errors with "Oops", "Uh-oh", "Whoops" or "we"; cute labels on actions ("Let's go!", "Yes please"); "Your" on every nav item; "click" in a touch layout; strings concatenated from fragments; jargon the reader didn't bring; two voices on one screen | String, and the line it should be |
+Collect evidence per law, then audit each screen against the checklist of its pattern file. Evidence per law:
 
-Click through every flow once with the keyboard alone, and once with the network throttled to failure.
+- **`patterns.one-role-one-style`.** Each role's computed size, weight, padding, corner and behaviour across every route and portal; two components for one role; a fix present on some screens and not others.
+- **`patterns.labels-name-the-action`.** Labels in title case or typed in capitals; buttons that are sentences; "OK", "Yes", "Submit"; generated labels shown raw; two capitalisations in one kind of element.
+- **`patterns.one-voice`.** Two nouns for one kind of thing; errors with "Oops", "Uh-oh", "Whoops" or "we"; cute action labels ("Let's go!", "Yes please"); "Your" on every navigation item; "click" in a touch layout; strings concatenated from fragments; jargon the reader didn't bring; two voices on one screen.
+- **`patterns.destructive-looks-alike`.** Destructive items with icons, mid-menu, default-focused or styled differently from each other; live states in danger.
+- **`patterns.confirmation-states-the-loss`.** Bespoke confirm dialogs; the platform's bare confirm; confirms in front of reversible actions; large deletes with no typed word; bodies that don't say what is lost.
+- **`patterns.agent-shows-its-work`.** Spinners standing in for agent steps; approvals in modals; AI statements with no way down to their reasoning; confidence as a percentage; suggestions that run on their own.
+- **`patterns.reachable-without-a-pointer`.** Drags with no menu path; Escape handlers that close more than one layer; single keys firing in inputs; frequent actions with no key where the dial asks for one.
+- **`patterns.few-choices-up-front`.** Launchers with more than two or three choices; long flat lists; long strings unchunked.
+- **`patterns.nothing-shown-done-early`.** Moves awaiting the server; silent rollbacks; optimistic sends, payments or invitations; boards disabled while saving.
+- **`patterns.form-keeps-its-promise`.** Play icons with no video; hover on logos that aren't links; plain-text email addresses; copy controls built as links; dead controls; conventions broken for novelty — a logo that doesn't go home, search hidden in a menu.
+- **`patterns.slow-work-says-so`.** Async actions with no pending state; centred spinners over blank regions; long jobs with no progress or Cancel; results shown away from where they were asked for; silent saves.
+- **`patterns.input-is-forgiving`.** Inputs that reject spaces, dashes, case or a trailing space; placeholders as labels; pickers with no recent items; questions the product could answer itself.
+- **`patterns.flow-shows-the-end`.** Multi-step flows with no position or count; a last screen that says only "Success" or "Done"; failure copy with a code and no next step.
+- **`patterns.handoff-names-who`.** Hand-offs shown as a bare "Pending" or "In review".
+- **`patterns.each-fact-once`.** A figure or sentence shown twice; tags on every row; marketing subtitles in product screens; hash identifiers under titles.
+- **`patterns.interrupt-by-urgency`.** Non-blocking status as banners; several notification places; dialogs for what could be a line; toasts for moves the reader watched; a red dot with nothing critical.
+
+Click through every flow once with the keyboard alone, and once with the network throttled to failure. Feedback rounds, the sweep after a change and the decision log: `system/iteration.md`.
 
 ## Writing back to DESIGN.md
 
-- **`## Patterns`**: the voice in a line, and how the tone shifts (errors, payments, finished work); the product's nouns, one per kind of thing; the second-line formula; the destructive items and the proof each needs; the shortcut map; which pages remember their view and which default wins; the agent-step conventions; the setup list, required apart from helpful.
+- **`## Patterns`**: the voice in a line, and how the tone shifts (errors, payments, finished work); the glossary, one noun per kind of thing; the row second-line formula; the destructive items and the proof each needs; the shortcut map; which pages remember their view and which are pinned; the agent-step conventions; the setup list, required apart from helpful; the answers to the choices made once.
+- **`## Components`**: one row per role, naming its one component (`patterns.one-role-one-style`).
+- **`## Decisions`**: a dial moved from the preset — icons for filters, a card round sign-in, "we" in a brand voice, a named chat layout — with its reason.
 
 ## Checklist
 
-- [ ] Large deletes show "Deleting…" and hold the dialog open until done.
-- [ ] Filtered-empty names the filter and offers to clear it.
-- [ ] Sends, payments and deletes are never optimistic.
-- [ ] A sign-in route whose art moves is listed as an `expressive` area.
-- [ ] Long lists and long strings are chunked.
-- [ ] No "we", no "Oops", no cute action labels; "your" only where it disambiguates; verbs match the device; strings are whole sentences ready for translation.
+- [ ] One component per role, one look and behaviour on every screen and portal.
+- [ ] Labels are the verb in the fewest words; confirm buttons repeat the verb; one case per kind of element.
+- [ ] One voice, one perspective, one noun per kind of thing; tone shifts with the moment.
+- [ ] Destructive actions share one treatment and place, are never the default, and nothing else borrows their look.
+- [ ] Confirmations say what is lost and ask in proportion; the reversible gets Undo.
+- [ ] An agent's actions, claims and suggestions can be checked where they appear; nothing runs unaccepted.
+- [ ] Every action has a path without the pointer; Escape closes one layer; no single key fires while typing.
+- [ ] Only the choices the task has, up front; the rest one step away; long lists and strings chunked.
+- [ ] Nothing shows done before it is; failed saves roll back visibly with a retry.
+- [ ] Every element does what its form promises; conventions kept.
+- [ ] Slow work says what it's doing where it was asked; results land there.
+- [ ] Input is forgiving; choices are shown; nothing asked that the product knows.
+- [ ] Flows show position and what's left; the end, success or failure, is designed.
+- [ ] Hand-offs name who they wait on.
+- [ ] Each fact appears once.
+- [ ] Messages interrupt only as much as they must; non-blocking status goes to one place.
