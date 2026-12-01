@@ -36,6 +36,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
+import { splitList } from "trykeyline/check/args";
 
 export const DEFAULTS = {
   maxClicks: 30,
@@ -47,21 +48,34 @@ export const DEFAULTS = {
 
 export const CHECKS = ["links", "clicks", "stuck", "back", "forms", "keyboard", "phone", "shift"];
 
-/** Words that mean an action can't be taken back, or costs money, or ends the session. */
+/**
+ * Words that mean an action can't be taken back, or costs money, or ends the
+ * session: in a control's own words, or in the URL it goes to.
+ */
 export const DESTRUCTIVE = /\b(delete|remove|destroy|erase|wipe|discard|deactivate|close account|cancel (?:my )?(?:subscription|plan|account)|pay|buy|purchase|checkout|check out|place order|unsubscribe|sign ?out|log ?out|logout|signout|revoke)\b/i;
-const DESTRUCTIVE_PATH = /(^|[/_-])(delete|remove|destroy|logout|log-out|signout|sign-out|unsubscribe|checkout|purchase|pay|revoke)([/_.-]|$)/i;
 
+/** Whether any of these words (a control's text, its label, the words round it) say it's destructive. */
 export function isDestructive(...texts) {
   return texts.some((t) => t && DESTRUCTIVE.test(String(t)));
 }
 
-export function isDestructivePath(url) {
+/**
+ * Whether going to a URL could be destructive: following `/logout` or
+ * `/projects/42/delete` with GET can do exactly that. The one test for every
+ * URL the smoke test might open, click or submit to. Its path, query and
+ * fragment are read as words (`/close-account`, `?action=remove`); so is its
+ * host when it's another site than `base`, as for a form that posts to
+ * checkout.stripe.com.
+ */
+export function isDestructivePath(url, base) {
+  let u;
   try {
-    const u = new URL(url, "http://x");
-    return DESTRUCTIVE_PATH.test(u.pathname) || DESTRUCTIVE_PATH.test(u.search);
+    u = new URL(url, base ?? "http://x");
   } catch {
     return false;
   }
+  const elsewhere = base && u.origin !== new URL(base).origin;
+  return isDestructive(`${elsewhere ? u.hostname : ""} ${u.pathname} ${u.search} ${u.hash}`.replace(/[^a-z0-9]+/gi, " "));
 }
 
 /** A host where writes may run: local, *.localhost, *.test, or one the config names. */
@@ -140,15 +154,26 @@ function validate(config, path) {
 
 /** Settings from defaults, then the config, then the command line. */
 export function settings(opts, config) {
-  const list = (v) => (v ? String(v).split(",").map((s) => s.trim()).filter(Boolean) : null);
-  const only = list(opts.only);
-  const skip = list(opts.skip) ?? [];
+  const only = opts.only ? splitList(opts.only) : null;
+  const skip = splitList(opts.skip);
   for (const c of [...(only ?? []), ...skip]) {
     if (!CHECKS.includes(c)) throw new Error(`no check called '${c}' — use ${CHECKS.join(", ")}`);
   }
-  const testHosts = [...(config.testHosts ?? []), ...(list(opts["test-host"]) ?? [])];
+  const testHosts = [...(config.testHosts ?? []), ...splitList(opts["test-host"])];
+  const chosen = new Set((only ?? CHECKS).filter((c) => !skip.includes(c)));
+  // Back is checked on the clicks that move. Asked for by name, it brings the clicks it needs;
+  // otherwise, with clicks skipped, it goes too, and the run says why.
+  const notes = [];
+  if (chosen.has("back") && !chosen.has("clicks")) {
+    if (only?.includes("back") && !skip.includes("clicks")) chosen.add("clicks");
+    else {
+      chosen.delete("back");
+      notes.push({ what: "the Back check", why: "it runs on the clicks that move, and clicks are skipped" });
+    }
+  }
   return {
-    checks: new Set((only ?? CHECKS).filter((c) => !skip.includes(c))),
+    checks: new Set(CHECKS.filter((c) => chosen.has(c))),
+    notes,
     maxClicks: Number(opts["max-clicks"] ?? config.maxClicks ?? DEFAULTS.maxClicks),
     quietMs: Number(opts["quiet-ms"] ?? config.quietMs ?? DEFAULTS.quietMs),
     stuckMs: Number(opts["stuck-ms"] ?? config.stuckMs ?? DEFAULTS.stuckMs),
@@ -171,8 +196,6 @@ export function policy({ base, testHosts = [], allowWrites = false }) {
   return {
     testHost: test,
     allowWrites,
-    mayWrite: test,
-    mayDestroy: test && allowWrites,
     /** Why an action is skipped, or null when it may run. */
     blocks({ write = false, destructive = false } = {}) {
       if (destructive && !test) return "it would change data, and this isn't a test host";

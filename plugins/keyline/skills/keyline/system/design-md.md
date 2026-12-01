@@ -6,17 +6,17 @@ It is written for two readers at once — a person skimming it to learn the syst
 
 ## Rules
 
-- **The project's names, always.** The `Name here` column holds whatever the codebase already calls the thing — a Tailwind class, a CSS custom property, a theme key, a component prop. The `Role` column holds the canonical role from `roles.md`. Never rename a project's tokens to match the canonical roles; the mapping is the whole point.
+- **The project's names, always.** The `Name here` column holds whatever the codebase already calls the thing — a Tailwind class, a CSS custom property, a theme key, a component prop. The `Role` column holds the canonical role from `roles.md`.
 - **Where the project has no name for a role it needs**, propose one in the project's existing naming style and mark it `proposed`. Detect the style from what's there — `--color-text-muted` implies `--color-text-<tier>`; `ink.soft` implies `ink.<adjective>`; a project with evocative names (`dek`, `keyline`, `whisper`) gets evocative proposals. Don't import a naming scheme the project doesn't use.
 - **Values as the code states them.** `14px`, `0.875rem`, `text-sm` — whichever the source uses, with the resolved pixel value in parentheses where it's a scale step or a unit conversion. A value that differs per theme gets a column per theme.
 - **Contrast is written down, not implied.** Every text tier carries its measured ratio against the surface it's checked on, per theme. Setup computes them with `scripts/contrast.mjs`.
-- **Leave out what isn't there.** No dark theme, no dark column. No prose, no `lead` row. An empty row reads as a requirement.
-- **Decisions carry a reason and a date.** Anything that moves a dial off its preset, or knowingly breaks a law, goes under `## Decisions`. A command that meets a decision respects it; a command that would break a law without one asks first and then records the answer here.
+- **Leave out what isn't there** (`roles.md`, rule 1). An empty row reads as a requirement.
+- **Decisions carry a reason and a date.** A dial the user chose to move off its preset, or a law they chose to break, goes under `## Decisions`. A dial the code breaks with no such choice is an open issue (`system/guide.md`, §5).
 - **Changes a law forced are recorded too.** A change made because of a law that a later session might undo — a white page replacing a grey one, a removed animation — goes under `## Decisions` marked *law*, so it isn't "fixed" back.
-- **The decisions log reads as the current state, not a diary.** Each entry is dated and marked by who decided — *user decision*, *client feedback*, or *law* — newest first. A new decision on a subject replaces the entry it supersedes rather than sitting below it; git history keeps the old one. A session reads the log before changing anything it covers, so a decided value isn't "fixed" back.
+- **A taste answer is a decision.** When the owner answers an optional change on a plan, yes or no, it goes under `## Decisions` as a *user decision* that names the change and its row in the taste table (`commands/plan.md`, **What's optional**), so a later plan can match it and stop offering it.
+- **The decisions log reads as the current state, not a diary.** Each entry is dated and marked by who decided — *user decision*, *client feedback*, or *law* — newest first. A new decision on a subject replaces the entry it supersedes rather than sitting below it; git history keeps the old one.
 - **The detector reads tables, not prose.** `scripts/check.mjs` takes the preset from the `Preset` row under `## Profile` (and turns the live guard off for a `| Guard | off |` row there — leave the row out to keep it on), durations from every table row under `## Motion` (the duration ladder and the named exemptions), and z-index values from `## Layout` rows whose role starts `z.` or whose `Name here` is a z utility. A value written only in a sentence, or only as `var(--…)`, is invisible to it, so these tables state values. **Every value in those tables is approved**, so record the ladder the code mostly uses, not every value it contains: a duration or z-index used once or twice, or a few ms from a neighbour, is an open issue to snap, not a rung. The detector warns when a `duration.*` role is no longer than the role for a smaller change.
 - **One component per job, and the table says which.** `## Components` names the component that does each job the product repeats — the button, the dialog, the card, the field — by role, file and export. The detector reads it: a new component built like a listed one, or a `<button>`, `<input>`, `<select>`, `<dialog>`, `<table>` (or `role="dialog"`, `"switch"`, `"menu"`, `"tooltip"`, `"tablist"`) styled by hand where a listed component does that job, is pointed back at the listed one. List only components that exist; a job with none is left out, not `proposed`.
-- **Findings are not fixes.** Setup lists what violates a law under `## Open issues` and leaves the code alone unless asked. The list is how a later session knows what's known.
 
 ## Template
 
@@ -134,6 +134,8 @@ Plus springs by character, and the reduced-motion policy in one sentence.
 
 ## Decisions
 
+- YYYY-MM-DD — Panels flat, no shadow: offered as optional, and chosen. (User decision; taste, surface treatment.)
+- YYYY-MM-DD — The current nav item keeps its weight, not a tint: offered as optional, and turned down. (User decision; taste, how the current item is marked.)
 - YYYY-MM-DD — Card titles at 500, not 600: they read heavy beside the pane title. (User decision; the type guide dial.)
 - YYYY-MM-DD — Three weights, not two: the billing screens need a 600 heading weight above the 500 that lifts lines inside rows. (Client feedback; the type guide dial override.)
 - YYYY-MM-DD — Page on white `surface.page`, not the grey `bg-neutral-50`: the text tiers failed against the grey. (Law; the colour guide.)
@@ -142,7 +144,3 @@ Plus springs by character, and the reduced-motion policy in one sentence.
 
 - `text.tertiary` (`--ink-faint`) is 3.1:1 on `surface.subtle` in light — fails 4.5:1. Used in 14 files.
 ````
-
-## When the file already exists
-
-Read it first; never regenerate over it. Setup's job on a second run is to **reconcile**: re-scan, show what drifted (a token added, a value changed, an issue fixed), and propose edits to the file — keeping every `Decisions` entry and every name the user chose, even where the scan would have proposed something else.

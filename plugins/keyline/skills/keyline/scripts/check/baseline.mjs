@@ -10,8 +10,9 @@
  * A finding is matched by a fingerprint of its rule, its file and the text of
  * its line (trimmed, whitespace collapsed), never its line number, so code
  * inserted above it doesn't make it new. A project-wide finding is matched on
- * its rule alone. Identical lines with the same finding
- * are counted: two today against one in the baseline is one new finding.
+ * its rule alone, or on its rule and area when it's counted per area of
+ * DESIGN.md. Identical lines with the same finding are counted: two today
+ * against one in the baseline is one new finding.
  *
  * .keyline/baseline.json:
  *
@@ -19,7 +20,8 @@
  *     "version": 1,
  *     "tool": "keyline check",
  *     "created": ISO,
- *     "findings": [ { "fingerprint": "9f2c…", "rule", "severity", "file", "line", "message" } ]
+ *     "findings": [ { "fingerprint": "9f2c…", "rule", "severity", "file", "line", "message",
+ *                     "scope": "project" (a project-wide finding only) } ]
  *   }
  *
  * Commit it. Re-save it when findings are fixed, so a fixed finding that comes
@@ -28,7 +30,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { split } from "./findings.mjs";
+import { byPlace, split } from "./findings.mjs";
 
 export const BASELINE_FILE = ".keyline/baseline.json";
 
@@ -66,7 +68,7 @@ export function readBaseline(file) {
 }
 
 export function writeBaseline(file, findings) {
-  const sorted = [...findings].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.rule.localeCompare(b.rule));
+  const sorted = [...findings].sort((a, b) => byPlace(a, b) || a.rule.localeCompare(b.rule));
   const baseline = {
     version: 1,
     tool: "keyline check",
@@ -93,7 +95,7 @@ export function compare(findings, baseline, { files = null, rules = null, partia
   const ran = (b) => !rules || rules.some((r) => r === b.rule || r === b.rule.split("/")[0]);
   const visible = (b) => (b.scope === "project" ? !partial : !seen || seen.has(b.file));
   const fixed = left.filter((b) => visible(b) && ran(b));
-  fixed.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  fixed.sort(byPlace);
   const count = (change) => marked.filter((f) => f.change === change).length;
   return { findings: marked, fixed, counts: { new: count("new"), still: count("still"), fixed: fixed.length } };
 }

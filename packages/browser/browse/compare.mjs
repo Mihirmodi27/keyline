@@ -26,6 +26,8 @@ import { dirname, join, relative } from "node:path";
 import { matchKey, split } from "trykeyline/check/findings";
 import { readRun, writeRun } from "./findings.mjs";
 import { shotKey } from "./capture.mjs";
+import { scoreTrails } from "./score.mjs";
+import { firstLine, toStderr } from "./util.mjs";
 
 /** The identity of a finding across runs: core's, shared with the baseline and recorded decisions. */
 export { matchKey };
@@ -70,8 +72,11 @@ export function compareRuns(run, prev, { against = null } = {}) {
   };
   run.fixed = left.filter(seen).map(({ change, previous, ...f }, i) => ({ ...f, previous: f.id, id: `x${i + 1}`, change: "fixed" }));
 
-  // An audit compared with an earlier audit carries its score trail, so a polish loop shows its progress.
-  if (run.kind === "audit" && prev.kind === "audit" && typeof prev.score === "number") run.history = [...(prev.history ?? []), prev.score];
+  // An audit compared with an earlier audit of the same pages carries its score trails, so a polish loop shows its progress.
+  if (run.kind === "audit") {
+    const trails = scoreTrails(prev, run.pages.map((p) => p.route));
+    if (trails.history.length) Object.assign(run, trails);
+  }
 
   const count = (c) => run.findings.filter((f) => f.change === c).length;
   run.compare = {
@@ -85,13 +90,16 @@ export function compareRuns(run, prev, { against = null } = {}) {
   return run;
 }
 
+/** How far a channel may move (0–255) before a pixel counts as changed: antialiasing and rendering jitter stay under it. */
+const TOLERANCE = 24;
+
 /**
  * Diff two PNGs in a browser page. `before` and `after` are PNG buffers.
  * Returns the share of pixels that changed, a box round them, and a diff
  * image: the new shot washed out, changed pixels in red. Where the sizes
  * differ, the area only one shot covers counts as changed.
  */
-export async function diffPngs(page, before, after, { tolerance = 24 } = {}) {
+export async function diffPngs(page, before, after) {
   const r = await page.evaluate(
     async ({ a, b, tolerance }) => {
       const load = (src) =>
@@ -158,7 +166,7 @@ export async function diffPngs(page, before, after, { tolerance = 24 } = {}) {
         png,
       };
     },
-    { a: `data:image/png;base64,${before.toString("base64")}`, b: `data:image/png;base64,${after.toString("base64")}`, tolerance },
+    { a: `data:image/png;base64,${before.toString("base64")}`, b: `data:image/png;base64,${after.toString("base64")}`, tolerance: TOLERANCE },
   );
   return { ...r, percent: r.total ? Math.round((r.changed / r.total) * 100000) / 1000 : 0, png: Buffer.from(r.png, "base64") };
 }
@@ -185,14 +193,14 @@ export function shotPairs(run, dir, prev, prevDir) {
  * Diff every shared shot and record it: `pages[].diffs[key]`, a PNG in
  * `diffs/`, and a `visual/changed` finding above `threshold` percent.
  */
-export async function diffRuns(run, dir, prev, prevDir, { browser, threshold = 0.01, tolerance = 24, log = () => {} }) {
+export async function diffRuns(run, dir, prev, prevDir, { browser, threshold = 0.01, log = () => {} }) {
   const pairs = shotPairs(run, dir, prev, prevDir);
   if (!pairs.length) return { compared: 0, changed: 0 };
   const page = await browser.newPage();
   let changedPages = 0;
   try {
     for (const p of pairs) {
-      const r = await diffPngs(page, readFileSync(p.before), readFileSync(p.after), { tolerance });
+      const r = await diffPngs(page, readFileSync(p.before), readFileSync(p.after));
       const file = join("diffs", p.shot.path.split("/").pop());
       mkdirSync(dirname(join(dir, file)), { recursive: true });
       writeFileSync(join(dir, file), r.png);
@@ -239,7 +247,7 @@ function clampBox(box, shot) {
  * is launched only when there are shots to diff; if none can launch, the
  * findings are still compared and the diff is skipped with a note.
  */
-export async function compareDirs(dir, prevDir, { diff = true, threshold = 0.01, tolerance = 24, browser = null, launch = null, log = (m) => process.stderr.write(m + "\n") } = {}) {
+export async function compareDirs(dir, prevDir, { diff = true, threshold = 0.01, browser = null, log = toStderr } = {}) {
   const run = clearCompare(readRun(dir));
   const prev = readRun(prevDir);
   if (prev.kind !== run.kind) log(`Comparing a ${run.kind} with a ${prev.kind}: findings only one of them looks for will show as new or fixed.`);
@@ -249,14 +257,14 @@ export async function compareDirs(dir, prevDir, { diff = true, threshold = 0.01,
     let own = null;
     try {
       if (!browser) {
-        const start = launch ?? (await import("./playwright.mjs")).launch;
-        own = await start({ root: run.root ?? process.cwd(), log });
+        const { launch } = await import("./playwright.mjs");
+        own = await launch({ root: run.root ?? process.cwd(), log });
       }
       log("Diffing screenshots …");
-      run.compare.visual = { threshold, ...(await diffRuns(run, dir, prev, prevDir, { browser: browser ?? own, threshold, tolerance, log })) };
+      run.compare.visual = { threshold, ...(await diffRuns(run, dir, prev, prevDir, { browser: browser ?? own, threshold, log })) };
     } catch (err) {
-      log(`Screenshots not diffed: ${String(err?.message ?? err).split("\n")[0]}`);
-      run.compare.visual = { threshold, compared: 0, changed: 0, skipped: String(err?.message ?? err).split("\n")[0] };
+      log(`Screenshots not diffed: ${firstLine(err)}`);
+      run.compare.visual = { threshold, compared: 0, changed: 0, skipped: firstLine(err) };
     } finally {
       await own?.close();
     }

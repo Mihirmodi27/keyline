@@ -2,8 +2,6 @@
 
 ## Destructive items in a menu
 
-Every destroying or session-ending item takes the same place and treatment: last, after a divider, no icon, the danger treatment from the colour guide.
-
 ```tsx
 <Menu>
   <MenuItem onSelect={rename}>Rename</MenuItem>
@@ -110,7 +108,7 @@ A confirm dialog in front of every reversible action trains the reader to click 
 
 ## Field anatomy
 
-Label above, control, hint below; an error takes the hint's place rather than adding a line.
+Law 13's anatomy, in code:
 
 ```tsx
 <div className="field">

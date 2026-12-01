@@ -6,7 +6,7 @@
  *   keyline check --changed origin/main --format github     annotations on the PR's lines
  *                                                           (scripts/check/github.mjs, in the skill)
  *   node ci/github.mjs summary keyline.json                 the run as Markdown, for $GITHUB_STEP_SUMMARY
- *   node ci/github.mjs comment keyline.json [--pr N] [--repo owner/name]
+ *   node ci/github.mjs comment keyline.json [--pr N] [--repo owner/name] [--sha SHA]
  *                                                           post or update ONE summary comment on the PR
  *
  * GitHub shows at most ten errors and ten warnings per step as annotations;
@@ -21,29 +21,34 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { parseArgs } from "../plugins/keyline/skills/keyline/scripts/check/args.mjs";
+import { isMain } from "../plugins/keyline/skills/keyline/scripts/check/cli.mjs";
+import { countsLine, plural } from "../plugins/keyline/skills/keyline/scripts/check/findings.mjs";
 import { toAnnotate } from "../plugins/keyline/skills/keyline/scripts/check/github.mjs";
 
 export const MARKER = "<!-- keyline-check -->";
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** How many findings the summary lists; the rest are a count and the command that shows them. */
+const TOP = 10;
+
+const bold = (s) => `**${s}**`;
 const escMd = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 /**
  * The run as Markdown: the counts, then the findings that matter most. With
  * `repo` and `sha`, each location links to its line.
  */
-export function summary(report, { repo = null, sha = null, server = "https://github.com", top = 10, prefix = report.prefix ?? "" } = {}) {
+export function summary(report, { repo = null, sha = null, server = "https://github.com", prefix = report.prefix ?? "" } = {}) {
   const out = [MARKER, "### Keyline"];
   const against = report.baseline;
   const scope = report.changed ? ` in ${plural(report.changed.files, "changed file")} since \`${report.changed.base}\`` : ` in ${plural(report.files, "file")}`;
   const s = report.summary;
   if (against) {
     const n = s.new;
-    out.push(`${n.error ? `**${plural(n.error, "new error")}**` : "No new errors"}, ${plural(n.warning, "new warning")}, ${n.info} new info${scope} · ${against.still} still · ${against.fixed} fixed, against \`${against.file}\`.`);
+    out.push(`${countsLine(n, { adjective: "new", marked: bold, none: "No new errors" })}${scope} · ${against.still} still · ${against.fixed} fixed, against \`${against.file}\`.`);
   } else {
     const total = s.error + s.warning + s.info;
-    out.push(total ? `${s.error ? `**${plural(s.error, "error")}**` : "No errors"}, ${plural(s.warning, "warning")}, ${s.info} info${scope}.` : `Nothing the detector can see${scope}.`);
+    out.push(total ? `${countsLine(s, { marked: bold, none: "No errors" })}${scope}.` : `Nothing the detector can see${scope}.`);
   }
 
   const shown = toAnnotate(report.findings);
@@ -54,8 +59,8 @@ export function summary(report, { repo = null, sha = null, server = "https://git
       return repo && sha ? `[${escMd(text)}](${server}/${repo}/blob/${sha}/${path.split("/").map(encodeURIComponent).join("/")}${f.line ? `#L${f.line}` : ""})` : `\`${escMd(text)}\``;
     };
     out.push("", "| | Rule | Where | |", "|---|---|---|---|");
-    for (const f of shown.slice(0, top)) out.push(`| ${f.severity} | \`${f.rule}\` | ${link(f)} | ${escMd(f.message)} |`);
-    if (shown.length > top) out.push("", `…and ${shown.length - top} more. Run \`npx trykeyline check${report.changed ? ` --changed ${report.changed.base}` : ""}${against ? " --baseline" : ""}\` to see them all.`);
+    for (const f of shown.slice(0, TOP)) out.push(`| ${f.severity} | \`${f.rule}\` | ${link(f)} | ${escMd(f.message)} |`);
+    if (shown.length > TOP) out.push("", `…and ${shown.length - TOP} more. Run \`npx trykeyline check${report.changed ? ` --changed ${report.changed.base}` : ""}${against ? " --baseline" : ""}\` to see them all.`);
   }
   if (against && report.fixed?.length) {
     out.push("", `<details><summary>Fixed since the baseline (${report.fixed.length})</summary>`, "");
@@ -74,7 +79,7 @@ function gh(args, { input } = {}) {
 }
 
 /** The PR number from the event that started the workflow, when there is one. */
-export function prFromEvent(path = process.env.GITHUB_EVENT_PATH) {
+function prFromEvent(path = process.env.GITHUB_EVENT_PATH) {
   try {
     const event = JSON.parse(readFileSync(path, "utf8"));
     return event.pull_request?.number ?? (event.issue?.pull_request ? event.issue.number : null);
@@ -87,8 +92,8 @@ export function prFromEvent(path = process.env.GITHUB_EVENT_PATH) {
  * Post the summary as the PR's Keyline comment, or edit the one already
  * there. A clean run with no earlier comment posts nothing.
  */
-export function comment(report, { repo, pr, sha, run = gh, log = (m) => console.log(m) }) {
-  const body = summary(report, { repo, sha });
+export function comment(report, { repo, pr, sha, server, run = gh, log = (m) => console.log(m) }) {
+  const body = summary(report, { repo, sha, server });
   const ids = run(["api", `repos/${repo}/issues/${pr}/comments`, "--paginate", "--jq", `.[] | select(.body | contains("${MARKER}")) | .id`]).split("\n").filter(Boolean);
   const clean = report.baseline ? report.summary.new.error + report.summary.new.warning + report.summary.new.info === 0 : report.findings.length === 0;
   if (!ids.length && clean) {
@@ -113,33 +118,35 @@ export function comment(report, { repo, pr, sha, run = gh, log = (m) => console.
   }
 }
 
-export function main(argv) {
-  const [cmd, file, ...rest] = argv;
-  const opt = (name) => {
-    const i = rest.indexOf(`--${name}`);
-    return i >= 0 ? rest[i + 1] : null;
-  };
-  if (!cmd || !file || !["summary", "comment"].includes(cmd)) {
-    console.error("usage: ci/github.mjs summary <keyline.json>\n       ci/github.mjs comment <keyline.json> [--pr N] [--repo owner/name] [--sha SHA]");
+const USAGE = "usage: ci/github.mjs summary <keyline.json>\n       ci/github.mjs comment <keyline.json> [--pr N] [--repo owner/name] [--sha SHA]";
+
+function main(argv) {
+  const args = parseArgs(argv, { values: ["pr", "repo", "sha"] });
+  const [cmd, file] = args._ ?? [];
+  if (args.error || !cmd || !file || !["summary", "comment"].includes(cmd)) {
+    console.error(args.error ? `ci/github.mjs: ${args.error}\n${USAGE}` : USAGE);
     return 2;
   }
   const report = JSON.parse(readFileSync(resolve(file), "utf8"));
-  const repo = opt("repo") ?? process.env.GITHUB_REPOSITORY ?? null;
-  const sha = opt("sha") ?? process.env.KEYLINE_SHA ?? process.env.GITHUB_SHA ?? null;
+  const repo = args.repo ?? process.env.GITHUB_REPOSITORY ?? null;
+  // An Actions expression with nothing to give sets the variable to "", so an empty one falls through like an unset one.
+  const sha = args.sha || process.env.KEYLINE_SHA || process.env.GITHUB_SHA || null;
+  // GitHub Enterprise Server links to its own host; the runner says which.
+  const server = process.env.GITHUB_SERVER_URL || undefined;
   if (cmd === "summary") {
-    process.stdout.write(summary(report, { repo, sha }));
+    process.stdout.write(summary(report, { repo, sha, server }));
     return 0;
   }
-  const pr = opt("pr") ?? prFromEvent();
+  const pr = args.pr ?? prFromEvent();
   if (!repo || !pr) {
     console.error("comment needs a pull request: run it on a pull_request event, or pass --pr and --repo");
     return 2;
   }
-  comment(report, { repo, pr, sha });
+  comment(report, { repo, pr, sha, server });
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {

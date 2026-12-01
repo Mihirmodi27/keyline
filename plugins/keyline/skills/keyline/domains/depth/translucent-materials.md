@@ -18,15 +18,7 @@ Properties 4 and 5 are the level's, not the material's: a translucent floating m
 
 ## Choosing the tier
 
-One question per surface: **how much do you know about what's behind it?**
-
-| You know… | Tier | Blur | Saturate | Tint |
-|---|---|---|---|---|
-| Exactly — and you want it recognised (cards behind a frosted pocket) | Soften | 6–10px | 1.2–1.4 | 35–60%, may be a gradient |
-| Only that page content scrolls under (a sticky header, a dock) | Chrome | 16–24px | 1.6–1.8 | 70–80% |
-| Nothing — it may open over images or other translucent surfaces, or its wrapper animates | Defensive | 20–28px | 1.6–1.8 | 92–97% |
-
-Most projects need one tier, chrome; a second when a floating panel opens over it, a third only when something decorative wants its backdrop seen. Define tiers for real surfaces, never expected ones; an unused tier is dead CSS someone will treat as load-bearing. Name tiers by job under `material.translucent` — `chrome`, `defensive`, `soften` — in the project's naming style.
+The tiers are law 7's. Most projects need one tier, chrome; a second when a floating panel opens over it, a third only when something decorative wants its backdrop seen. Define tiers for real surfaces, never expected ones; an unused tier is dead CSS someone will treat as load-bearing. Name tiers by job under `material.translucent` — `chrome`, `defensive`, `soften` — in the project's naming style.
 
 ## Why saturation
 

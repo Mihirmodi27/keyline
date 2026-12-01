@@ -1,6 +1,6 @@
 # `/keyline patterns`
 
-**Guide:** `domains/patterns/guide.md` · **`DESIGN.md` section:** `## Patterns` · **Procedure:** `commands/refine.md` · **Alias:** `copy`
+**Guide:** `domains/patterns/guide.md` · **`DESIGN.md` section:** `## Patterns` · **Procedure:** `commands/refine.md`
 
 How the product behaves and what it says: short, sentence-case labels and verb buttons; a row's second line naming type and origin; one treatment for destructive actions, with confirmation scaled to the loss; an AI agent's work shown step by step with approvals inline; keyboard-first dense tools; optimistic changes that roll back; dashboards, forms and sign-in that ask for no more than they need; actions that answer at once and say when they're slow; inputs that forgive format; flows that show how near the end is and end on a designed screen; AI statements that open to their evidence; hand-offs that name who they wait on; greetings that brief; one setup path; each fact once; one attention list for status that doesn't block; on landing pages and articles, elements that do what their form promises. A pattern kept in one place and broken in another is the finding.
 

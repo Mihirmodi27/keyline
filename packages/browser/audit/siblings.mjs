@@ -16,6 +16,7 @@
  * the reader's call, and a deliberate one is kept (`npx trykeyline keep`).
  */
 import { shotKey } from "../browse/capture.mjs";
+import { FIX } from "../browse/findings.mjs";
 
 /** What a value has to be used for, on this page, before its absence elsewhere counts. */
 const DIMS = [
@@ -29,7 +30,6 @@ const DIMS = [
   { domain: "layout", dim: "pads", min: 2, say: (k) => `${k} insets` },
 ];
 const LAW = { type: "type law 1", color: "color law 1", layout: "layout law 2" };
-const FIX = { type: "/keyline type", color: "/keyline color", layout: "/keyline layout" };
 const HEAD = { type: "Type here", color: "Colour here", layout: "Spacing and corners here" };
 
 const section = (route) => route.split("/").filter(Boolean)[0] ?? "";

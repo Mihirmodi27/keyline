@@ -15,8 +15,6 @@ Copy in a product is interface, not prose: it is scanned in passing, compared ac
 | A goal is reached | Warm, brief | Every task closed this week. |
 | First run | Welcoming, short, useful | Projects you create or join appear here. |
 
-**Clear beats clever.** Read the line aloud; cut every word that can go. Wit belongs, if anywhere, in a moment with nothing at stake, never on a button or an error.
-
 ## Labels
 
 | Instead of | Write | Why |
@@ -28,7 +26,7 @@ Copy in a product is interface, not prose: it is scanned in passing, compared ac
 | Click here to view details | View details · or make the row itself the link | "Click here" carries no information out of context |
 | Are you sure you want to delete? | Delete "Riverside"? | Name the thing, drop the hedge |
 | Manage Team Members | Members | Sentence case; the verb is implied by the page |
-| NEW TASK | New task | Uppercase strips word shapes and reads as shouting |
+| NEW TASK | New task | Type the words in sentence case; a label role set in capitals gets them from `text-transform` (law 1; the type guide's Uppercase labels dial) |
 | Let's do it! · Sounds good! | Send · Create project | A cheerful label hides what the button does |
 | Your settings · My projects | Settings · Projects | The possessive adds nothing when there is only one kind; keep it for telling two apart ("Your tasks" beside "Team tasks") |
 | § 4.2 | Section 4.2 | A symbol is a code the reader has to know; the word isn't |
@@ -133,6 +131,10 @@ Field errors replace the field's hint (`domains/patterns/actions-and-forms.md`).
 | New, nothing yet | Tasks from your notes and meetings land here. | New task |
 | Filtered to nothing | No tasks match "Overdue" and "Assigned to me". | Clear filters |
 | Search with no results | Nothing matches "riverbank". | Search all projects |
+| Failed to load | Couldn't load tasks. | Retry, and where to get help if it fails again |
+| Loading | Nothing, or a skeleton shaped like the content; never an empty-state line, which flashes before the data | — |
+
+An illustration is optional; the action is not: a friendly drawing above "Nothing here yet" teaches nothing.
 
 **Confirmations** — the title asks with the thing's name; the body says what is lost in plain words; the button repeats the verb:
 
@@ -170,16 +172,8 @@ A task of several screens uses one set of words for moving through it (law 17 fo
 ## Words anyone can read
 
 - **Plain words over jargon.** "Sign in", not "Authenticate"; "Couldn't connect", not "Network error 503". A term of the trade is fine when the reader is in that trade (law 2's glossary decides).
-- **No gendered terms** where the person's gender isn't the point: "they", "everyone", "team", "staff".
-- **No idioms or wordplay in interface text**: they don't translate and don't survive a screen reader.
 - **Whole strings, ready to translate.** Never build a sentence from fragments (`"Delete " + name + "?"`); keep the sentence whole with a placeholder (`Delete "{name}"?`), leave room for text 30–40% longer, and format dates, numbers and plurals with `Intl`.
 - **Describe images by what they're for**, not what they look like: alt text on a chart says what it shows ("Sign-ups doubled in March"), and decorative images take `alt=""`.
-
-## Pronouns and device words
-
-- **"Your" and "my" sparingly**, and never both: pick the reader's perspective ("Your projects") or none, and keep it product-wide.
-- **Never "we".** The reader can't tell who it is, and in an error it shifts the subject to the company. Say what happened to the thing.
-- **Verbs match the device**: "tap" on touch layouts, "click" with a pointer, and "select", "choose" or "open" in text shared by both. A phone layout that says "click" was written for another screen.
 
 ## Calls to action, links and sign-ups
 

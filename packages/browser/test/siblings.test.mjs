@@ -8,7 +8,7 @@ import { add, newRun, readRun, remember, writeRun } from "../browse/findings.mjs
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { run } from "../audit.mjs";
-import { launch } from "../browse/playwright.mjs";
+import { browserOrSkip } from "./helpers.mjs";
 import { compareRuns } from "../browse/compare.mjs";
 
 const look = (over = {}) => ({
@@ -57,13 +57,9 @@ test("pages that agree, values used once or twice, and pages with too few siblin
 });
 
 test("the audit measures each page's look and flags the one that strays from its section", { timeout: 120000 }, async (t) => {
-  try {
-    const b = await launch({ log: () => {} });
-    await b.close();
-  } catch {
-    t.skip("no browser could launch here");
-    return;
-  }
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
   const site = mkdtempSync(join(tmpdir(), "keyline-siblings-site-"));
   const doc = (body, css = "") => `<!doctype html><html lang=en><head><meta name=viewport content="width=device-width"><title>Docs</title><style>body{font:16px/1.5 Georgia,serif;color:#222;margin:0}main{max-width:640px;margin:0 auto;padding:24px}h1{font-size:40px;font-weight:600}${css}</style></head><body><main><h1>Docs</h1>${body}</main></body></html>`;
   const para = "<p>A paragraph long enough to count as running text, so the reading width of the page is measured from it and compared.</p>".repeat(4);

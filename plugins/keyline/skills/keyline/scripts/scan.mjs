@@ -18,17 +18,24 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
-import { walk, STYLE as CHECKED_STYLE, MARKUP as CHECKED_MARKUP } from "./check/files.mjs";
+import { parseArgs } from "./check/args.mjs";
+import { readDeps, walk, STYLE as CHECKED_STYLE, MARKUP as CHECKED_MARKUP } from "./check/files.mjs";
+import { FOCUS_VISIBLE, REDUCED_MOTION, REDUCED_TRANSPARENCY } from "./check/signals.mjs";
 
-const argv = process.argv.slice(2);
-const json = argv.includes("--json");
-const ignores = [];
-const positional = [];
-for (let i = 0; i < argv.length; i++) {
-  if (argv[i] === "--ignore") ignores.push(argv[++i] ?? "");
-  else if (!argv[i].startsWith("-")) positional.push(argv[i]);
+const USAGE = `scan.mjs [root] [--json] [--ignore <path>]…   the design values a codebase uses, top first`;
+
+const args = parseArgs(process.argv.slice(2), { lists: ["ignore"], switches: ["json"] });
+if (args.error) {
+  console.error(`scan: ${args.error} (try --help)`);
+  process.exit(2);
 }
-const root = positional[0] ?? ".";
+if (args.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
+const json = Boolean(args.json);
+const ignores = args.ignore;
+const root = args._[0] ?? ".";
 if (!existsSync(root)) {
   console.error(`scan: no such directory: ${root}`);
   process.exit(1);
@@ -120,10 +127,11 @@ const SIGNALS = [
   ["theme: data-theme attribute", /data-theme/],
   ["theme: .dark class / dark: variant", /\.dark\b|(?<![\w-])dark:/],
   ["theme: color-scheme declared", /color-scheme\s*:/],
-  ["a11y: prefers-reduced-motion", /prefers-reduced-motion|useReducedMotion|motion-reduce:|motion-safe:/],
-  ["a11y: prefers-reduced-transparency", /prefers-reduced-transparency/],
+  // The same tests the detector makes, so the inventory and the verdict agree.
+  ["a11y: prefers-reduced-motion", REDUCED_MOTION],
+  ["a11y: prefers-reduced-transparency", REDUCED_TRANSPARENCY],
   ["a11y: prefers-contrast", /prefers-contrast/],
-  ["a11y: :focus-visible", /:focus-visible|focus-visible:/],
+  ["a11y: :focus-visible", FOCUS_VISIBLE],
   ["a11y: bare :focus (check it isn't the ring)", /:focus(?![-\w])/],
   ["a11y: outline removed", /outline\s*:\s*(none|0)\b|outline-none/],
   ["tailwind v4 @theme block", /@theme\b/],
@@ -149,7 +157,7 @@ for (const { abs, rel: file, ext } of files) {
   // A declaration starts after `{`, `;` or whitespace and ends at `;` or `}` — so a BEM
   // modifier in a selector (`.btn--primary:hover {`) is neither a property nor a value.
   for (const m of text.matchAll(/(?<=[{;\s])(--[\w-]+)\s*:\s*([^;{}]+)(?=[;}])/g)) {
-    // `@property --x` blocks and Tailwind's `--tw-*` internals are noise.
+    // Tailwind's `--tw-*` internals are noise. (An `@property --x {` rule never matches: no colon follows the name.)
     if (m[1].startsWith("--tw-")) continue;
     const entry = props.get(m[1]) ?? { values: [], files: new Set() };
     if (entry.values.length < 4 && !entry.values.includes(m[2].trim())) entry.values.push(m[2].trim());
@@ -192,24 +200,20 @@ const uses = (prop) => (propUses.get(prop) ?? 0) + utilityUses(prop);
 
 /* ── Stack ────────────────────────────────────────────────────────────────── */
 
+/** The packages that say how a project is built and styled. */
+const KNOWN = [
+  "next", "react", "vue", "nuxt", "svelte", "@sveltejs/kit", "astro", "solid-js", "@angular/core",
+  "tailwindcss", "sass", "styled-components", "@emotion/react", "@vanilla-extract/css", "@stitches/react",
+  "@pandacss/dev", "@mui/material", "@chakra-ui/react", "@mantine/core", "@radix-ui/themes",
+  "motion", "framer-motion", "gsap", "@react-spring/web", "react-aria-components", "@headlessui/react",
+  "bootstrap", "class-variance-authority", "tailwind-merge",
+];
 const stack = {};
-const pkgPath = join(root, "package.json");
-if (existsSync(pkgPath)) {
-  try {
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-    const KNOWN = [
-      "next", "react", "vue", "nuxt", "svelte", "@sveltejs/kit", "astro", "solid-js", "@angular/core",
-      "tailwindcss", "sass", "styled-components", "@emotion/react", "@vanilla-extract/css", "@stitches/react",
-      "@pandacss/dev", "@mui/material", "@chakra-ui/react", "@mantine/core", "@radix-ui/themes",
-      "motion", "framer-motion", "gsap", "@react-spring/web", "react-aria-components", "@headlessui/react",
-      "bootstrap", "class-variance-authority", "tailwind-merge",
-    ];
-    for (const name of KNOWN) if (deps[name]) stack[name] = deps[name];
-    if (Object.keys(deps).some((d) => d.startsWith("@radix-ui/react-"))) stack["@radix-ui primitives"] = "yes";
-  } catch {
-    stack["package.json"] = "unreadable";
-  }
+const deps = readDeps(root);
+if (deps === null) stack["package.json"] = "unreadable";
+else {
+  for (const name of KNOWN) if (deps[name]) stack[name] = deps[name];
+  if (Object.keys(deps).some((d) => d.startsWith("@radix-ui/react-"))) stack["@radix-ui primitives"] = "yes";
 }
 for (const f of ["components.json", "tailwind.config.js", "tailwind.config.ts", "tailwind.config.mjs", "tailwind.config.cjs", "theme.json", "tokens.json"]) {
   if (existsSync(join(root, f))) stack[f] = "present";

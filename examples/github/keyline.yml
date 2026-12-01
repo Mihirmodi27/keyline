@@ -54,7 +54,7 @@ jobs:
           PREVIEW_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url || inputs.preview-url }}
         # Exits 1 when a page has errors; the report is uploaded either way.
         run: npx -y trykeyline capture --base "$PREVIEW_URL" --root . --out keyline-report
-        # Once /keyline audit ships its runner, swap `capture` for `audit` here.
+        # `audit` walks the same pages and adds the source checks and a score: swap it in for `capture` for one report of both.
       - uses: actions/upload-artifact@v4
         if: always()
         with:

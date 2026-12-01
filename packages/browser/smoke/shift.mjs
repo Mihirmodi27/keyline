@@ -5,9 +5,9 @@
  * A fast local server hides most shifts; throttling brings back what a reader
  * on a train sees — text that jumps when an image or a font arrives.
  */
-import { add } from "../browse/findings.mjs";
-import { shotKey } from "../browse/capture.mjs";
-import { sleep } from "./util.mjs";
+import { FIX, add, at } from "../browse/findings.mjs";
+import { goto } from "../browse/util.mjs";
+import { cap, sleep } from "./util.mjs";
 
 export const SLOW = { latency: 150, downloadKbps: 1600, uploadKbps: 750, cpu: 2 };
 
@@ -28,7 +28,7 @@ function recordShifts() {
 function readShifts() {
   const list = window.__klShifts;
   if (!list) return null;
-  const sel = window.__keylineSelector || ((n) => n?.localName ?? null);
+  const sel = window.__kl.sel;
   return list.map((e) => ({
     value: e.value,
     t: Math.round(e.t),
@@ -63,12 +63,7 @@ export async function checkShift({ run, context, base, route, log, find }) {
     await cdp.send("Network.enable");
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: SLOW.latency, downloadThroughput: (SLOW.downloadKbps * 1024) / 8, uploadThroughput: (SLOW.uploadKbps * 1024) / 8 });
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOW.cpu }).catch(() => {});
-    try {
-      await page.goto(new URL(route, base).href, { waitUntil: "load", timeout: 60000 });
-    } catch {
-      return;
-    }
-    await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+    if ((await goto(page, new URL(route, base).href, { timeout: 60000, idle: 10000 })).error) return;
     await sleep(1500);
     const entries = await page.evaluate(readShifts).catch(() => null);
     if (!entries) return;
@@ -80,24 +75,16 @@ export async function checkShift({ run, context, base, route, log, find }) {
     const worst = sources.sort((a, b) => Math.abs(b.dy) + Math.abs(b.dx) - (Math.abs(a.dy) + Math.abs(a.dx)))[0];
     const moved = worst ? `${worst.sel} moved ${Math.abs(worst.dy) >= Math.abs(worst.dx) ? `${Math.abs(worst.dy)}px ${worst.dy > 0 ? "down" : "up"}` : `${Math.abs(worst.dx)}px sideways`}` : "";
     add(run, {
-      page: route,
-      viewport: "desktop",
-      theme: "light",
-      shot: shotKey("desktop", "light"),
-      box: worst?.now,
-      selector: worst?.sel,
-      ...(worst ? (find?.({ sel: worst.sel }) ?? {}) : {}),
+      ...at(route, { box: worst?.now, selector: worst?.sel, source: worst && find?.({ sel: worst.sel }) }),
       rule: "flow/layout-shift",
       severity: score.value >= 0.25 ? "error" : "warning",
       title: "The page jumps while it loads",
       evidence: `layout shift ${score.value.toFixed(2)} (good is under 0.1) on a slow connection${moved ? `; ${moved}` : ""}`,
       detail: "Content moves after it first appears, so a reader loses their place or taps the wrong thing. Reserve space for images, embeds and late content (width and height, aspect-ratio, min-height), and use metric-matched fallback fonts.",
-      fix: "/keyline layout",
+      fix: FIX.layout,
       steps: [`Open ${route} at desktop width on a slow connection (${SLOW.latency} ms, ${SLOW.downloadKbps / 1000} Mbps, CPU ×${SLOW.cpu})`, "Watch the page while it loads", moved ? `${cap(moved)} after it first appeared` : "Content moves after it first appeared"],
     });
   } finally {
     await page.close().catch(() => {});
   }
 }
-
-const cap = (s) => s[0].toUpperCase() + s.slice(1);

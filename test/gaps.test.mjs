@@ -1,20 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { check } from "../plugins/keyline/skills/keyline/scripts/check.mjs";
 import { readDesign } from "../plugins/keyline/skills/keyline/scripts/check/design.mjs";
+import { SCRIPTS, cli, project } from "./helpers.mjs";
 
 // Gaps the example reruns on 2026-11-12 found in the detector and the contrast script.
-
-const project = (files) => {
-  const dir = mkdtempSync(join(tmpdir(), "keyline-gaps-"));
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
-  return dir;
-};
 
 test("SVG paint is a lead, not a warning: fill and stroke are info, gradient stops pass", () => {
   const root = project({
@@ -47,9 +38,9 @@ test("a z-index rung named by its project token is on the ladder", () => {
 });
 
 test("contrast.mjs says when two colours come out identical", () => {
-  const script = fileURLToPath(new URL("../plugins/keyline/skills/keyline/scripts/contrast.mjs", import.meta.url));
-  const same = spawnSync(process.execPath, [script, "#16161a", "#16161a"], { encoding: "utf8" });
+  const contrast = (...args) => cli(args, { script: join(SCRIPTS, "contrast.mjs") });
+  const same = contrast("#16161a", "#16161a");
   assert.match(same.stderr, /same colour/);
-  const fine = spawnSync(process.execPath, [script, "#ffffff", "#16161a"], { encoding: "utf8" });
+  const fine = contrast("#ffffff", "#16161a");
   assert.equal(fine.stderr, "");
 });

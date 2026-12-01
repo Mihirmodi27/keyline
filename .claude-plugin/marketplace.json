@@ -12,7 +12,7 @@
     {
       "name": "keyline",
       "source": "./plugins/keyline",
-      "description": "One skill with eleven commands — init, sync, audit, smoke, type, color, layout, depth, motion, patterns, polish — that keeps your agent's UI in your design system through a DESIGN.md written in your project's own names, and proves each change in a real browser."
+      "description": "One skill with twelve commands (init, sync, audit, smoke, plan, type, color, layout, depth, motion, patterns and polish) that keeps your agent's UI in your design system through a DESIGN.md written in your project's own names, and proves each change in a real browser. Polish plans in chat and makes the approved changes in one pass; polish --deep shows a plan page with before-and-after screens and reaches 8 with workers and a ledger."
     }
   ]
 }

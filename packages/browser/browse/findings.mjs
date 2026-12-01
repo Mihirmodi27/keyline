@@ -15,13 +15,33 @@
  *     "title": "Lumen", "base": "http://localhost:3000", "root": "/abs/project",
  *     "started": ISO, "finished": ISO,
  *     "scores": { "type": 3, … } | null,          // 0–4 per domain, audit only
- *     "score": 7.5 | null,                        // out of 10, audit only; 8 is ready to ship (score.mjs)
- *     "history": [6, 7],                          // earlier runs' scores over the same pages, oldest first
+ *     "scoresDraft": true,                        // audit only: both scores drafted by the runner, not yet settled by the agent
+ *     "score": 7.5 | null,                        // the ship score out of 10, audit only, under every cap; 8 is ready to ship (score.mjs)
+ *     "designScore": 8 | null,                    // the design score: the same draft, under only the caps polish can lift
+ *     "history": [6, 7],                          // earlier runs' ship scores over the same pages, oldest first
+ *     "designHistory": [6.5, null],               // their design scores, one a round as in history; null before there was one
  *     "summary": "one paragraph a person reads first" | null,
- *     "pages": [ { "route": "/settings", "url": …, "title": …, "status": 200,
- *                  "shots": { "desktop-light": { "path": "shots/…png", "width": 1440, "height": 3120 } } } ],
+ *     "pages": [ Page ],
+ *     "dynamic": [ { "path": "/projects/[id]", "sample": "/projects/42" | null, "file": … } ],
  *     "findings": [ Finding ]
  *   }
+ *
+ * The smoke test adds what it did: `checks` (the passes run), `stats`
+ * ({ clicks, links, forms, tabbed, shiftChecked }), `skipped` ([{ what, why }],
+ * actions left out for safety or by the config), `blocked` (requests the
+ * guard stopped) and `testHost` (whether writes could run). An audit run with
+ * --smoke keeps the same, with the smoke test's `summary`, as `smoke`, and
+ * its findings beside the audit's: `kind` "smoke", `owner` "call" unless
+ * they say otherwise.
+ *
+ * A Page:
+ *
+ *   route     "/settings"; `url`, `finalUrl` (after redirects), `title`, `status`
+ *   shots     { "desktop-light": { "path": "shots/…png", "width": 1440, "height": 3120, "clipped": false } }
+ *   file      the source file the router names for it, when there is one
+ *   area      audit only: the area of DESIGN.md it falls in, and `preset`, the preset that judges it
+ *   look      audit only: what the page uses (fonts, sizes, colours, corners …), for comparing it with
+ *             `siblings`, the pages it was compared with (audit/siblings.mjs)
  *
  * A Finding (only `rule` and `title` are required):
  *
@@ -41,9 +61,16 @@
  *   box       { x, y, w, h } in CSS pixels on that full-page shot — drawn in the report
  *   selector  a CSS selector for the element
  *   file      source file, relative to the project root, and `line`
+ *   fingerprint, lineprint, scope
+ *             the detector's (check): what matches it across runs and to a decision
  *   fix       the command that fixes it: "/keyline color", "/keyline polish --from keyline-report"
+ *   owner     who can lift the cap it holds on the scores: "polish" | "call" | "app"; when
+ *             absent, "call" for the flow and runtime domains, "polish" otherwise (score.mjs)
  *   steps     smoke only: the steps that reproduce it, in order
- *   status    "open" (default) | "accepted" | "dismissed" | "fixed" — set by a person, the auditing agent, or polish --from
+ *   status    "open" (default) | "accepted" | "dismissed" | "fixed" — set by a person, the auditing agent, or polish --from.
+ *             "accepted" is a call answered "keep it" on the plan page: still open, and still
+ *             capping the ship score, "kept by your choice"
+ *   decided   the id of the recorded decision that keeps it (status "dismissed"), with its `reason` and `by`
  *
  * Compared with an earlier run (`report --compare`, see compare.mjs), each
  * finding also has `change` ("new" | "still" | "returned"), the run has
@@ -55,10 +82,34 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SEVERITIES, bySeverity, dedupeKey, tally } from "trykeyline/check/findings";
 import { matchDecisions, readDecisions } from "trykeyline/check/decisions";
-import { DOMAINS as LAW_DOMAINS } from "trykeyline/check/rules";
+import { shotKey } from "./capture.mjs";
 
-/** The six law domains, and what only a rendered page shows. */
-export const DOMAINS = [...LAW_DOMAINS, "a11y", "copy", "states", "slop", "flow", "runtime", "visual"];
+/** What each domain is called in a report and a score's caps. */
+export const DOMAIN_NAMES = {
+  type: "Type",
+  color: "Colour",
+  layout: "Layout",
+  depth: "Depth",
+  motion: "Motion",
+  patterns: "Patterns",
+  a11y: "Accessibility",
+  copy: "Copy",
+  states: "States",
+  slop: "AI slop",
+  flow: "Flows",
+  runtime: "Runtime",
+  visual: "Visual change",
+};
+
+/** The command that fixes a finding in each law domain: a finding's `fix`. */
+export const FIX = {
+  type: "/keyline type",
+  color: "/keyline color",
+  layout: "/keyline layout",
+  depth: "/keyline depth",
+  motion: "/keyline motion",
+  patterns: "/keyline patterns",
+};
 
 export function newRun({ kind, title = null, base = null, root = null }) {
   return {
@@ -71,11 +122,23 @@ export function newRun({ kind, title = null, base = null, root = null }) {
     finished: null,
     scores: null,
     score: null,
+    designScore: null,
     history: [],
+    designHistory: [],
     summary: null,
     pages: [],
     findings: [],
   };
+}
+
+/**
+ * Where on a page a finding was seen: the route, the pass (desktop and light
+ * unless said), the shot its `box` is drawn on (`shot: false` when there's
+ * none to draw on), the element, and `source`, the file and line it's written
+ * at when that was found.
+ */
+export function at(route, { viewport = "desktop", theme = "light", shot = true, box, selector, source } = {}) {
+  return { page: route, viewport, theme, shot: shot ? shotKey(viewport, theme) : undefined, box, selector, ...source };
 }
 
 /** Add a finding, filling defaults and an id. Returns it. */
@@ -112,9 +175,12 @@ export function sortFindings(findings) {
   return [...findings].sort((a, b) => bySeverity(a, b) || String(a.page).localeCompare(String(b.page)) || a.rule.localeCompare(b.rule));
 }
 
-/** Open findings by severity and domain: dismissed and fixed ones don't count. */
+/** Whether a finding still counts: not dismissed (by a person or a decision), not fixed. */
+export const isOpen = (f) => f.status !== "dismissed" && f.status !== "fixed";
+
+/** Open findings by severity and domain. */
 export function counts(findings) {
-  return tally(findings, { skip: (f) => f.status === "dismissed" || f.status === "fixed" });
+  return tally(findings, { skip: (f) => !isOpen(f) });
 }
 
 /**
@@ -144,11 +210,22 @@ export function remember(run, root = run.root ?? process.cwd()) {
   return run;
 }
 
-export function writeRun(dir, run) {
-  mkdirSync(dir, { recursive: true });
+/**
+ * Finish a run and write it: the recorded decisions applied (once, here),
+ * then `settle(run)` (the audit drafts its scores, which decisions change),
+ * then the findings de-duplicated, sorted and numbered. Returns the run.
+ */
+export function writeRun(dir, run, { settle } = {}) {
   run.finished ??= new Date().toISOString();
   remember(run);
+  settle?.(run);
   run.findings = sortFindings(dedupe(run.findings)).map((f, i) => ({ ...f, id: `f${i + 1}` }));
+  return saveRun(dir, run);
+}
+
+/** Write `dir/findings.json` as the run is: the one place it's written. Returns the run. */
+export function saveRun(dir, run) {
+  mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "findings.json"), JSON.stringify(run, null, 2) + "\n");
   return run;
 }

@@ -2,7 +2,7 @@
 
 ## The nesting rule, worked through
 
-**Inner radius = outer radius − the gap between their edges, at concentric corners.** Only then do the two curves share a centre; any other value makes the corners visibly disagree. The rule binds only an inner corner tucked inside the outer one's curve, inset by less than the outer radius. Inset that far or further, or set away from the corners, an element shares no centre with its container and takes the ladder's radius for its own size — never a square corner produced by the subtraction.
+Law 5 binds only an inner corner tucked inside the outer one's curve, inset by less than the outer radius. Inset that far or further, or set away from the corners, an element shares no centre with its container and takes the ladder's radius for its own size — never a square corner produced by the subtraction.
 
 | Nesting | Outer | Gap | Inner | Note |
 |---|---|---|---|---|
@@ -28,17 +28,9 @@ Derive the ladder from the nestings, and write the subtraction into the token so
 
 ## Ladders per preset
 
-| Role | editorial | product | expressive (round) | expressive (sharp) |
-|---|---|---|---|---|
-| `radius.pill` | full | full | full | full, or 0 |
-| `radius.small` | 4px | 4–6px | 8px | 0 |
-| `radius.control` | 8px | 8px | 12px | 0 |
-| `radius.card` | 12px | 12px | 20px | 0 |
-| `radius.container` | 16px | 16px | 28px | 0 |
+The values are the layout guide's radius dial. Product matches editorial, because smaller radii (6px controls, 8px cards) read boxy and dated; with content unboxed (layout law 3), the few cards don't tile edge to edge, which is where large radii leave triangular gaps. Both draw the corner as a light superellipse (below). An existing design's radii are the floor (layout guide, Refining an existing design). Expressive may go either way, but never keeps four near-identical radii that are really one; no preset mixes round and square on one screen (layout law 5).
 
-Product matches editorial, because smaller radii (6px controls, 8px cards) read boxy and dated; with content unboxed (layout law 3), the few cards don't tile edge to edge, which is where large radii leave triangular gaps. Both draw the corner as a light superellipse (below). An existing design's radii are the floor (layout guide, Refining an existing design). Expressive may go either way, but never keeps four near-identical radii that are really one; no preset mixes round and square on one screen (layout law 5).
-
-**Radius scales with size, not importance**, and sub-proportionally: a 400px panel gets a larger radius than a 40px button because it is larger, but a proportional one reads as a lozenge. **`radius.pill` is for things with no top and bottom** — tags, dots, toggles, progress tracks. A paragraph in a pill-ended card collides with the curve.
+Radius grows sub-proportionally: a 400px panel gets a larger radius than a 40px button because it is larger, but a proportional one reads as a lozenge. Pills are tags, dots, toggles and progress tracks; a paragraph in a pill-ended card collides with the curve.
 
 ## Corner shape
 
@@ -53,13 +45,7 @@ A superellipse eases curvature into the straight edge where a quarter-circle `bo
 
 ## Line weights by job
 
-| Role | Job | editorial | product | expressive |
-|---|---|---|---|---|
-| `hairline.chrome` | A divider inside one object — toolbar groups, menu rows, table rows | 0.5px | 0.5px, `border.divider` | 1px |
-| `hairline.object` | An object's edge — a card, an input, a disclosure, a table frame | 1px | 0.5px, `border.default` | 1–2px |
-| `rule.emphasis` | A deliberate mark — a quote bar, a focus ring, an active tab | 2px | 2px | 3–4px |
-
-Where chrome and object share a weight, the divider must step down in colour so it never outranks the edge.
+The jobs are law 6; the weights per preset are the layout guide's hairline dial.
 
 ### Half a pixel, drawn as a border
 
@@ -92,8 +78,6 @@ Two resets that cause visible bugs:
 
 - An `<hr>` carries a UA border: give it `border: 0` before a `background` and `block-size`, or it draws the browser's line and yours a few pixels apart.
 - A divider that is rhythm rather than structure gets `aria-hidden`; an `<hr>` announces itself as a separator.
-
-On translucent or unknown backdrops every line uses `border.layered` (colour law 4).
 
 ## The z-index ladder
 

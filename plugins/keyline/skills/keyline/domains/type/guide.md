@@ -42,7 +42,7 @@ In a row or card the rule runs the other way: **its title is the darkest thing i
 
 ### 4. When size stops separating roles, each separates on a different axis
 
-**Two roles at one size must differ on weight, leading, colour tier, a rule or spacing — and each must own at least one signal no other role at that size uses.** That is a short ladder working, not failing. Five roles share the Glass body size:
+**Two roles at one size must differ on weight, leading, colour tier, a rule or spacing — and each must own at least one signal no other role at that size uses.** That is a short ladder working, not failing. Roles that share the Glass body size, for example:
 
 | Role at body size | Separates on |
 |---|---|
@@ -142,7 +142,7 @@ The mapping covers user-agent styles: `<cite>`, `<blockquote>`, `<b>`, `<th>` an
 
 **Ceiling.** The ratio, not the pixel value, carries character. Editorial keeps the reading the loudest thing on the page, but an article's title has to read as the start of the piece, so the ceiling allows it: an 18px body takes a title near 40px. Everything inside the article stays close to the body. Index pages and chrome titles may sit lower, still on the ladder (law 2): a page listing pieces isn't opening one. The `glass` preset keeps its own lower ceiling by decision (`glass/type/guide.md`). Raising a ceiling costs more than one size, as every tier between wants a step; record any raise with the role that needed it.
 
-**Display.** Derived from the headline and the column, not body × ratio; within 1.5× of `type.title` it is a big title, not a tier. On a page whose `h1` is the display — a landing page with no separate title — there is no `type.title`, and display is measured against `type.heading`: at least 1.5× at every width. → Derivation, bounds, leading, tracking and weight: `domains/type/display-tier.md`
+**Display.** Derived from the headline and the column, not body × ratio. → Derivation, bounds, leading, tracking and weight: `domains/type/display-tier.md`
 
 **Weights.** Product runs two, with `weight.strong` at 500 rather than 600: on a dense screen headings are found by size, tracking and tier, and a 600 heading forces a middle weight for tabs, totals and labels to hold their own against it — how a product ends up with three weights and a noisy page. Keep strong at 500 and the active tab, the column total and the row title all take it. A third weight needs a job the two can't carry, recorded in `DESIGN.md`; it costs a font file and a check that every weight still has exactly one job. Expressive's `weight.display` can go *lighter* than regular (`domains/type/display-tier.md`).
 
@@ -154,11 +154,9 @@ The commonest recorded third is 600 for headings on a dense screen, where 500 is
 
 **Readable floor.** Product can go to 11px because its reader is fluent and glancing — a column header, a unit, a keyboard hint; editorial and expressive readers are not, and an 11px caption goes unread.
 
-**Uppercase labels.** Capitals are a valid label style, a choice and not a fault: a group label or a column header may be set in capitals, tracked positive (law 7), to part it from the same-size rows beneath; sentence case parted by tier (`text.tertiary`) does the same job more quietly. Choose one per label role, record it in `DESIGN.md`, and keep it wherever that role appears; a refining pass keeps the case a project already has. What reads as a template is capitals as texture — an eyebrow over every section — not capitals on a label. Either way the words are written in sentence case and set by `text-transform` (patterns law 1).
+**Uppercase labels.** Capitals are a valid label style, a choice and not a fault: a group label or a column header may be set in capitals, tracked positive (law 7), to part it from the same-size rows beneath; sentence case parted by tier (`text.tertiary`) does the same job more quietly. Choose one per label role, record it in `DESIGN.md`, and keep it wherever that role appears; a refining pass keeps the case a project already has. What reads as a template is capitals as texture — an eyebrow over every section — not capitals on a label.
 
 **Families.** Reading and interface are two registers (law 5). With a sans reading face one family carries both; with a serif, navigation, buttons, tables and forms may take a second, interface family (`family.ui`), so a serif doesn't set the chrome. Product may opt into a heading serif: a serif for headings only, at the heading weight, with the sans carrying everything else. It is off by default and, under law 5, a recorded product choice of register in `DESIGN.md`, never a way to make headings "feel different".
-
-**Numerals.** Product sets tabular on every number but scopes it to numeric elements, not the root: some families' `tnum` also changes punctuation, and set globally it widens the hyphen in "Sign-ups".
 
 **Italic.** The Glass preset's ban is about its family, whose italic fights the letterforms, not about italic. Editorial with a good true italic should use it; product rarely has reading copy long enough to need one, and saves a file.
 

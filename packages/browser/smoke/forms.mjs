@@ -7,19 +7,15 @@
  * say delete, pay, unsubscribe and the like only with --allow-writes. Search
  * forms only read, so they run anywhere, and only filled in.
  */
-import { add } from "../browse/findings.mjs";
-import { shotKey } from "../browse/capture.mjs";
-import { isDestructive } from "./config.mjs";
+import { FIX, add, at as where } from "../browse/findings.mjs";
+import { isDestructive, isDestructivePath } from "./config.mjs";
 import { PAGE } from "./page.mjs";
-import { normalUrl, open, openStep, pathOf, sleep } from "./util.mjs";
+import { cap, normalUrl, open, openStep, pathOf, sleep } from "./util.mjs";
 
 const TEXTLIKE = new Set(["text", "email", "url", "tel", "password", "search", "number", "textarea", ""]);
 const ERROR_WORDS = /\b(error|invalid|required|failed|wrong|try again|couldn.t|can.t be|cannot be|must|missing|not valid|please (enter|fill|provide|choose))\b/i;
 
-function today(offset = 0) {
-  const d = new Date(Date.now() + offset);
-  return d.toISOString().slice(0, 10);
-}
+const today = () => new Date().toISOString().slice(0, 10);
 
 /** A value a reasonable person would type into this field. */
 export function validValue(f) {
@@ -189,7 +185,7 @@ export async function checkForms({ run, context, base, route, inventory, setting
   for (const form of forms) {
     const search = isSearch(form);
     const label = form.name ? `the “${form.name}” form` : form.submit?.text ? `the form sent with “${form.submit.text}”` : "the form";
-    const destructive = isDestructive(form.name, form.submit?.text, form.text.slice(0, 120)) || isDestructive(pathOf(form.action, base).replace(/[/_-]/g, " "));
+    const destructive = isDestructive(form.name, form.submit?.text, form.text.slice(0, 120)) || isDestructivePath(form.action, base);
     const why = search && !destructive ? null : policy.blocks({ write: true, destructive });
     if (why) {
       skipped.push({ what: `${label} on ${route}`, why });
@@ -197,15 +193,7 @@ export async function checkForms({ run, context, base, route, inventory, setting
     }
     const visibleFields = form.fields.filter((f) => f.visible);
     const press = `Click “${form.submit?.text || "Submit"}”`;
-    const at = {
-      page: route,
-      viewport: "desktop",
-      theme: "light",
-      shot: shotKey("desktop", "light"),
-      box: form.box,
-      selector: form.sel,
-      ...(find?.({ sel: form.sel, text: form.submit?.text }) ?? {}),
-    };
+    const at = where(route, { box: form.box, selector: form.sel, source: find?.({ sel: form.sel, text: form.submit?.text }) });
     const steps = (...s) => [openStep(route), ...s];
     run.stats.forms++;
 
@@ -233,7 +221,7 @@ export async function checkForms({ run, context, base, route, inventory, setting
           title: `${cap(label)} reports ${t.how === "empty" ? "missing" : "wrong"} input away from the field`,
           evidence: `the only message is ${where}`,
           detail: "The message exists but not where the eye is. Put it under the field it's about, and point the field at it with aria-describedby.",
-          fix: "/keyline patterns",
+          fix: FIX.patterns,
           steps: steps(...t.steps, `The message appears at ${r.dialog ? "an alert" : r.freshFar[0].sel}, away from the field`),
         });
         continue;
@@ -246,7 +234,7 @@ export async function checkForms({ run, context, base, route, inventory, setting
           title: `${cap(label)} marks fields invalid without saying why`,
           evidence: `aria-invalid on ${r.ariaInvalid.slice(0, 3).join(", ")}; no message appears`,
           detail: "A red border alone doesn't tell anyone what to fix, and colour isn't seen by everyone. Add the message beside the field.",
-          fix: "/keyline patterns",
+          fix: FIX.patterns,
           steps: steps(...t.steps, "The field turns invalid but no words say why"),
         });
         continue;
@@ -260,7 +248,7 @@ export async function checkForms({ run, context, base, route, inventory, setting
           title: `${cap(label)} sends ${t.how === "empty" ? "empty required fields" : "a value it should refuse"}`,
           evidence: r.requests[0] ?? `moved to ${pathOf(r.url, base)}`,
           detail: "Nothing stops the submit, and nothing comes back by the field. Validate before sending, and show the server's answer next to the field it's about.",
-          fix: "/keyline patterns",
+          fix: FIX.patterns,
           steps: steps(...t.steps, r.requests[0] ? `It sends ${r.requests[0]} with no message` : "The page moves on with no message"),
         });
         continue;
@@ -272,7 +260,7 @@ export async function checkForms({ run, context, base, route, inventory, setting
         title: `${cap(label)} refuses ${t.how === "empty" ? "an empty submit" : "a wrong value"} in silence`,
         evidence: `no message, no aria-invalid, no request within ${settings.quietMs / 1000} s`,
         detail: "The submit does nothing and says nothing: the person can't tell whether it broke or what to change. Show what's wrong under each field.",
-        fix: "/keyline patterns",
+        fix: FIX.patterns,
         steps: steps(...t.steps, "Nothing appears: no error, no change"),
       });
     }
@@ -320,10 +308,8 @@ export async function checkForms({ run, context, base, route, inventory, setting
       title: r.requests.length ? `${cap(label)} gives no sign it worked` : `Submitting ${label} does nothing`,
       evidence: r.requests.length ? `${r.requests[0]} succeeded; the page didn't change` : `no request, no message, no change within ${settings.quietMs / 1000} s`,
       detail: r.requests.length ? "The data was sent, but the person sees the same form and will likely send it again. Confirm it: a message, a cleared form, or the next page." : "The submit is wired to nothing.",
-      fix: r.requests.length ? "/keyline patterns" : undefined,
+      fix: r.requests.length ? FIX.patterns : undefined,
       steps: steps(fillStep, press, "Nothing on the page changes"),
     });
   }
 }
-
-const cap = (s) => s[0].toUpperCase() + s.slice(1);

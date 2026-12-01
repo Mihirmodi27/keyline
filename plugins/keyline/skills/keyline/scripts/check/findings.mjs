@@ -10,6 +10,24 @@ export const SEVERITIES = ["error", "warning", "info"];
 /** A sort comparator: errors, then warnings, then info. */
 export const bySeverity = (a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity);
 
+/** A sort comparator for findings in the source: by file, then line. */
+export const byPlace = (a, b) => a.file.localeCompare(b.file) || a.line - b.line;
+
+/** `1 error`, `2 errors`; `many` for a word whose plural isn't one + s. */
+export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Counts by severity the way every report says them: `2 errors, 1 warning, 3 info`.
+ * `adjective` qualifies each count (`1 new error`); `marked` dresses the
+ * errors when there are some (bold, red, a ✖), and `none` replaces them when
+ * there are none (`No errors`).
+ */
+export function countsLine({ error, warning, info }, { adjective = "", marked = (s) => s, none } = {}) {
+  const a = adjective ? `${adjective} ` : "";
+  const errors = error ? marked(plural(error, `${a}error`)) : (none ?? plural(0, `${a}error`));
+  return `${errors}, ${plural(warning, `${a}warning`)}, ${info} ${a}info`;
+}
+
 /**
  * Findings counted by severity and by domain. `domains` are listed even at
  * zero; `skip` leaves findings out (a report's dismissed and fixed ones).
@@ -52,16 +70,18 @@ export function dedupeKey(f) {
 }
 
 /**
- * Match today's findings against an earlier run's, one for one by `key`.
+ * Match today's findings against an earlier run's, one for one by `key`
+ * (`previousKey` for the earlier ones, when they're keyed another way: a
+ * recorded decision stores its finding's key).
  * Returns `matched`, each current finding with the earlier one it matched
  * (or null: it's new), and `left`, the earlier findings nothing matched (the
  * candidates for fixed). Two identical findings today against one before is
  * one still and one new.
  */
-export function split(current, previous, key) {
+export function split(current, previous, key, previousKey = key) {
   const pool = new Map();
   for (const p of previous) {
-    const k = key(p);
+    const k = previousKey(p);
     if (!pool.has(k)) pool.set(k, []);
     pool.get(k).push(p);
   }

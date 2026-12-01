@@ -15,7 +15,8 @@
  * specific wins: the one with more of its pattern spelt out.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { toMs } from "./css.mjs";
 
 export const PRESETS = ["editorial", "product", "expressive", "glass"];
 
@@ -97,19 +98,43 @@ export function parseComponents(text, unread = []) {
   return out;
 }
 
-function section(md, heading) {
-  const m = md.match(new RegExp(`^##\\s+${heading}\\b[^\\n]*\\n([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, "mi"));
-  return m ? m[1] : "";
+/** The project's DESIGN.md in `dir`, in any case (`design.md` too), as a path; null when there's none, or `dir` isn't a folder. */
+export function findDesign(dir) {
+  let names;
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return null;
+  }
+  const name = names.find((f) => f.toLowerCase() === "design.md");
+  return name ? join(dir, name) : null;
+}
+
+/**
+ * Where `## heading` is in a Markdown document: from the heading line
+ * (`start`) to the next `## ` heading or the end (`end`, exclusive), and the
+ * text under it (`body`). Null when there's no such heading. Matched in any
+ * case, on whole words: `Type` is not `## Typography`.
+ * @returns {{ start: number, end: number, body: string } | null}
+ */
+export function findSection(md, heading) {
+  const m = md.match(new RegExp(`^##\\s+${heading}\\b[^\\n]*(?:\\n|$)([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, "mi"));
+  return m ? { start: m.index, end: m.index + m[0].length, body: m[1] } : null;
+}
+
+/** The text under `## heading`, or "" when there's none. */
+export const section = (md, heading) => findSection(md, heading)?.body ?? "";
+
+/** The line `## heading` is on, counting from 1; line 1 when there's none, so a finding still has a place. */
+export function headingLine(md, heading) {
+  const s = findSection(md, heading);
+  return s ? md.slice(0, s.start).split("\n").length : 1;
 }
 
 export function readDesign(root) {
-  const name = existsSync(root) ? readdirSync(root).find((f) => f.toLowerCase() === "design.md") : null;
-  if (!name) return withAreas({ found: false, preset: null, areas: [], components: [], labelCase: null, durations: null, roles: new Map(), zLadder: null, guard: true });
-  const md = readFileSync(join(root, name), "utf8");
-  const headingLine = (h) => {
-    const i = md.search(new RegExp(`^##\\s+${h}\\b`, "mi"));
-    return i < 0 ? 1 : md.slice(0, i).split("\n").length;
-  };
+  const path = findDesign(root);
+  if (!path) return withAreas({ found: false, preset: null, areas: [], components: [], labelCase: null, durations: null, roles: new Map(), zLadder: null, guard: true });
+  const md = readFileSync(path, "utf8");
 
   const profile = section(md, "Profile");
   const presetRow = profile.split("\n").find((l) => /^\|\s*Preset\s*\|/i.test(l)) ?? "";
@@ -138,7 +163,7 @@ export function readDesign(root) {
       continue;
     }
     for (const m of line.matchAll(/(?<![\w.])(\d+(?:\.\d+)?)(ms|s)\b/g)) {
-      const ms = m[2] === "s" ? Math.round(parseFloat(m[1]) * 1000) : Math.round(parseFloat(m[1]));
+      const ms = toMs(parseFloat(m[1]), m[2]);
       durations.add(ms);
       const role = line.split("|")[1]?.match(/duration\.(\w+)/)?.[1];
       if (!inExemptions && role && !roles.has(role)) roles.set(role, ms);
@@ -171,8 +196,8 @@ export function readDesign(root) {
     componentsMissing,
     componentsUnread,
     guard,
-    file: name,
-    lines: { motion: headingLine("Motion"), layout: headingLine("Layout") },
+    file: basename(path),
+    lines: { motion: headingLine(md, "Motion"), layout: headingLine(md, "Layout") },
     preset,
     areas,
     areasUnread,

@@ -35,7 +35,7 @@ Each block at body size needs a signal the others don't use (law 4). A typical s
 
 **Two indented rules on one page must be unmistakable.** If quote and note both carry a left rule, the rules differ in weight (a heavy bar against a hairline) *and* their type in size and tier. The Glass quote's bar is three times the note's rule; the note is a step smaller and two tiers quieter.
 
-**Heading space is asymmetric, and the ratio is the type signal**: about 3:1 above to below, so a heading belongs to what it introduces; equal space floats it between sections. The keyline is the deliberate exception, symmetric because it belongs to neither neighbour.
+Heading space is asymmetric (layout law 2); the keyline is the deliberate exception, symmetric because it belongs to neither neighbour.
 
 ## Two block types worth having
 
@@ -49,7 +49,7 @@ Enforce the discipline at build time: fail on a blank keyline or note, two keyli
 
 ## Quotes
 
-A pull quote may be set up to `type.heading`'s size, never above it (law 3), separated by the bar and a voice — the reading family's italic or the display weight. A quote at body size is a blockquote, not a pull quote: there the bar is the whole signal, so it has to be a real one:
+A quote at body size is a blockquote, not a pull quote: there the bar is the whole signal, so it has to be a real one:
 
 ```css
 .quote { display: flex; gap: var(<space.tight>); }
@@ -82,16 +82,13 @@ Keep the semantic tags — assistive technology announces them — and map their
 
 `<em>` on a quieter tier gives two-directional emphasis — strong advances, em recedes — that a bold-only system can't, and suits interfaces without a usable italic. Where the family has a real text italic, use it: editorial without italic loses the convention readers rely on for titles and terms.
 
-Three rules hold whatever the mapping:
+Whatever the mapping, `<strong>` keeps laws 3, 5 and 9, and two lines hold:
 
 ```css
 html { font-synthesis: none; }       /* a missing style is a gap you see, not a smear you ship */
 strong, b { font-weight: var(<weight.strong>); }   /* not the UA's 700 */
 ```
 
-- **Never heavier than a heading.** `<strong>` at 700 under a 500 heading outranks it (law 3, inside a line).
-- **Short.** Longer than a few words, it wants to be its own block (law 9).
-- **Weight only on states that don't follow the pointer.** Emphasis that changes on hover shifts the line.
 
 ## Prose you can't put classes on
 
@@ -122,4 +119,4 @@ What this must get right that authored prose doesn't (add a role only where the 
 - **Your own markers.** A UA disc at body size is usually the heaviest thing on the page.
 - **Only mapped elements.** Unmapped ones — `<dl>`, `<kbd>`, `<sup>` — fall through to the browser. List what the source can emit and map each, or strip it at render.
 
-**Imported prose is a guest in the type system, not a second one.** A role added for it — only where the document needs something the pages don't — is a project role with a `DESIGN.md` row like any other.
+A role added for imported prose — only where the document needs something the pages don't — is a project role with a `DESIGN.md` row like any other.

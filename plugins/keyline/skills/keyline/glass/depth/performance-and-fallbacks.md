@@ -18,7 +18,7 @@ The reference implementation runs three or four glass surfaces and stays smooth 
 
 **No animated blur**, and **nothing animating behind the glass**: the backdrop is text and static images.
 
-**The wrapper animates, the surface filters.** The `DropMenu` split in §3 of the guide is a double win: the wrapper animates on the compositor, and the child's filter isn't recomputed against a moving containing block every frame.
+**The wrapper animates, the surface filters** (§3 of the guide), which also pays here: the wrapper animates on the compositor, and the child's filter isn't recomputed against a moving containing block every frame.
 
 ## The fallbacks
 
@@ -26,4 +26,4 @@ The code is in `glass/depth/assets/glass.css` (baselines, `@supports`, the filte
 
 ## The `-webkit-` prefix on the site
 
-Safari still requires it, and Safari is where glass looks best, but the build adds it (`domains/depth/fallbacks-and-performance.md`, the prefix and the pipeline). The reference implementation hand-wrote the pair and shipped the bug: `.glass-nav`, `.glass-menu`, `.glass-panel` and `.folder-glass` all compile prefixed-only, so Firefox loses every blur. Hand-write the prefixed `none` in the reduced-transparency block and Firefox keeps blurring for the users who asked it to stop.
+Safari still requires it, and Safari is where glass looks best, but the build adds it (`domains/depth/fallbacks-and-performance.md`, the prefix and the pipeline). The reference implementation hand-wrote the pair and shipped the bug: `.glass-nav`, `.glass-panel` and `.folder-glass` all compile prefixed-only, so Firefox loses every blur. Hand-write the prefixed `none` in the reduced-transparency block and Firefox keeps blurring for the users who asked it to stop.

@@ -1,5 +1,5 @@
 /**
- * The browser tools — audit, smoke, pages, capture, report, probe — are a
+ * The browser tools — audit, smoke, pages, capture, report, plan, probe — are a
  * second package, trykeyline-browser, so this one stays small and never
  * pulls in Playwright. `npx trykeyline audit …` runs them from, in order:
  *
@@ -16,16 +16,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runNpm } from "./npm.mjs";
 
-export const BROWSER_COMMANDS = ["audit", "smoke", "pages", "capture", "report", "probe"];
+export const BROWSER_COMMANDS = ["audit", "smoke", "pages", "capture", "report", "plan", "probe"];
 const PACKAGE = "trykeyline-browser";
 const BIN = "bin/trykeyline-browser.mjs";
 
 /** The bin of a local trykeyline-browser at `version`, or null. */
-export function localBrowser(version, { cwd = process.cwd() } = {}) {
+function localBrowser(version) {
   const checkout = fileURLToPath(new URL(`../packages/browser/${BIN}`, import.meta.url));
   if (existsSync(checkout)) return checkout;
   try {
-    const pkg = createRequire(join(cwd, "noop.js")).resolve(`${PACKAGE}/package.json`);
+    const pkg = createRequire(join(process.cwd(), "noop.js")).resolve(`${PACKAGE}/package.json`);
     if (JSON.parse(readFileSync(pkg, "utf8")).version === version) return join(dirname(pkg), BIN);
   } catch {
     // Not installed in the project.

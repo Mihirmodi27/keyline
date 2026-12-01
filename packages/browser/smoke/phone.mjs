@@ -4,10 +4,9 @@
  * phone width need a menu button that shows them, and the menu it opens
  * should close on Escape.
  */
-import { add } from "../browse/findings.mjs";
-import { shotKey } from "../browse/capture.mjs";
+import { FIX, add, at as where } from "../browse/findings.mjs";
 import { PAGE } from "./page.mjs";
-import { describe, open, openStep, pathOf, sleep } from "./util.mjs";
+import { clickMarked, describe, escapeCloses, mark, open, openStep, pathOf, sleep } from "./util.mjs";
 
 const MENU_WORDS = /\b(menu|nav|navigation|open menu|toggle|more)\b|☰|≡/i;
 
@@ -23,20 +22,17 @@ function toggleScore(c) {
 }
 
 export async function checkPhone({ run, context, base, route, desktop, phone, find, log }) {
-  const at = { page: route, viewport: "phone", theme: "light", shot: shotKey("phone", "light") };
+  const at = (c) => where(route, { viewport: "phone", box: c?.box, selector: c?.sel, source: c && find?.(c) });
   if (phone?.overflow) {
     const o = phone.overflow;
     add(run, {
-      ...at,
-      box: o.culprit?.box,
-      selector: o.culprit?.sel,
-      ...(o.culprit ? (find?.(o.culprit) ?? {}) : {}),
+      ...at(o.culprit),
       rule: "flow/phone-overflow",
       severity: "warning",
       title: "The page is wider than a phone screen",
       evidence: `${o.scrollWidth}px of content in a ${o.width}px screen${o.culprit ? `; ${o.culprit.offscreen ? `${o.culprit.pastName ? `“${o.culprit.pastName}”` : o.culprit.past} is entirely past the edge, inside ${o.culprit.sel}` : `widest: ${o.culprit.sel}`}` : ""}`,
       detail: "Everything can be dragged sideways, and whatever sits past the edge is easy to miss. Let the wide element wrap, shrink or scroll inside its own box.",
-      fix: "/keyline layout",
+      fix: FIX.layout,
       steps: [openStep(route, "phone"), "Swipe sideways", `The page scrolls ${o.scrollWidth - o.width}px to the side`],
     });
   }
@@ -54,13 +50,13 @@ export async function checkPhone({ run, context, base, route, desktop, phone, fi
   const toggles = (phone?.clickables ?? []).filter((c) => (c.kind !== "link" || c.placeholder) && toggleScore(c) >= 3).sort((a, b) => toggleScore(b) - toggleScore(a));
   if (!toggles.length) {
     add(run, {
-      ...at,
+      ...at(),
       rule: "flow/phone-nav-missing",
       severity: "error",
       title: `On a phone, ${missing.length === 1 ? "a place in the navigation is" : `${missing.length} places in the navigation are`} out of reach`,
       evidence: `hidden at 390px with no menu button: ${names}`,
       detail: "The desktop navigation hides on a phone and nothing replaces it. Add a menu button that opens it, or let it wrap.",
-      fix: "/keyline layout",
+      fix: FIX.layout,
       steps: [openStep(route, "phone"), `Look for ${label(missing[0])}`, "It's hidden, and there's no menu button to show it"],
     });
     return;
@@ -71,14 +67,10 @@ export async function checkPhone({ run, context, base, route, desktop, phone, fi
   const { page, error } = await open(context, { base, route });
   try {
     if (error) return;
-    const marked = await page.evaluate(PAGE.mark, { match: { sel: toggle.sel, text: toggle.text, tag: toggle.tag } });
-    if (!marked) return;
-    await page.evaluate(PAGE.watch);
-    await sleep(250);
-    await page.evaluate(PAGE.arm);
+    if (!(await mark(page, toggle))) return;
     const steps = [openStep(route, "phone"), `Tap ${describe(toggle)}`];
     try {
-      await page.locator("[data-keyline-target]").first().click({ timeout: 2500 });
+      await clickMarked(page, { baseline: 250 });
     } catch {
       return; // the click pass reports what blocks a control
     }
@@ -87,10 +79,7 @@ export async function checkPhone({ run, context, base, route, desktop, phone, fi
     const revealed = await page.evaluate(PAGE.visibleHrefs, { keys: missing }).catch(() => []);
     if (!revealed.length) {
       add(run, {
-        ...at,
-        box: toggle.box,
-        selector: toggle.sel,
-        ...(find?.(toggle) ?? {}),
+        ...at(toggle),
         rule: "flow/phone-menu-dead",
         severity: "error",
         title: `On a phone, ${describe(toggle)} doesn't show the navigation`,
@@ -101,21 +90,17 @@ export async function checkPhone({ run, context, base, route, desktop, phone, fi
       return;
     }
     if (read?.opened) {
-      await page.keyboard.press("Escape");
-      await sleep(400);
+      const escaped = await escapeCloses(page, read);
       const still = await page.evaluate(PAGE.visibleHrefs, { keys: revealed }).catch(() => []);
-      const after = await page.evaluate(PAGE.afterEscape).catch(() => null);
-      if (still.length && after && (after.expanded === "true" || after.overlays.length > read.overlaysBefore)) {
+      if (still.length && escaped?.open) {
         add(run, {
-          ...at,
-          box: toggle.box,
-          selector: toggle.sel,
+          ...where(route, { viewport: "phone", box: toggle.box, selector: toggle.sel }),
           rule: "flow/escape-ignored",
           severity: "warning",
           title: "On a phone, Escape doesn't close the menu",
           evidence: `${still.length} menu links still showing after Escape`,
           detail: "A keyboard (or switch, or screen reader) user closes an open menu with Escape.",
-          fix: "/keyline patterns",
+          fix: FIX.patterns,
           steps: [...steps, "The menu opens", "Press Escape", "It stays open"],
         });
       }

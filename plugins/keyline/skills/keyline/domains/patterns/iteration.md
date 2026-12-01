@@ -19,7 +19,7 @@ When feedback is ambiguous in size, ask one question with a recommendation: "One
 
 A change to a shared rule — a role's size, a weight, a colour job, a spacing step, a component's variant — isn't done when the screen in front of you looks right.
 
-1. **Find every use.** Grep the token, the class, the component and any raw value that should have been the token (`text-sm` where the role was meant). Raw values are where partial updates hide.
+1. **Find every use.** Grep the token, the class, the component and any raw value that should have been the token (`text-sm` where the role was meant). Raw values are where partial updates hide. For a type role, add the two steps in `domains/type/type-audit.md`, Type steps in the sweep.
 2. **Migrate raw values to the role** while you're there, so the next change is one edit.
 3. **Walk every route** in the preview harness, light and dark, at a phone and a desktop width.
 4. **Inventory after every visual round**: per route, list the font variants, paddings and radii in use. An element that missed the round — the one card still at the old radius — is a bug to fix before reporting.

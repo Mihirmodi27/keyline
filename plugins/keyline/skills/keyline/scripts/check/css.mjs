@@ -13,6 +13,14 @@ export function blankComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
 }
 
+/** A time in milliseconds, from a number and its unit (`s` or `ms`). */
+export const toMs = (n, unit) => Math.round(unit === "s" ? n * 1000 : n);
+
+/** Every CSS time in a value (`200ms`, `.3s`), in milliseconds, in order. */
+export function durationsIn(value) {
+  return [...value.matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/g)].map((m) => toMs(parseFloat(m[1]), m[2]));
+}
+
 /** Lines start offsets, for fast offset → line lookups on big files. */
 export function lineIndex(text) {
   const starts = [0];

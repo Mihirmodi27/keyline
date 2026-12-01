@@ -4,8 +4,8 @@
  * two or more redirects is a chain worth flattening; a URL seen twice in one
  * chain is a loop no browser will finish.
  */
-import { add } from "../browse/findings.mjs";
-import { shotKey } from "../browse/capture.mjs";
+import { add, at as where } from "../browse/findings.mjs";
+import { firstLine } from "../browse/util.mjs";
 import { isDestructivePath } from "./config.mjs";
 import { openStep, pathOf, pool } from "./util.mjs";
 
@@ -21,7 +21,7 @@ export async function follow(request, url) {
     try {
       res = await request.fetch(current, { method: "GET", maxRedirects: 0, failOnStatusCode: false, timeout: 15000 });
     } catch (err) {
-      chain.push({ url: current, status: null, error: String(err?.message ?? err).split("\n")[0] });
+      chain.push({ url: current, status: null, error: firstLine(err) });
       return { chain, status: null, error: chain.at(-1).error };
     }
     const status = res.status();
@@ -60,7 +60,7 @@ export async function checkLinks({ run, request, base, inventories, settings, sk
       return false;
     }
     // Following /logout or /delete/42 with GET can do exactly that, and the request shares the session.
-    if (isDestructivePath(href) && !settings.allowWrites) {
+    if (isDestructivePath(href, base) && !settings.allowWrites) {
       skipped.push({ what: `link ${pathOf(href, base)}`, why: "its URL looks destructive; --allow-writes includes it" });
       return false;
     }
@@ -76,14 +76,7 @@ export async function checkLinks({ run, request, base, inventories, settings, sk
     const path = pathOf(href, base);
     const hops = r.chain.map((c) => `${pathOf(c.url, base)} ${c.status ?? c.error}`).join(" → ");
     for (const { route, link } of targets.get(href)) {
-      const at = {
-        page: route,
-        viewport: "desktop",
-        theme: "light",
-        shot: link.box ? shotKey("desktop", "light") : undefined,
-        box: link.box ?? undefined,
-        selector: link.sel,
-      };
+      const at = where(route, { shot: Boolean(link.box), box: link.box ?? undefined, selector: link.sel });
       const click = `${link.visible ? "Click" : "Find (it's hidden at this width)"} the link “${link.text || path}”`;
       if (r.loop) {
         add(run, { ...at, rule: "flow/redirect-loop", severity: "error", title: `A link redirects in a circle: ${path}`, evidence: hops, steps: [openStep(route), click, "The browser gives up: the redirects come back to a URL already visited"], detail: "Following this link never arrives anywhere; browsers stop and show an error page." });

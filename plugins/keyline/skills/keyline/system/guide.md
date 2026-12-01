@@ -2,13 +2,9 @@
 
 Keyline's domain guides know how a type ladder, a colour system or a motion system should behave. They don't know *your* project: what it calls its greys, which font it ships, whether it has a dark theme, whether its reader is skimming a dashboard or reading an essay. This guide finds out once and writes it down in `DESIGN.md` at the project root, so every later session and every other command starts from the same facts.
 
-The job is **translation, not replacement.** A project that calls its quietest text `whisper` keeps calling it `whisper`; setup records that `whisper` is `text.tertiary`, the lowest tier that must still be readable, so the colour guide can check it clears 4.5:1 and the type guide can put captions on it.
+The job is **translation, not replacement**: the project keeps its names, and setup records which role each one does (`roles.md`).
 
-The contract lives in `system/`: `roles.md` (the canonical roles, and which may share a token), `presets.md` (the four starting characters and how to choose), `design-md.md` (the file's format, a template, and how to reconcile).
-
-## 0. If `DESIGN.md` already exists
-
-Don't regenerate it. Rescan and **reconcile**: report what drifted (new tokens, changed values, issues fixed or new), propose edits, and keep every name and `Decisions` entry the user chose. A second run is an audit, not a rewrite; the rest of this file is the first run.
+The contract lives in `system/`: `roles.md` (the canonical roles, and which may share a token), `presets.md` (the four starting characters and how to choose), `design-md.md` (the file's format and a template).
 
 ## 1. Scan
 
@@ -32,7 +28,7 @@ Five places projects have quietly broken a law:
 
 - **One token doing two jobs.** A grey used for borders and text: a border needs 3:1, text 4.5:1, and one value rarely serves both. Record the coupling as an open issue; don't split it yet.
 - **A job with no token.** Captions at six greys, durations typed inline. Propose a name in the project's style (`design-md.md` says how to detect it) and mark it `proposed`. Where a whole domain has no tokens — no type tokens, no motion tokens — record that as one open issue, not one per role; that domain's refining pass proposes a full set in the project's style, marked `proposed`.
-- **Roles the list doesn't have.** A `keyline`, a `pull-quote`, a `kicker`: record each as a project role under its nearest canonical parent, with what separates it — size, weight, leading, colour or a rule. If nothing does, that's a finding.
+- **Roles the list doesn't have.** A `keyline`, a `pull-quote`, a `kicker`: a project role each (`roles.md`, rule 2), separated by size, weight, leading, colour or a rule. If nothing separates one, that's a finding.
 - **Boxes as the default.** Every section, stat and list in a card, cards inside cards, a bento grid of unlike sections, tinted strips behind labels, uppercase eyebrows over every section (a label role recorded in capitals is not one), more than two chip shapes (a state marker and a kind tag are the two), a second hue that calls for attention (a hue family answering what, where or who under `product` is not one), success colour on done steps where completion isn't the news (a sequence the reader passes through, not a board or queue). Count the boxes per main screen and list each that holds more than one object (depth law 2, layout law 3); a panel that layout law 3's table gives a settings or form group is not one. If the user has a reference interface they've already approved, screenshot each main screen beside it; the gaps are open issues.
 - **Values on no ladder.** Twenty-three font sizes, fourteen radii. Cluster them by usage, propose the ladder, list the strays that could snap to a neighbour unseen.
 
@@ -48,17 +44,17 @@ node <keyline>/scripts/contrast.mjs --ladder "#ffffff" "#16161a" "#4b4b52" "#6b6
 
 ## 3. Choose the preset
 
-From what the reader is mostly doing — reading, working, or being persuaded — propose `editorial`, `product` or `expressive` (`presets.md`). Offer `glass` only when the user wants modimihir.com's exact system rather than their own, and always apart from the three (`presets.md`, **Glass stands apart from the three**). It fills the dials from the tables in each `glass/<domain>/guide.md`, under the project's existing names wherever it has them.
+From what the reader is mostly doing — reading, working, or being persuaded — propose `editorial`, `product` or `expressive`, and offer `glass` only as `presets.md` says (**Glass stands apart from the three**).
 
 State the evidence: *"Mostly long-form pages under `app/blog`, two weights in use, one accent — this reads as `editorial`."* Mixed projects get a base preset plus areas: `product`, with `app/(marketing)/** → expressive`. Write each area as `` `pattern → preset` `` in the `| Areas |` row, separated by ` · `: a path in the project (`app/blog/**`, or `app/blog` for the folder), or a route starting with `/` (`/docs/**`) for pages whose files the router doesn't name. `**` crosses folders, `*` doesn't, and the most specific match wins. Then `npx trykeyline check` lists the areas it read, so you can see they match.
 
-Code that contradicts the preset — a `product` codebase with five weights — doesn't change the preset. It's a decision to record with its reason, or an issue to list.
+Code that contradicts the preset, such as a `product` codebase with five weights, doesn't change the preset. Where it breaks a dial, §5 says where it goes.
 
 ## 4. Ask only what the code can't answer
 
 At most four questions, each with your recommendation first:
 
-1. **The preset**, if the evidence doesn't settle it or you're proposing something the codebase doesn't yet look like. The options are `editorial`, `product` and `expressive`, your recommendation first. Glass is a separate line after the question, not a fourth option: *"Or `glass`: modimihir.com's exact system."*
+1. **The preset**, if the evidence doesn't settle it or you're proposing something the codebase doesn't yet look like: the three, your recommendation first, with Glass apart as `presets.md` shows it.
 2. **Themes**, if only one exists: is a second planned? It changes how tokens should be structured now.
 3. **Couplings**, where splitting one changes what users see — "captions and borders share `gray-500`; split them?"
 4. **Names**, only when proposing several at once and the project's style is ambiguous.
@@ -71,29 +67,11 @@ Don't ask what you can find out, and don't ask for approval of the whole mapping
 
 Follow `system/design-md.md`: the project's names in `Name here`, canonical roles in `Role`, values as the source states them, measured contrast for every text tier, per-theme columns only where themes exist, nothing for roles the project lacks. Then:
 
-- **`## Decisions`** — every dial set differently from the preset, with its reason, or a question mark if unknown.
-- **`## Open issues`** — every law the code breaks, one line each with evidence (a ratio, a count, a file). Cite each law by the right number (`commands/init.md`). **Don't fix anything** unless asked; a setup run that also rewrites forty components can't be reviewed.
-
-Tell the user briefly: the preset and why, how many roles mapped cleanly, what you proposed names for, and the three most important open issues.
+- **`## Open issues`**: every law and every dial the code breaks, one line each with evidence (a ratio, a count, a file). Cite each law by the right number (`commands/init.md`).
+- **`## Decisions`**: a dial the code breaks moves here only when the user says it's deliberate, with their reason. Until then it stays an open issue, so a plan can fix it.
 
 ## 6. Generating tokens, only when asked
 
 Apart from the `glass` preset's drop-in files under `glass/<domain>/assets/`, the set ships no token files, because the right file depends on the stack. Asked for tokens — for a new project, or to fill `proposed` rows — generate them **in the project's existing mechanism**: a Tailwind v4 `@theme` block, a `tailwind.config` extension, CSS custom properties, a JS theme object, a design-tokens JSON. Match the existing layout and naming; never add a second token system beside the first.
 
 With no tokens yet, `presets.md` and each domain guide's `## Dials` section give defaults. Say they're defaults, choose names with the user, and record the choices in `DESIGN.md`.
-
-## Checklist
-
-- [ ] An existing `DESIGN.md` was reconciled, not overwritten; every user-chosen name and decision survived.
-- [ ] The scan ignored prose and example directories, and its findings were checked against the code.
-- [ ] Every role is mapped by **usage**, not by what the token is called.
-- [ ] The project's names are unchanged; new names are `proposed` and in the project's style.
-- [ ] Project roles sit under a canonical parent, each with the signal that separates it.
-- [ ] Tokens doing two jobs are listed as issues, not silently split.
-- [ ] Boxes per main screen counted; every card holding more than one object, every nested card and every tile grid listed as an issue.
-- [ ] Every text tier has a measured ratio per theme against its worst surface, and the ladder strictly descends.
-- [ ] The preset is justified by evidence about the reader; mixed projects list areas by path.
-- [ ] `glass` was offered only when the user wants modimihir.com's exact system.
-- [ ] At most four questions, each about something the code couldn't answer.
-- [ ] Open issues carry evidence; nothing was fixed without being asked.
-- [ ] Generated tokens use the project's existing mechanism and naming.

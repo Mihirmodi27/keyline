@@ -1,36 +1,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { quoteForCmd } from "../bin/npm.mjs";
+import { ROOT, cli, project } from "./helpers.mjs";
 
 // The browser tools are a second package (packages/browser, trykeyline-browser).
 // The core CLI runs them; from a checkout it uses the one beside it.
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const CLI = join(ROOT, "bin/keyline.mjs");
-const cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
+const keyline = (...args) => cli(args);
 const read = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 
 test("the core CLI hands the browser commands to trykeyline-browser", () => {
-  const dir = mkdtempSync(join(tmpdir(), "keyline-delegate-"));
-  writeFileSync(join(dir, "findings.json"), JSON.stringify({ version: 1, kind: "capture", pages: [], findings: [] }));
-  const r = cli("report", dir);
+  const dir = project({ "findings.json": JSON.stringify({ version: 1, kind: "capture", pages: [], findings: [] }) });
+  const r = keyline("report", dir);
   assert.equal(r.status, 0, r.stderr);
   assert.match(readFileSync(join(dir, "index.html"), "utf8"), /<html/);
-  assert.equal(cli("audit", "--bsae", "x").status, 2, "the browser package's usage errors come through");
+  assert.equal(keyline("audit", "--bsae", "x").status, 2, "the browser package's usage errors come through");
 });
 
 test("probe prints the audit's page checks as one expression, helpers included", () => {
-  const r = cli("probe", "audit", "--arg", '{"viewport":"phone","theme":"dark"}');
+  const r = keyline("probe", "audit", "--arg", '{"viewport":"phone","theme":"dark"}');
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /window\.__keylineSelector = function/);
   assert.match(r.stdout, /"viewport":"phone","theme":"dark"/);
   assert.doesNotThrow(() => new Function(`return ${r.stdout}`), "it parses as JavaScript");
-  assert.match(cli("probe", "inventory").stdout, /^\(/);
-  assert.equal(cli("probe", "nothing").status, 2);
+  assert.match(keyline("probe", "inventory").stdout, /^\(/);
+  assert.equal(keyline("probe", "nothing").status, 2);
 });
 
 test("the core package ships no browser code, and both packages are one release", () => {

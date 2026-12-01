@@ -1,6 +1,6 @@
 # UX laws
 
-The named laws behind what a reader feels, and where Keyline holds each one. `audit` cites a name beside a finding only where it explains why the reader feels the problem: the names are reasons, not a checklist. In the table, "step 3 above" is the one-screen audit's step 3: reading the screen in order.
+The named laws behind what a reader feels, and where Keyline holds each one. `audit` cites a name beside a finding only where it explains why the reader feels the problem: the names are reasons, not a checklist.
 
 | UX law | The reader… | Where Keyline holds it |
 |---|---|---|
@@ -13,7 +13,7 @@ The named laws behind what a reader feels, and where Keyline holds each one. `au
 | Proximity | groups what sits close | layout law 2 |
 | Similarity | groups what looks alike | patterns law 3; layout law 3 (one style per device) |
 | Common region | groups what shares a boundary | layout law 3 — the quietest boundary that holds, a card last |
-| Visual hierarchy | reads in the order size, weight, colour and position set | type laws 3–4; layout law 2; step 3 above |
+| Visual hierarchy | reads in the order size, weight, colour and position set | type laws 3–4; layout law 2; `commands/audit.md`, one screen, step 3 |
 | Progressive disclosure | copes when detail arrives on request | patterns law 8; layout law 11 |
 | Recognition over recall | finds seeing easier than remembering | patterns law 16; patterns law 7 (shortcuts shown where the action lives) |
 | Von Restorff | remembers the one thing that differs | colour law 7; motion law 9; one primary button (patterns law 13) |

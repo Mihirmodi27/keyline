@@ -1,22 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { check } from "../plugins/keyline/skills/keyline/scripts/check.mjs";
 import { compare, fingerprint, normalise } from "../plugins/keyline/skills/keyline/scripts/check/baseline.mjs";
+import { cli, project } from "./helpers.mjs";
 
-const CLI = fileURLToPath(new URL("../bin/keyline.mjs", import.meta.url));
-const SLOPPY = fileURLToPath(new URL("./fixtures/sloppy", import.meta.url));
-const cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
-
-function copyOf(fixture) {
-  const dir = mkdtempSync(join(tmpdir(), "keyline-baseline-"));
-  cpSync(fixture, dir, { recursive: true });
-  return dir;
-}
+const keyline = (...args) => cli(args);
+const sloppy = () => project({}, { from: "sloppy" });
 
 const prepend = (file, text) => writeFileSync(file, text + readFileSync(file, "utf8"));
 
@@ -34,7 +25,7 @@ test("fingerprints ignore line numbers and spacing, not the rule, file or text",
 });
 
 test("every finding survives lines inserted above it", () => {
-  const root = copyOf(SLOPPY);
+  const root = sloppy();
   const before = check({ root }).findings;
   for (const file of ["src/styles.css", "src/App.tsx", "index.html"]) {
     prepend(join(root, file), file.endsWith(".css") ? "/* one */\n/* two */\n\n" : file.endsWith(".html") ? "<!-- one -->\n" : "// one\n// two\n\n");
@@ -70,36 +61,36 @@ test("new, fixed and still: and two identical lines count as two", () => {
 });
 
 test("checking one folder against the baseline doesn't fix project-wide findings", () => {
-  const root = copyOf(SLOPPY);
-  assert.equal(cli("check", "--root", root, "--baseline", "save").status, 0);
-  const out = JSON.parse(cli("check", "src", "--root", root, "--baseline", "--json").stdout);
+  const root = sloppy();
+  assert.equal(keyline("check", "--root", root, "--baseline", "save").status, 0);
+  const out = JSON.parse(keyline("check", "src", "--root", root, "--baseline", "--json").stdout);
   assert.ok(!out.fixed.some((f) => f.scope === "project"), JSON.stringify(out.fixed.map((f) => f.rule)));
 });
 
 test("--baseline save, then --baseline: fails only on new errors, and says what's new and fixed", () => {
-  const root = copyOf(SLOPPY);
-  assert.equal(cli("check", "--root", root).status, 1, "the sloppy fixture has errors");
-  const saved = cli("check", "--root", root, "--baseline", "save");
+  const root = sloppy();
+  assert.equal(keyline("check", "--root", root).status, 1, "the sloppy fixture has errors");
+  const saved = keyline("check", "--root", root, "--baseline", "save");
   assert.equal(saved.status, 0);
   assert.match(saved.stdout, /Saved \d+ findings/);
   assert.ok(existsSync(join(root, ".keyline/baseline.json")));
 
-  assert.equal(cli("check", "--root", root, "--baseline").status, 0, "nothing new");
+  assert.equal(keyline("check", "--root", root, "--baseline").status, 0, "nothing new");
   prepend(join(root, "src/styles.css"), "/* moved */\n\n");
-  assert.equal(cli("check", "--root", root, "--baseline").status, 0, "moved isn't new");
+  assert.equal(keyline("check", "--root", root, "--baseline").status, 0, "moved isn't new");
 
   // Fix one error, add a new warning: still passes. Then add a new error: fails.
   const html = join(root, "index.html");
   writeFileSync(html, readFileSync(html, "utf8").replace(/,?\s*(maximum-scale=1|user-scalable=no)/g, ""));
   writeFileSync(join(root, "src/styles.css"), readFileSync(join(root, "src/styles.css"), "utf8") + "\n.added { z-index: 5000; }\n");
-  const warned = cli("check", "--root", root, "--baseline");
+  const warned = keyline("check", "--root", root, "--baseline");
   assert.equal(warned.status, 0, "a new warning passes");
   assert.match(warned.stdout, /New since the baseline[\s\S]*layout\/z-index/);
   assert.match(warned.stdout, /Fixed since the baseline[\s\S]*type\/zoom-disabled/);
-  assert.equal(cli("check", "--root", root, "--baseline", "--strict").status, 1, "but not with --strict");
+  assert.equal(keyline("check", "--root", root, "--baseline", "--strict").status, 1, "but not with --strict");
 
   writeFileSync(join(root, "src/styles.css"), readFileSync(join(root, "src/styles.css"), "utf8") + ".gone:focus { outline: none; }\n");
-  const json = cli("check", "--root", root, "--baseline", "--json");
+  const json = keyline("check", "--root", root, "--baseline", "--json");
   assert.equal(json.status, 1, "a new error fails");
   const out = JSON.parse(json.stdout);
   assert.ok(out.summary.new.error >= 1);
@@ -110,9 +101,9 @@ test("--baseline save, then --baseline: fails only on new errors, and says what'
 });
 
 test("--baseline with no baseline is a usage error, and --baseline-file reads another", () => {
-  const root = copyOf(SLOPPY);
-  assert.equal(cli("check", "--root", root, "--baseline").status, 2);
-  assert.equal(cli("check", "--root", root, "--baseline", "save", "--baseline-file", "ci/keyline.json").status, 0);
+  const root = sloppy();
+  assert.equal(keyline("check", "--root", root, "--baseline").status, 2);
+  assert.equal(keyline("check", "--root", root, "--baseline", "save", "--baseline-file", "ci/keyline.json").status, 0);
   assert.ok(existsSync(join(root, "ci/keyline.json")));
-  assert.equal(cli("check", "--root", root, "--baseline-file", "ci/keyline.json").status, 0);
+  assert.equal(keyline("check", "--root", root, "--baseline-file", "ci/keyline.json").status, 0);
 });

@@ -55,7 +55,7 @@ In dark mode it inverts to **white**-based:
 }
 ```
 
-**Solid ramp for opaque surfaces, alpha ramp for anything layered:** a solid `gray-400` border on a translucent panel ignores what's behind it; `gray-alpha-400` sits *on* it, white page or photograph.
+**Solid ramp for opaque surfaces, alpha ramp for anything layered.**
 
 ## 3. One accent for focus — and at most one deliberate exception
 
@@ -188,8 +188,8 @@ The domain checklist, plus Glass's values:
 - [ ] Resting icons on `quiet`; decorative marks on `gray-500`.
 - [ ] `gray-alpha-*` for anything layered, white-based in dark.
 - [ ] `blue-700` for focus only, `#006bff` light and `#3b82f6` dark; links monochrome.
-- [ ] At most the one `--sv-*` exception, every stop re-picked for dark.
+- [ ] At most the one `--sv-*` exception.
 - [ ] `data-theme` on `<html>`, set by the head script; dark page `#0b0b0b`.
 - [ ] Glass tints and `--sv-*` in `:root`, not `@theme`; the reduced-transparency swap last.
-- [ ] Contrast checked in both themes; muted text on a subtle surface is what fails.
+- [ ] Muted text on a subtle surface checked; it is what fails.
 - [ ] Glass surfaces audited against the `glass/depth/guide.md` checklist.

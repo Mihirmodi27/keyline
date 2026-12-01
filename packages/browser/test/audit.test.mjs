@@ -3,9 +3,12 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { carryHistory, draftScore, draftScores, scoreCaps, scoreDomain, run } from "../audit.mjs";
+import { carryTrails, draftScores, placePages, scoreDomain, run, typeFloor } from "../audit.mjs";
+import { compareRuns } from "../browse/compare.mjs";
+import { newRun } from "../browse/findings.mjs";
 import { render } from "../browse/report.mjs";
-import { launch } from "../browse/playwright.mjs";
+import { draftScore, scoreCaps } from "../browse/score.mjs";
+import { browserOrSkip } from "./helpers.mjs";
 
 test("draft scores fall with each rule broken, errors most", () => {
   const scores = draftScores([
@@ -49,21 +52,26 @@ test("the score out of 10 is held under caps the evidence sets", () => {
   assert.match(caps[1].why, /colour/);
 });
 
-test("history carries over only for a run over the same pages", () => {
+test("history carries over only for a run over the same pages, the design trail in step with it", () => {
   const dir = mkdtempSync(join(tmpdir(), "keyline-history-"));
-  writeFileSync(join(dir, "findings.json"), JSON.stringify({ version: 1, kind: "audit", score: 7, history: [5.5], pages: [{ route: "/a" }, { route: "/b" }], findings: [] }));
-  assert.deepEqual(carryHistory(dir, ["/b", "/a"]), [5.5, 7]);
-  assert.deepEqual(carryHistory(dir, ["/a"]), []);
-  assert.deepEqual(carryHistory(join(dir, "missing"), ["/a"]), []);
+  writeFileSync(join(dir, "findings.json"), JSON.stringify({ version: 1, kind: "audit", score: 7, designScore: 8, history: [5.5], pages: [{ route: "/a" }, { route: "/b" }], findings: [] }));
+  // The earlier round ran before the design score was kept: null, so the two trails line up.
+  assert.deepEqual(carryTrails(dir, ["/b", "/a"]), { history: [5.5, 7], designHistory: [null, 8] });
+  assert.deepEqual(carryTrails(dir, ["/a"]), { history: [], designHistory: [] });
+  assert.deepEqual(carryTrails(join(dir, "missing"), ["/a"]), { history: [], designHistory: [] });
 });
 
-test("comparing with an earlier audit carries its score trail, idempotently", async () => {
-  const { compareRuns } = await import("../browse/compare.mjs");
-  const prev = { version: 1, kind: "audit", score: 7, history: [5.5], pages: [], findings: [] };
+test("comparing with an earlier audit carries its score trail, idempotently", () => {
+  const prev = { version: 1, kind: "audit", score: 7, designScore: 7.5, history: [5.5], designHistory: [6], pages: [], findings: [] };
   const now = { version: 1, kind: "audit", score: 8.5, pages: [], findings: [] };
   compareRuns(now, prev);
   compareRuns(now, prev);
   assert.deepEqual(now.history, [5.5, 7]);
+  assert.deepEqual(now.designHistory, [6, 7.5]);
+  // An audit of other pages starts a trail of its own, as carryHistory does.
+  const other = { version: 1, kind: "audit", score: 8.5, pages: [{ route: "/x" }], findings: [] };
+  compareRuns(other, prev);
+  assert.equal(other.history, undefined);
 });
 
 test("the report headlines the score, its trail, and a score settled above its caps", () => {
@@ -90,6 +98,7 @@ const SLOPPY = `<!doctype html><html><head><meta charset="utf-8"><meta name="vie
   .hero { height: 420px; background: linear-gradient(135deg, rgb(124, 58, 237), rgb(79, 70, 229)); }
   .grad { background: linear-gradient(90deg, #f0f, #0ff); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 48px; }
   .faint { color: #c8c8c8; font-size: 14px; }
+  .quiet { color: #888; font-size: 14px; }
   .tiny { font-size: 10px; }
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; }
@@ -98,6 +107,7 @@ const SLOPPY = `<!doctype html><html><head><meta charset="utf-8"><meta name="vie
 </style></head><body>
 <div class="hero"><h1 class="grad">Unlock the power of seamless work</h1></div>
 <p class="faint">Updated two minutes ago by the system.</p>
+<p class="quiet">A caption under its floor, though not by much.</p>
 <p class="tiny">Small print nobody can read.</p>
 <button class="icon-btn"></button>
 <a href="/x">Click here</a>
@@ -109,13 +119,9 @@ const SLOPPY = `<!doctype html><html><head><meta charset="utf-8"><meta name="vie
 </body></html>`;
 
 test("the audit finds the problems planted in a page", { timeout: 120000 }, async (t) => {
-  try {
-    const b = await launch({ log: () => {} });
-    await b.close();
-  } catch {
-    t.skip("no browser could launch here");
-    return;
-  }
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
   const site = mkdtempSync(join(tmpdir(), "keyline-audit-site-"));
   mkdirSync(join(site, "x"));
   writeFileSync(join(site, "index.html"), SLOPPY);
@@ -146,23 +152,26 @@ test("the audit finds the problems planted in a page", { timeout: 120000 }, asyn
   }
   assert.ok(report.findings.some((f) => f.rule === "layout/viewport-meta" && f.page === "/x"), "the page with no viewport tag is the one flagged");
   assert.ok(!report.findings.some((f) => f.rule === "layout/viewport-meta" && f.page === "/"));
+  // Text under its contrast floor is an error citing colour law 3, however near the floor it sits.
+  const quiet = report.findings.find((f) => f.rule === "color/contrast" && /under its floor/.test(f.detail));
+  assert.ok(quiet, "the #888 caption is measured");
+  assert.equal(quiet.evidence, "3.54:1, needs 4.5:1");
+  assert.equal(quiet.severity, "error");
+  assert.ok(report.findings.filter((f) => f.rule === "color/contrast").every((f) => f.severity === "error" && f.law === "color law 3"));
+  // With no DESIGN.md, the readable floor is 12px.
+  assert.ok(report.findings.some((f) => f.rule === "type/tiny-text" && f.title === "Text below the 12px floor" && f.evidence === "10px"));
   // Text inside role="img" is an illustration: not measured.
   assert.ok(!report.findings.some((f) => f.rule === "color/contrast" && /inside a picture/.test(f.detail)));
   // A page without a dark theme isn't reported twice.
   assert.ok(!report.findings.some((f) => f.rule === "color/contrast" && f.theme === "dark"));
   assert.equal(report.scoresDraft, true);
   assert.equal(typeof report.score, "number");
+  assert.ok(report.designScore >= report.score, "the design score is held under fewer caps than the ship score");
   assert.ok(report.score <= 6, "the fixture has errors, so its draft is held at 6 or under");
   assert.match(readFileSync(join(out, "index.html"), "utf8"), /drafted from the measurements/);
 });
 
-test("placePages: each page takes its area's preset, by its source file or else its route, and the report says so", async () => {
-  const { mkdtempSync, writeFileSync } = await import("node:fs");
-  const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
-  const { placePages } = await import("../audit.mjs");
-  const { newRun } = await import("../browse/findings.mjs");
-  const { render } = await import("../browse/report.mjs");
+test("placePages: each page takes its area's preset, by its source file or else its route, and the report says so", () => {
   const root = mkdtempSync(join(tmpdir(), "keyline-audit-areas-"));
   writeFileSync(join(root, "DESIGN.md"), "## Profile\n\n| | |\n|---|---|\n| Preset | `product` |\n| Areas | `app/(marketing)/** → expressive` · `/docs/** → editorial` |\n");
   const run = newRun({ kind: "audit", root });
@@ -181,6 +190,34 @@ test("placePages: each page takes its area's preset, by its source file or else 
   assert.match(render(run), /<small class="area">expressive · app\/\(marketing\)\/\*\*<\/small>/);
 });
 
+test("the readable floor is the preset's, from the type guide's dials: 11px under product, 12px otherwise", () => {
+  assert.equal(typeFloor("product"), 11);
+  assert.equal(typeFloor("editorial"), 12);
+  assert.equal(typeFloor("glass"), 11, "Glass sets its own 11px floor (glass/type/scale.md)");
+  assert.equal(typeFloor("expressive"), 12);
+  assert.equal(typeFloor(null), 12);
+  assert.equal(typeFloor(undefined), 12);
+});
+
+test("the audit holds each page's type to its preset's floor", { timeout: 120000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
+  const site = mkdtempSync(join(tmpdir(), "keyline-audit-floor-"));
+  writeFileSync(join(site, "DESIGN.md"), "## Profile\n\n| | |\n|---|---|\n| Preset | `product` |\n");
+  writeFileSync(
+    join(site, "index.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Floor</title></head>
+<body><main><h1>Floor</h1><p style="font-size:11px">A column head at the product floor</p><p style="font-size:10px">A footnote under it</p></main></body></html>`,
+  );
+  const out = mkdtempSync(join(tmpdir(), "keyline-audit-floor-out-"));
+  await run(["--serve", site, "--quick", "--no-check", "--out", out]);
+  const report = JSON.parse(readFileSync(join(out, "findings.json"), "utf8"));
+  assert.equal(report.pages[0].preset, "product");
+  const tiny = report.findings.filter((f) => f.rule === "type/tiny-text");
+  assert.deepEqual(tiny.map((f) => [f.title, f.evidence]), [["Text below the 11px floor", "10px"]], "11px clears the product floor; 10px doesn't");
+});
+
 test("consistency notes don't cost a domain's draft; other notes and a raw colour's warning still do", () => {
   const notes = [
     ...Array.from({ length: 22 }, (_, i) => ({ rule: "layout/raw-space", domain: "layout", severity: "info", file: "a.css", line: i + 1 })),
@@ -192,4 +229,16 @@ test("consistency notes don't cost a domain's draft; other notes and a raw colou
   const others = draftScores([{ rule: "a11y/headings", domain: "type", severity: "info" }, ...Array.from({ length: 12 }, () => ({ rule: "patterns/vague-label", domain: "patterns", severity: "info" }))]);
   assert.equal(others.patterns, 3, "an ordinary note, widely spread, still costs");
   assert.equal(draftScores([{ rule: "color/raw-color", domain: "color", severity: "warning", tokens: ["--ink"] }]).color, 3);
+});
+
+test("--routes leaves out an empty entry: ',/x' is the one page /x", { timeout: 120000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
+  const site = mkdtempSync(join(tmpdir(), "keyline-audit-routes-"));
+  mkdirSync(join(site, "x"));
+  writeFileSync(join(site, "x", "index.html"), "<!doctype html><html lang=en><title>x</title><main><h1>X</h1></main></html>");
+  const out = mkdtempSync(join(tmpdir(), "keyline-audit-routes-out-"));
+  await run(["--serve", site, "--routes", ",/x", "--quick", "--no-check", "--out", out]);
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "findings.json"), "utf8")).pages.map((p) => p.route), ["/x"]);
 });

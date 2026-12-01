@@ -2,7 +2,7 @@
 
 Use the running product the way a tester would — click everything, follow every link, submit every form, Tab through every page, open it on a phone and on a slow connection — and report the flows that break. Every finding comes with the steps that reproduce it. Where `audit` asks whether the interface keeps the laws, `smoke` asks whether it works.
 
-Inside a polish round, smoke runs on the pages that round touched (`--routes`), and any error it leaves open holds the score out of 10 at 6 (`commands/audit.md`). The safety rules below still hold.
+Inside a polish round, smoke runs on the pages that round touched (`--routes`), and any error it leaves open caps the score when it's a fix (`commands/audit.md`, **Caps**).
 
 **Read:** `system/reports.md` (the target, the two ways to drive a browser, the report format). `DESIGN.md` isn't needed; the findings that a refining command fixes name it.
 
@@ -20,6 +20,14 @@ Inside a polish round, smoke runs on the pages that round touched (`--routes`), 
 | Phone | 390px: page width, and every desktop nav link reachable through a menu button that opens and closes | `flow/phone-overflow`, `flow/phone-nav-missing`, `flow/phone-menu-dead`, `flow/escape-ignored` |
 | Layout shift | Loaded at 150 ms latency, 1.6 Mbps, CPU ×2; Chrome's layout-shift entries scored as CLS | `flow/layout-shift` (≥ 0.1 warning, ≥ 0.25 error) |
 | Runtime | What the walk sees on load | `runtime/*` (load failures, error statuses, exceptions, console errors, failed requests) |
+
+**Fix or question.** The runner marks each dead click by the rule in `commands/audit.md` (**Dead controls and placeholder links**), once every control on the page has been tried:
+
+- placeholder links (`href="#"`, empty or `javascript:`): a question, one finding for all of them on a page;
+- a dead button with no working control of the same name on the page, which may be the only place its feature lives: a question;
+- a dead button repeated by a working control of the same name: a fix, to remove the repeat.
+
+A dead link with a real address is a fix, and so is every other finding. A control that says it does something it doesn't works as far as a click can tell, so the runner can't mark it: you judge it at step 4.
 
 Not reported, because doing nothing is right: the selected tab, a link to the current page (`aria-current`), disabled controls, native checkboxes, radios and selects, links to other sites (never followed), and anything the config forbids.
 
@@ -61,11 +69,11 @@ Optional: `keyline.smoke.json` at the project root, or `--config <file>`.
 
 ## Steps
 
-1. **Find the target**, as `system/reports.md` says: a URL the user named, the dev server already running, the dev server started, or `--serve` on a static build. Note whether it's a test host.
-2. **Pages behind sign-in?** With your own browser, use the user's session. With the runner, ask for a test account in environment variables and write the `login` steps into `keyline.smoke.json`. Dynamic routes with no example: ask for one.
+1. **Find the target** (`system/reports.md`, `## The target`), and note whether it's a test host.
+2. **Pages behind sign-in, and dynamic routes,** follow `system/reports.md` (`## Finding the pages`). With the runner, the `login` steps and `examples` go in `keyline.smoke.json`.
 3. **Run the checks**, by one of the two paths below.
-4. **Read the report yourself before handing it over.** Open a few findings' crops. A finding you judge wrong (an intentional no-op, a test-only spinner) gets `"status": "dismissed"` in `findings.json` and a re-render, and you say so. Don't dismiss to make the numbers look better.
-5. **Report**: the summary line, errors first (title, page, the steps), then what was skipped and why. Offer to fix: bugs in the code directly; design-owned findings with the command in their `fix` field (`/keyline patterns` for validation and menus, `/keyline color` for focus rings, `/keyline layout` for overflow and shift).
+4. **Read the report yourself before handing it over.** Open a few findings' crops. A finding you judge wrong (an intentional no-op, a test-only spinner) gets `"status": "dismissed"` in `findings.json` and a re-render, and you say so. Change a finding's `kind` where you know more than the runner, such as a control that lies, which is a fix. Don't dismiss to make the numbers look better.
+5. **Report**: the summary line, errors first (title, page, the steps), then what was skipped and why. A design-owned finding names its command in `fix` (`/keyline patterns` for validation and menus, `/keyline color` for focus rings, `/keyline layout` for overflow and shift).
 
 ### With Keyline's runner
 
@@ -79,7 +87,7 @@ It writes `smoke-report/` (findings.json, index.html, shots/) and exits 1 when i
 
 ### With your own browser
 
-When you have browser tools (Claude's browser, a Playwright or Chrome DevTools MCP), you can do the same with the user's session. Keyline's page-side functions run unchanged in any page, and printing one fetches no browser:
+The agent's own browser (`system/reports.md`, `## Two ways to drive the browser`) runs Keyline's page-side functions unchanged, and printing one fetches no browser:
 
 ```sh
 npx trykeyline probe inventory     # every control, form and link, with selectors and boxes
@@ -94,10 +102,12 @@ Each prints one expression for your JavaScript tool. Then, per page:
 3. **Clicks:** for each control, reload, run `mark` with `{ "match": { "sel", "text", "tag" } }`, run `watch`, wait ~350 ms, run `arm`, click `[data-keyline-target]`, wait 1.5 s, run `read`. Nothing in `mutations`, `focusMoved`, `scrolled`, `opened`, the URL or your network log means dead. If `opened`, press Escape and run `afterEscape`; if the URL changed, go back and compare.
 4. **Forms** (test host only): submit empty, invalid, valid; compare `textSnapshot` before and after.
 5. **Keyboard:** run `keyboardPrep`, then Tab and `keyboardRead` until it returns `body`.
-6. Write `smoke-report/findings.json` by hand, `"kind": "smoke"`, every finding with `steps`, plus `box` and `shot` where there's an element. Render it:
+6. Write `smoke-report/findings.json` by hand, `"kind": "smoke"`, every finding with `steps`, its own `kind` as **Fix or question** says, plus `box` and `shot` where there's an element. Render it:
 
 ```sh
 npx trykeyline report smoke-report
 ```
 
-**Changes no code.** `.gitignore` follows `system/reports.md`.
+`.gitignore` follows `system/reports.md`.
+
+**Next** (format in `SKILL.md`, `## The flow`), when smoke ran on its own rather than inside a polish round: the `fix` command for the worst finding, on its page (for a bug in the code, the offer to fix it), or `polish` on the page with the most findings.

@@ -1,21 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { check } from "../plugins/keyline/skills/keyline/scripts/check.mjs";
 import { indexTokens, normColor } from "../plugins/keyline/skills/keyline/scripts/check/tokens.mjs";
 import { parseCss } from "../plugins/keyline/skills/keyline/scripts/check/css.mjs";
 import { format, guardFile } from "../plugins/keyline/skills/keyline/scripts/guard.mjs";
+import { project } from "./helpers.mjs";
 
-function project(files) {
-  const root = mkdtempSync(join(tmpdir(), "keyline-tokens-"));
-  for (const [rel, text] of Object.entries(files)) {
-    mkdirSync(join(root, rel, ".."), { recursive: true });
-    writeFileSync(join(root, rel), text);
-  }
-  return root;
-}
 const TOKENS = `:root {
   --ink: #1a1a1a;
   --fg: #1a1a1a;

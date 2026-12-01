@@ -29,13 +29,14 @@ On its own, `/keyline` tells you where your project stands and which command to 
 
 ## How it runs
 
-You don't need to learn the commands. A project goes through three stages, and every report ends with the next step.
+You don't need to learn the commands. A project goes through four stages, and every report ends with the next step.
 
 | Stage | Command | What you get |
 |---|---|---|
 | 1. Review | `/keyline audit` on one screen or the whole product | What's wrong with the interface as it is. No setup needed, and nothing changes |
 | 2. Set up | `/keyline init` (`/keyline sync` later on) | `DESIGN.md`: your token names, a preset for your reader, and the review's findings as open issues |
-| 3. Polish | `/keyline polish` | The fixes, one domain at a time, in rounds until the screen scores 8/10, recorded back to `DESIGN.md` |
+| 3. Plan | `/keyline polish`, or `/keyline polish --deep` | A critique and two scores, then a plan: the changes ranked, and the calls only you can make. Fast polish puts it in chat; `--deep` shows a plan page with before and after screens |
+| 4. Change | The same command, once you approve | Only the changes you approved, smoke-tested and scored again. Fast polish makes them in one pass. `--deep` reaches 8 with a worker and a ledger per domain, and below 8 with work left it comes back with a new plan page |
 
 Then it starts over: polish the next screen with open issues, or review one nobody has looked at yet.
 
@@ -47,17 +48,18 @@ Then it starts over: polish the next screen with open issues, or review one nobo
 | `/keyline sync` | Reconciles `DESIGN.md` with code that has moved since |
 | `/keyline audit` | Name a screen for a designer's read: what the reader feels first, what's working, the few changes that matter. Name nothing for the whole product: every page at desktop and phone, light and dark, plus the code; accessibility, contrast, AI slop and every law checked with evidence, scored 0–4, in one HTML report. Both score it out of 10, where 8 is ready to ship, and say what would take it to 8–9 |
 | `/keyline smoke` | Uses your running app like a tester and reports what's broken, with the steps to reproduce each |
+| `/keyline plan` | The plan page `--deep` polish shows you: ranked changes with before and after sample screens, and your calls on what only you can decide |
 | `/keyline type` | Type scale, weights, leading, tracking, emphasis, numerals, font loading |
 | `/keyline color` | Tokens by intent, text tiers by measured contrast, status colours, themes |
 | `/keyline layout` | Measure, spacing that groups, radii, line weights, z-index, breakpoints, empty states |
 | `/keyline depth` | Elevation, shadows, edges, scrims, translucent surfaces and their fallbacks |
 | `/keyline motion` | Durations, curves, springs, open and close, reduced motion, scroll |
 | `/keyline patterns` | Labels, buttons, destructive actions, forms, agent UIs, dashboards |
-| `/keyline polish` | All six domains in order, one reviewable pass each, then a smoke test of what changed and a fresh score; it repeats until the screen reaches 8/10, or stops after three rounds and names what's holding it |
+| `/keyline polish` | Two modes. By default, fast: a critique, a short plan in chat, then the changes you approve in one pass through all six domains, a smoke test and a fresh score, in minutes. `--deep`, before a launch: a plan page with before and after screens, then a worker and a ledger per domain, round after round until 8/10, each round after a new plan page you approve |
 
 You don't have to name a command: ask for "tighter spacing" or "a review of the settings page" and the agent picks one.
 
-`audit`, `smoke`, `init` and `sync` change no code. The refining commands change only what their domain owns, in your token names, and write decisions back to `DESIGN.md` so the next session starts from them.
+`audit`, `smoke`, `plan`, `init` and `sync` change no code. Nothing else changes your project until you approve a plan, in chat or on the plan page, and then only what you approved. The refining commands change only what their domain owns, in your token names, and write decisions back to `DESIGN.md` so the next session starts from them.
 
 ## The smoke test
 
@@ -81,7 +83,7 @@ keyline-report/
   shots/
 ```
 
-`/keyline polish --from keyline-report` then fixes what's open, a domain at a time, marks what it fixed, and re-audits until the report reaches 8/10; the report shows the trail (`6 → 7.5 → 8.5`). The measuring half runs on its own too:
+`/keyline polish --from keyline-report` then turns what's open into a plan, in chat or with `--deep` on a plan page, makes the changes you approve a domain at a time, marks what it fixed, and re-audits; the report shows the trail (`6 → 7.5 → 8.5`). The measuring half runs on its own too:
 
 ```sh
 npx trykeyline audit --base http://localhost:3000       # a running app
@@ -311,7 +313,7 @@ Keyline replaces both interface-skills packages: the adaptable set became the co
 
 ## Requirements
 
-Node 18 or later, for the installer and for the three scripts the skill runs: the detector, a token inventory and a contrast checker. None of them needs a dependency, a model or an API key. The audit and the smoke test drive a browser, so they ship as a second package, [`trykeyline-browser`](packages/browser): `npx trykeyline audit`, `smoke`, `pages`, `capture`, `report` and `probe` run it at the same version, fetching it the first time, and it installs Playwright once into `~/.cache/keyline` and drives your installed Chrome.
+Node 18 or later, for the installer and for the four scripts the skill runs: the detector, a token inventory, a contrast checker and a decision keeper. None of them needs a dependency, a model or an API key. The audit and the smoke test drive a browser, so they ship as a second package, [`trykeyline-browser`](packages/browser): `npx trykeyline audit`, `smoke`, `pages`, `capture`, `report` and `probe` run it at the same version, fetching it the first time, and it installs Playwright once into `~/.cache/keyline` and drives your installed Chrome.
 
 ## Licence
 

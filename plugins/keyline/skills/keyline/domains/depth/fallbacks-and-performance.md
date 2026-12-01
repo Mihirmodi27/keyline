@@ -7,7 +7,7 @@ Every material ships four more paths — no support, reduced transparency, incre
 The fallbacks re-declare the theme blocks' properties at the same specificity, so source order decides.
 
 ```css
-/* 1. Theme blocks — tints and shadows per theme (tint colours: color-and-theming) */
+/* 1. Theme blocks — tints and shadows per theme (tint colours: the colour guide, law 10) */
 :root                { --chrome-tint: rgb(245 245 247 / 0.76); }
 [data-theme="dark"]  { --chrome-tint: rgb(34 34 38 / 0.76); }
 
@@ -42,18 +42,9 @@ The fallbacks re-declare the theme blocks' properties at the same specificity, s
 
 **`--surface-raised` is an existing surface, chosen per material:** chrome falls back to `surface.raised` and still reads as raised; a decorative soften-tier pocket, whose whole purpose was translucency, to `surface.page`.
 
-**Opaque is the default, the material layered on**; a fallback bolted underneath is the path nobody sees, so the one that ships broken.
-
 ## Reduced transparency: both halves
 
-Blur is expensive on weak devices and translucency hurts reading; an opaque surface answers both, with both halves:
-
-| Only… | Result |
-|---|---|
-| Drops the filter | A thin tint over live content, suppressing nothing: text over text, worse than before |
-| Swaps the tint | Opaque, but still paying for the blur — half the preference's reason |
-
-It also makes text contrast computable and true for the users most likely to need it. Test with macOS *Reduce transparency*, Windows *Transparency effects* off, or the browser's rendering emulation.
+The opaque surface (law 15) also makes text contrast computable and true for the users most likely to need it. Test with macOS *Reduce transparency*, Windows *Transparency effects* off, or the browser's rendering emulation.
 
 ## Increased contrast
 

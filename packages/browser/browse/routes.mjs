@@ -13,7 +13,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { walk } from "trykeyline/check/files";
+import { posixRel, readDeps, walk } from "trykeyline/check/files";
 
 /** Route files: what a router reads, and plain HTML. */
 const ROUTE_FILES = new Set([".tsx", ".ts", ".jsx", ".js", ".mdx", ".md", ".svelte", ".astro", ".vue", ".html"]);
@@ -24,15 +24,6 @@ const files = (dir) => walk(dir, { accept: ROUTE_FILES, skip: null, maxSize: Inf
 const segs = (rel) => rel.split(sep).filter(Boolean);
 const toPath = (parts) => "/" + parts.filter(Boolean).join("/");
 const isDynamic = (path) => /\[|:|\$|\*/.test(path);
-
-function readDeps(root) {
-  try {
-    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-    return { ...pkg.dependencies, ...pkg.devDependencies };
-  } catch {
-    return {};
-  }
-}
 
 /** Next.js app router: every page.* under app/, route groups and slots dropped. */
 function nextApp(root) {
@@ -136,7 +127,7 @@ function staticHtml(root) {
   return files(root)
     .filter((f) => f.endsWith(".html"))
     .map((file) => {
-      const rel = relative(root, file).split(sep).join("/");
+      const rel = posixRel(root, file);
       const path = "/" + rel.replace(/(^|\/)index\.html$/, "$1").replace(/\/$/, "");
       return { path: path || "/", file: rel, source: "html" };
     });
@@ -144,7 +135,7 @@ function staticHtml(root) {
 
 /** Routes the code declares. */
 export function routesFromCode(root) {
-  const deps = readDeps(root);
+  const deps = readDeps(root) ?? {};
   const found = [];
   if (deps.next) found.push(...nextApp(root), ...nextPages(root));
   if (deps["@sveltejs/kit"]) found.push(...sveltekit(root));
@@ -172,16 +163,19 @@ export async function routesFromSitemap(base) {
   }
 }
 
+/** How many links deep the crawl reads from the home page. */
+const DEPTH = 2;
+
 /**
  * Same-origin links, breadth first, read from server HTML. A client-rendered
  * app shows few links this way; capture.mjs adds the links each page renders.
  */
-export async function crawl(base, { limit = 40, depth = 2 } = {}) {
+export async function crawl(base, { limit = 40 } = {}) {
   const origin = new URL(base).origin;
   const seen = new Set(["/"]);
   const failed = new Set();
   let frontier = ["/"];
-  for (let d = 0; d < depth && frontier.length && seen.size < limit; d++) {
+  for (let d = 0; d < DEPTH && frontier.length && seen.size < limit; d++) {
     const next = [];
     for (const path of frontier) {
       let html = "";
