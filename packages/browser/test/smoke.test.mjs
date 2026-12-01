@@ -14,6 +14,7 @@ import { invalidValue, validValue } from "../smoke/forms.mjs";
 import { follow } from "../smoke/links.mjs";
 import { PAGE, expression, similarity } from "../smoke/page.mjs";
 import { cls } from "../smoke/shift.mjs";
+import { deadControl, workingNames } from "../smoke/clicks.mjs";
 import { browserOrSkip } from "./helpers.mjs";
 import { auditProbe } from "../audit/probe.mjs";
 import { openPass } from "../browse/capture.mjs";
@@ -157,6 +158,34 @@ test("page functions print as one pasteable expression", () => {
   assert.throws(() => expression("nope"));
 });
 
+test("a dead control is a question unless a control with its name works on the page: then it's a repeat, a fix", () => {
+  const control = (i, text, extra = {}) => ({ i, kind: "button", tag: "button", text, sel: `#b${i}`, ...extra });
+  const share = control(1, "Share");
+  const shareAgain = control(2, "  share ");
+  const bell = control(3, "Notifications");
+  const docs = control(4, "Docs", { kind: "link", tag: "a", hrefRaw: "/docs", placeholder: false });
+  const soon = control(5, "Pricing", { kind: "link", tag: "a", hrefRaw: "#", placeholder: true });
+  const docsButton = control(6, "Docs");
+  const unnamed = control(7, "");
+  const inventory = { clickables: [share, shareAgain, bell, docs, soon, docsButton, unnamed] };
+
+  // Share worked when clicked; the link to /docs goes where it says; a placeholder link and a dead control don't count.
+  const works = workingNames(inventory, { worked: [share], dead: [shareAgain, bell, docsButton, unnamed] });
+  assert.deepEqual([...works].sort(), ["docs", "share"]);
+
+  const repeat = deadControl(shareAgain, works);
+  assert.equal(repeat.kind, "fix", "the same name, case and spacing aside");
+  assert.match(repeat.detail, /Remove the repeat/);
+  assert.equal(deadControl(docsButton, works).kind, "fix", "a dead button beside a link that works, by the same name");
+  const sole = deadControl(bell, works);
+  assert.equal(sole.kind, "question");
+  assert.match(sole.detail, /only place its feature lives/);
+  assert.equal(deadControl(unnamed, works).kind, "question", "no name, nothing to repeat");
+  // Two dead controls by one name: neither works, so each is the only place, and both are questions.
+  const both = workingNames({ clickables: [bell, { ...bell, i: 8, sel: "#b8" }] }, { worked: [], dead: [bell, { ...bell, i: 8, sel: "#b8" }] });
+  assert.equal(deadControl(bell, both).kind, "question");
+});
+
 test("links: redirect chains and loops are followed hop by hop", async () => {
   const server = createServer((req, res) => {
     const hops = { "/a": "/b", "/b": "/c", "/c": "/done", "/loop1": "/loop2", "/loop2": "/loop1" };
@@ -223,6 +252,7 @@ test("smoke finds every planted bug, and nothing on the working controls", { tim
       assert.match(f.steps[0], /^Open /);
     }
     const dead = on("flow/dead-click", sel("#export"))[0];
+    assert.equal(dead.kind, "question", "nothing else on the page exports");
     assert.ok(dead.box && dead.shot === "desktop-light", "the dead click is outlined on the shot");
     assert.equal(dead.file, "index.html", "and found in the source");
   } finally {
@@ -252,6 +282,41 @@ document.getElementById("archive").addEventListener("click", () => {
     const run = await smoke({ base: s.url, root: site, out: mkdtempSync(join(tmpdir(), "keyline-smoke-state-out-")), browser, opts: { only: "clicks" }, log: () => {} });
     assert.deepEqual(run.checks, ["clicks"]);
     assert.equal(run.findings.filter((f) => f.rule === "flow/state-lost").length, 1, "/archive answers 404 when opened fresh");
+  } finally {
+    await browser.close();
+    await s.close();
+  }
+});
+
+test("dead clicks are sorted into questions and repeats: placeholder links, the only place a feature lives, a second button that does nothing", { timeout: 120000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  const site = mkdtempSync(join(tmpdir(), "keyline-smoke-kinds-"));
+  writeFileSync(
+    join(site, "index.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Settings</title></head><body>
+<header><button id="bell" type="button">Notifications</button><button id="save-top" type="button">Save</button></header>
+<main><h1>Settings</h1><p id="state">Nothing saved yet.</p>
+<button id="save" type="button">Save</button>
+<footer><a href="#">Careers</a> <a href="">Press</a> <a href="#" id="refresh" onclick="location.reload()">Refresh</a></footer>
+<script>document.getElementById("save").addEventListener("click", () => { document.getElementById("state").textContent = "Saved just now."; });</script>
+</main></body></html>`,
+  );
+  const s = await serve(site);
+  try {
+    const run = await smoke({ base: s.url, root: site, out: mkdtempSync(join(tmpdir(), "keyline-smoke-kinds-out-")), browser, opts: { only: "clicks" }, log: () => {} });
+    const dead = run.findings.filter((f) => f.rule === "flow/dead-click");
+    const at = (id) => dead.find((f) => f.selector === id);
+    assert.equal(at("#bell")?.kind, "question", "the only place notifications live");
+    assert.match(at("#bell").detail, /only place its feature lives/);
+    assert.equal(at("#save-top")?.kind, "fix", "a repeat of the Save that works");
+    assert.match(at("#save-top").detail, /Remove the repeat/);
+    assert.equal(at("#save"), undefined, "the Save that works isn't reported");
+    const placeholders = dead.find((f) => /links go nowhere/.test(f.title));
+    assert.equal(placeholders?.kind, "question");
+    assert.match(placeholders.detail, /a page that doesn't exist yet/);
+    assert.match(placeholders.evidence, /^“Careers”, “Press” — /, "an empty href reloads the page, and goes nowhere too; a # link that reloads on purpose works");
+    assert.equal(dead.length, 3, dead.map((f) => f.title).join("; "));
   } finally {
     await browser.close();
     await s.close();

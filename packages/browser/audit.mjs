@@ -15,12 +15,12 @@
  *   keyline audit --base … --quick [--routes /pricing]     one page, the quick read
  *   keyline audit --base … --smoke                         the smoke test too, in the same report
  *
- * Exit codes: 0 done, 1 errors found, 2 a usage error.
+ * Exit codes: 0 done, 1 errors found that are fixes, 2 a usage error.
  */
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { FIX, add, at, isOpen, readRun } from "./browse/findings.mjs";
+import { FIX, add, at, isFix, isOpen, readRun } from "./browse/findings.mjs";
 import { designScore, draftScore, ownerOf, scoreTrails } from "./browse/score.mjs";
 import { walk } from "./browse/walk.mjs";
 import { runWalk } from "./browse/command.mjs";
@@ -47,8 +47,10 @@ Options:
   --title <name>      the product's name, in the report's heading
   --quick             one page (the first route, or /), desktop and phone, light only
   --smoke             also run the smoke test over the same pages, into the same
-                      report, so the scores start from its caps too: dead clicks,
-                      broken links, stuck states. Its settings come from
+                      report, so the scores start from its caps too: broken
+                      links, stuck states, a dead control that repeats one that
+                      works. A placeholder link, or a dead control that's the
+                      only place its feature lives, is a question: no cap. Its settings come from
                       keyline.smoke.json; writes run only on a test host, as in
                       keyline smoke (see keyline smoke --help)
   --no-check          skip the source detector
@@ -97,16 +99,17 @@ export function scoreDomain(f) {
  * plus up to 1 more for how many places break it. Consistency notes (`unscored`) cost nothing. The agent settles the
  * real score; the draft keeps a mechanical floor under the judgement.
  *
- * Only the findings polish can lift count (score.mjs's owners): a dead click
+ * Only the fixes polish can lift count (score.mjs's owners): a dead click
  * or a console error is the owner's call, and holds the ship score by its cap,
- * not the design score through a domain.
+ * not the design score through a domain; an optional finding or a question
+ * (findings.mjs's kindOf) counts in no score at all.
  */
 export function draftScores(findings) {
   const scores = {};
   for (const d of SCORED) {
     const rules = new Map();
     for (const f of findings) {
-      if (!isOpen(f) || unscored(f) || ownerOf(f) !== "polish" || scoreDomain(f) !== d) continue;
+      if (!isOpen(f) || !isFix(f) || unscored(f) || ownerOf(f) !== "polish" || scoreDomain(f) !== d) continue;
       const w = f.severity === "error" ? 1.5 : f.severity === "warning" ? 0.75 : 0.15;
       const r = rules.get(f.rule) ?? { w: 0, n: 0 };
       rules.set(f.rule, { w: Math.max(r.w, w), n: r.n + 1 });

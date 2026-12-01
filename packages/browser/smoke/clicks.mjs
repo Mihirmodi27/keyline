@@ -12,6 +12,18 @@
  *   - opened a menu or dialog → press Escape: it should close, and focus should come back
  *   - moved to another URL    → press Back: the previous URL and content should return
  *   - moved without a reload  → open that URL fresh: the same content should be there
+ *
+ * A dead click is reported with the kind of call it is (findings.mjs's kindOf),
+ * once every control on the page is tried:
+ *   - a placeholder link (href "#", empty or javascript:) points to a page that
+ *     doesn't exist yet: a question, one finding for all of them on the page.
+ *     An empty href reloads the page it's on, which counts as going nowhere
+ *   - a dead control with the name of one on the page that works is a repeat:
+ *     a fix, to remove it
+ *   - any other dead control may be the only place its feature lives: a question
+ *   - a dead link with a real address is reported as before, a fix
+ * A control that says it does something it doesn't (a range that only
+ * relabels) works as far as a click can tell; the agent judges and reports it.
  */
 import { FIX, add, at as where } from "../browse/findings.mjs";
 import { isDestructive, isDestructivePath } from "./config.mjs";
@@ -59,6 +71,46 @@ export function plan(inventory, { base, settings, policy, skipped, route }) {
   return out.slice(0, settings.maxClicks);
 }
 
+/** A control's name as two controls share it, case and spacing aside: "" for one with no name. */
+const sameName = (text) => String(text ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * The names of the controls on a page that work, as sameName says them: every
+ * control a click showed doing something (`worked`), and every link with a
+ * real address the clicks didn't find dead, since following its address is
+ * what it does (the links pass checks the address answers). A control the
+ * clicks never tried for any other reason (past --max-clicks, a submit button,
+ * a destructive one) isn't known to work, so it isn't counted.
+ */
+export function workingNames(inventory, { worked, dead }) {
+  const deadOnes = new Set(dead.map((c) => `${c.sel}|${c.text}`));
+  const names = new Set(worked.map((c) => sameName(c.text)));
+  for (const c of inventory?.clickables ?? []) {
+    if (c.kind === "link" && !c.placeholder && !deadOnes.has(`${c.sel}|${c.text}`)) names.add(sameName(c.text));
+  }
+  names.delete("");
+  return names;
+}
+
+/**
+ * What a dead control that isn't a link asks of the owner, from `works`, the
+ * names of the controls on its page that work (workingNames): a repeat of one
+ * of them is a fix, to remove it; any other may be the only place its feature
+ * lives, so it's a question. `{ kind, detail }` for its finding.
+ */
+export function deadControl(c, works) {
+  if (works.has(sameName(c.text))) {
+    return {
+      kind: "fix",
+      detail: `A control named “${c.text}” elsewhere on this page works; this one repeats it and does nothing. Remove the repeat, or wire it to what the other one does.`,
+    };
+  }
+  return {
+    kind: "question",
+    detail: "It looks clickable and does nothing, and nothing else on the page does what it names, so it may be the only place its feature lives. Your call: wire it to what it promises, or stop it looking like a control.",
+  };
+}
+
 export async function checkClicks({ run, context, base, route, inventory, settings, policy, skipped, log, find }) {
   const controls = plan(inventory, { base, settings, policy, skipped, route });
   if (!controls.length) return;
@@ -67,6 +119,9 @@ export async function checkClicks({ run, context, base, route, inventory, settin
   const at = (c) => where(route, { box: c.box, selector: c.sel, source: find?.(c) });
   const quiet = settings.quietMs;
   const deadPlaceholders = [];
+  // Dead controls wait for every click on the page: whether one repeats a control that works isn't known until then.
+  const deadControls = [];
+  const worked = [];
   let backChecks = { soft: 0, hard: 0 };
   let current = null;
   let dirty = true;
@@ -175,22 +230,19 @@ export async function checkClicks({ run, context, base, route, inventory, settin
       }
       if (effect || Date.now() - t0 >= quiet) break;
     }
+    // An empty href reloads the page it's on, and does nothing else: a placeholder that goes nowhere, as "#" does.
+    // Only an empty one: a "#" link whose handler reloads the page does something.
+    if (c.placeholder && !c.hrefRaw?.trim() && effect === "loaded a new document" && normalUrl(page.url()) === normalUrl(urlBefore)) {
+      effect = null;
+      dirty = true;
+    }
     if (!effect) {
       flags.armed = false;
       if (c.placeholder) deadPlaceholders.push(c);
-      else {
-        add(run, {
-          ...at(c),
-          rule: "flow/dead-click",
-          severity: "error",
-          title: `Clicking ${describe(c)} does nothing`,
-          evidence: `no URL change, DOM change, request, dialog or focus move within ${quiet / 1000} s`,
-          detail: "It looks clickable and isn't. Wire it to what it promises, or stop it looking like a control.",
-          steps: [...steps, `Wait ${quiet / 1000} s: nothing on the page, the URL or the network changes`],
-        });
-      }
+      else deadControls.push({ c, steps });
       continue;
     }
+    worked.push(c);
 
     // Something happened. Let it finish, then look closer.
     await sleep(350);
@@ -299,16 +351,32 @@ export async function checkClicks({ run, context, base, route, inventory, settin
   }
   await current?.page.close().catch(() => {});
 
+  const works = workingNames(inventory, { worked, dead: deadControls.map((d) => d.c) });
+  for (const { c, steps } of deadControls) {
+    // A link names where it goes, so a dead one is broken wiring, not a missing feature: a fix, as it always was.
+    const call = c.kind === "link" ? { detail: "It looks clickable and isn't. Wire it to what it promises, or stop it looking like a control." } : deadControl(c, works);
+    add(run, {
+      ...at(c),
+      ...call,
+      rule: "flow/dead-click",
+      severity: "error",
+      title: `Clicking ${describe(c)} does nothing`,
+      evidence: `no URL change, DOM change, request, dialog or focus move within ${quiet / 1000} s`,
+      steps: [...steps, `Wait ${quiet / 1000} s: nothing on the page, the URL or the network changes`],
+    });
+  }
+
   if (deadPlaceholders.length) {
     const first = deadPlaceholders[0];
     const names = deadPlaceholders.map((c) => `“${c.text || c.sel}”`);
     add(run, {
       ...at(first),
+      kind: "question",
       rule: "flow/dead-click",
       severity: "error",
       title: deadPlaceholders.length === 1 ? `The link ${names[0]} goes nowhere` : `${deadPlaceholders.length} links go nowhere`,
       evidence: `${names.slice(0, 8).join(", ")}${names.length > 8 ? ", …" : ""} — href="${first.hrefRaw}" and no handler`,
-      detail: "Placeholder links: they look like navigation and click to nothing. Give each its real URL, or make it a button that does something.",
+      detail: `Placeholder links: ${deadPlaceholders.length === 1 ? "it points" : "each points"} to a page that doesn't exist yet. Your call: point ${deadPlaceholders.length === 1 ? "it" : "each"} at its page once there is one, or leave ${deadPlaceholders.length === 1 ? "it" : "them"}.`,
       steps: [openStep(route), `Click ${describe(first)}`, `Wait ${quiet / 1000} s: nothing changes`],
     });
   }
