@@ -83,7 +83,7 @@ npx trykeyline smoke --serve dist                       # a static build
 npx trykeyline smoke --base http://localhost:3000 --only links,clicks
 ```
 
-It writes `smoke-report/` (findings.json, index.html, shots/) and exits 1 when it found errors. Useful options: `--routes /a,/b`, `--limit 20` pages, `--max-clicks 30` per page, `--skip shift`, `--quiet-ms 1500`, `--stuck-ms 8000`, `--test-host <host>`, `--allow-writes`, `--headed` to watch it. A run takes about a minute for a small site; most of it is the clicks.
+It writes `smoke-report/` (findings.json, index.html, shots/) and exits 1 when it found errors that are fixes (a question never fails the run). Useful options: `--routes /a,/b`, `--limit 20` pages, `--max-clicks 30` per page, `--skip shift`, `--quiet-ms 1500`, `--stuck-ms 8000`, `--test-host <host>`, `--allow-writes`, `--headed` to watch it. A run takes about a minute for a small site; most of it is the clicks.
 
 ### With your own browser
 
