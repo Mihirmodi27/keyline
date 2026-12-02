@@ -12,8 +12,11 @@ test("a sloppy project trips every rule that applies without a DESIGN.md", () =>
   const r = check({ root: fixture("sloppy") });
   const found = ids(r);
   const presetOnly = new Set(["type/italic", "type/uppercase", "depth/hand-rolled"]);
+  // These need a stylesheet that resets a Tailwind scale; test/off-scale.test.mjs plants one.
+  const resetOnly = new Set(["type/off-scale-class", "layout/off-scale-class", "depth/off-scale-class"]);
   for (const rule of RULES) {
-    if (presetOnly.has(rule.id)) assert.ok(!found.has(rule.id), `${rule.id} needs a DESIGN.md`);
+    if (resetOnly.has(rule.id)) assert.ok(!found.has(rule.id), `${rule.id} needs a reset scale`);
+    else if (presetOnly.has(rule.id)) assert.ok(!found.has(rule.id), `${rule.id} needs a DESIGN.md`);
     else assert.ok(found.has(rule.id), `expected ${rule.id}`);
   }
 });

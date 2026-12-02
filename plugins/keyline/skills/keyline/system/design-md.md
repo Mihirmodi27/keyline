@@ -39,6 +39,8 @@ Copy this shape. Drop any table or row that doesn't apply; add project roles und
 | Tokens live in | Paths, e.g. `src/styles/tokens.css`, `tailwind.config.ts` |
 | Themes | `light`, `dark` — and the mechanism: attribute, class, media query |
 | Motion | CSS only, or the library in use |
+| Not the product | Paths in the repo that aren't the interface, such as `docs/source` or design references: the detector leaves them out |
+| Scope | What the product is built and scored for: widths (`desktop and phone`, or `desktop only`), roles, portals. The audit and smoke test skip a width it leaves out |
 
 ## Type
 

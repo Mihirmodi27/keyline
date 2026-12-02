@@ -27,7 +27,7 @@
  *   }
  *
  * The smoke test adds what it did: `checks` (the passes run), `stats`
- * ({ clicks, links, forms, tabbed, shiftChecked }), `skipped` ([{ what, why }],
+ * ({ clicks, links, forms, tabbed, shiftChecked, hovered }), `skipped` ([{ what, why }],
  * actions left out for safety or by the config), `blocked` (requests the
  * guard stopped) and `testHost` (whether writes could run). An audit run with
  * --smoke keeps the same, with the smoke test's `summary`, as `smoke`, and
@@ -61,7 +61,7 @@
  *             and reads as a fix
  *   domain    type | color | layout | depth | motion | patterns | a11y | slop | flow | copy | states | runtime | visual
  *   rule      "a11y/name", "flow/dead-click", "slop/purple-hero" …
- *   law       "patterns law 1" — the law it comes from, when there is one
+ *   law       "patterns.labels-name-the-action" — the law it comes from, by id, when there is one
  *   severity  "error" | "warning" | "info"
  *   title     one line a person understands without the rule id
  *   detail    what's wrong, what the reader feels, what to do

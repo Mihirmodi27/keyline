@@ -13,6 +13,8 @@
  *   keyboard  Tab through: traps, focus you can't see, focus on hidden things
  *   phone     at 390px: sideways scroll, navigation that can't be reached
  *   shift     layout shift while loading on a slow connection
+ *   hover     at desktop: hover that moves layout, and a current nav item
+ *             whose mark follows the pointer
  *
  *   keyline smoke (--base URL | --serve DIR) [options]
  *
@@ -25,6 +27,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseOrExplain, splitList } from "trykeyline/check/args";
+import { readDesign } from "trykeyline/check/design";
 import { plural } from "trykeyline/check/findings";
 import { FIX, add, at, dedupe } from "./browse/findings.mjs";
 import { openPass } from "./browse/capture.mjs";
@@ -40,6 +43,7 @@ import { checkLinks } from "./smoke/links.mjs";
 import { PAGE } from "./smoke/page.mjs";
 import { checkPhone } from "./smoke/phone.mjs";
 import { checkShift } from "./smoke/shift.mjs";
+import { checkHover, hoverBudget } from "./smoke/hover.mjs";
 import { openStep, pool, sourceFinder } from "./smoke/util.mjs";
 
 const USAGE = `keyline smoke — walk a running product like a tester and report broken flows.
@@ -166,6 +170,8 @@ const NOUNS = {
   "flow/phone-menu-dead": ["phone menu that doesn't open", "phone menus that don't open"],
   "flow/layout-shift": ["page that jumps while loading", "pages that jump while loading"],
   "flow/click-blocked": ["covered control", "covered controls"],
+  "layout/hover-shift": ["page where hover moves the layout", "pages where hover moves the layout"],
+  "color/current-follows-pointer": ["nav whose current mark follows the pointer", "navs whose current mark follows the pointer"],
 };
 
 function summarise(run, { policy, checks }) {
@@ -177,6 +183,7 @@ function summarise(run, { policy, checks }) {
   if (checks.has("forms")) did.push(s.forms ? `submitted ${plural(s.forms, "form")} empty, wrong and right` : formsSkipped ? "submitted no forms" : "found no forms to submit");
   if (checks.has("keyboard")) did.push(`tabbed through ${plural(s.tabbed, "page")}`);
   if (checks.has("shift")) did.push("loaded each on a slow connection");
+  if (checks.has("hover")) did.push(`hovered ${plural(s.hovered, "item")}`);
   const byRule = new Map();
   for (const f of run.findings) byRule.set(f.rule, (byRule.get(f.rule) ?? 0) + 1);
   const found = [...byRule]
@@ -211,6 +218,11 @@ export async function smoke({ base, root, out, config = {}, opts = {}, browser: 
   const policy = makePolicy({ base, testHosts: settings.testHosts, allowWrites: settings.allowWrites });
   const checks = settings.checks;
   const skipped = [...settings.notes];
+  // A product whose DESIGN.md puts phone out of scope isn't walked at phone width, unless --only asks for it by name.
+  if (checks.has("phone") && !splitList(opts.only).includes("phone") && root && existsSync(root) && readDesign(root).scope?.phone === false) {
+    checks.delete("phone");
+    skipped.push({ what: "the phone checks", why: "DESIGN.md's Scope leaves phone out" });
+  }
   const blocked = [];
   const find = sourceFinder(root);
   const prepare = guard({ policy, settings, blocked });
@@ -273,7 +285,7 @@ export async function smoke({ base, root, out, config = {}, opts = {}, browser: 
       },
     });
     run.title ??= projectTitle(root, run.pages.find((p) => p.route === "/")?.title ?? run.pages[0]?.title ?? null);
-    run.stats = { clicks: 0, links: 0, forms: 0, tabbed: 0, shiftChecked: 0 };
+    run.stats = { clicks: 0, links: 0, forms: 0, tabbed: 0, shiftChecked: 0, hovered: 0 };
     run.checks = [...checks];
     run.skipped = skipped;
     run.blocked = blocked;
@@ -311,6 +323,8 @@ export async function smoke({ base, root, out, config = {}, opts = {}, browser: 
     await perPage("keyboard", "desktop", ({ context, route }) => checkKeyboard({ ...common, context, route }));
     await perPage("phone", "phone", ({ context, route }) => checkPhone({ ...common, context, route, desktop: inventories.desktop.get(route), phone: inventories.phone.get(route) }));
     await perPage("shift", "desktop", ({ context, route }) => checkShift({ ...common, context, route }));
+    const budget = hoverBudget();
+    await perPage("hover", "desktop", ({ context, route }) => checkHover({ ...common, context, route, budget }));
 
     // A 404 the walk found by following a link is already reported, better, as that link.
     const ownUrl = (f) => {

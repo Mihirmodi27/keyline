@@ -35,6 +35,11 @@
  * what it couldn't fix would raise its own score. Each one says who made it,
  * and every report lists them.
  *
+ * A decision can also name an element instead of one finding: `{ rule, element: ".pill" }`
+ * keeps that rule on every element matching `.pill`, on every page, width and theme, for a
+ * choice the design made once ("pills at 11px"). It has no `key`; `matchesElement` says
+ * which findings it covers, and it covers all of them.
+ *
  * How it relates to a `keyline-ignore <rule>: <reason>` comment: that one is
  * the same kind of decision written into the code, for a source line, and it
  * travels with the line. A recorded decision lives outside the code, so it
@@ -68,8 +73,8 @@ export function readDecisions(root) {
   } catch (e) {
     throw new DecisionsError(`${DECISIONS_FILE} isn't valid JSON (${e.message}). Fix it, or restore it: git checkout -- ${DECISIONS_FILE}`);
   }
-  if (data?.version !== 1 || !Array.isArray(data.decisions) || data.decisions.some((d) => typeof d?.key !== "string" || typeof d?.id !== "string")) {
-    throw new DecisionsError(`${DECISIONS_FILE} isn't a decisions file this Keyline reads: it needs "version": 1 and a "decisions" list, each with an id and a key.`);
+  if (data?.version !== 1 || !Array.isArray(data.decisions) || data.decisions.some((d) => typeof d?.id !== "string" || (typeof d?.key !== "string" && !(typeof d?.element === "string" && typeof d?.rule === "string")))) {
+    throw new DecisionsError(`${DECISIONS_FILE} isn't a decisions file this Keyline reads: it needs "version": 1 and a "decisions" list, each with an id and a key (or a rule and an element).`);
   }
   return { file, list: data.decisions };
 }
@@ -110,8 +115,56 @@ export function applyDecisions(findings, list) {
  * open. `unused` are the decisions nothing matched.
  */
 export function matchDecisions(findings, list) {
-  const { matched, left } = split(findings, list, keyOf, (d) => d.key);
-  return { pairs: matched, unused: left };
+  const byElement = list.filter((d) => d.element);
+  const { matched, left } = split(findings, list.filter((d) => !d.element), keyOf, (d) => d.key);
+  if (!byElement.length) return { pairs: matched, unused: left };
+  const used = new Set();
+  const pairs = matched.map(([f, d]) => {
+    if (d) return [f, d];
+    const e = byElement.find((x) => x.rule === f.rule && matchesElement(f.selector, x.element));
+    if (e) used.add(e);
+    return [f, e ?? null];
+  });
+  return { pairs, unused: [...left, ...byElement.filter((d) => !used.has(d))] };
+}
+
+/**
+ * Whether a finding's selector (`button.row > span.pill.min-w-0`) names an element an element
+ * decision describes (`.pill`, `span.pill`, `[data-chip]`): some compound in its path carries
+ * the decision's tag, every one of its classes and every one of its attributes.
+ */
+export function matchesElement(selector, element) {
+  if (!selector || !element) return false;
+  const want = String(element).trim();
+  const tag = want.match(/^[a-z][a-z0-9-]*/i)?.[0]?.toLowerCase();
+  const classes = [...want.matchAll(/\.([\w-]+)/g)].map((m) => m[1]);
+  const attrs = [...want.matchAll(/\[([\w-]+)/g)].map((m) => m[1]);
+  if (!tag && !classes.length && !attrs.length) return false;
+  return String(selector)
+    .split(/\s*[>+~]\s*|\s+/)
+    .some((c) => {
+      if (tag && c.match(/^[a-z][a-z0-9-]*/i)?.[0]?.toLowerCase() !== tag) return false;
+      const own = new Set([...c.matchAll(/\.([\w-]+)/g)].map((m) => m[1]));
+      return classes.every((k) => own.has(k)) && attrs.every((a) => c.includes(`[${a}`));
+    });
+}
+
+/**
+ * Record one decision that keeps `rule` on every element matching `element`, everywhere it
+ * renders. Throws DecisionsError for a rule that can't be kept, without a reason, or for an
+ * element that names nothing to match.
+ */
+export function decideElement(root, { rule, element, reason, by, date = new Date().toISOString().slice(0, 10) }) {
+  if (!reason || !String(reason).trim()) throw new DecisionsError("a decision needs a reason: --reason \"why this is deliberate\"");
+  if (!rule) throw new DecisionsError("--element needs the rule it keeps: --rule type/tiny-text");
+  if (NEVER_KEPT.has(rule)) throw new DecisionsError(`${rule} can't be kept: text people read has to clear its contrast.`);
+  if (!matchesElement(String(element), String(element).trim())) throw new DecisionsError(`--element ${element} names no tag, class or attribute to match`);
+  const { list } = readDecisions(root);
+  const same = list.find((d) => d.rule === rule && d.element === element);
+  if (same) return [];
+  const entry = { id: nextId(list), rule, element, where: `every page · ${element}`, reason: String(reason).trim(), by: by || "someone", date };
+  writeDecisions(root, [...list, entry]);
+  return [entry];
 }
 
 /** The key a decision stores for a finding, and matches it on. */

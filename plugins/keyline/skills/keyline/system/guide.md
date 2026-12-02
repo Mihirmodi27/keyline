@@ -52,12 +52,13 @@ Code that contradicts the preset, such as a `product` codebase with five weights
 
 ## 4. Ask only what the code can't answer
 
-At most four questions, each with your recommendation first:
+At most five questions, each with your recommendation first:
 
 1. **The preset**, if the evidence doesn't settle it or you're proposing something the codebase doesn't yet look like: the three, your recommendation first, with Glass apart as `presets.md` shows it.
 2. **Themes**, if only one exists: is a second planned? It changes how tokens should be structured now.
 3. **Couplings**, where splitting one changes what users see — "captions and borders share `gray-500`; split them?"
 4. **Names**, only when proposing several at once and the project's style is ambiguous.
+5. **Scope**, once, unless the user has said it: which widths (phone or not), which roles and which portals the product is built for. Write it as the `Scope` row of `## Profile`. What's out of scope isn't built, and the audit and smoke test don't walk it, so it isn't scored.
 
 Don't ask what you can find out, and don't ask for approval of the whole mapping — write it and let the user correct the file.
 

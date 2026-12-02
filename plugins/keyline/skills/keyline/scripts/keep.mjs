@@ -20,7 +20,7 @@ import { check } from "./check.mjs";
 import { isMain } from "./check/cli.mjs";
 import { outside, posixRel } from "./check/files.mjs";
 import { parseArgs, splitList } from "./check/args.mjs";
-import { DECISIONS_FILE, decide, drop, keyOf, noteInDesign, placed, projectWide, readDecisions, unnoteInDesign } from "./check/decisions.mjs";
+import { DECISIONS_FILE, decide, decideElement, drop, keyOf, noteInDesign, placed, projectWide, readDecisions, unnoteInDesign } from "./check/decisions.mjs";
 
 const USAGE = `keyline keep — record that a finding is deliberate, so Keyline stops raising it.
 
@@ -35,7 +35,9 @@ const USAGE = `keyline keep — record that a finding is deliberate, so Keyline 
 
 Options:
   --reason, -m <why>  required: why it's deliberate, in the words of whoever decided
-  --rule <id>         which finding on the line
+  --rule <id>         which finding on the line; with --element, the rule to keep
+  --element <sel>     keep --rule on every element matching it (.pill, span.badge), on
+                      every page, width and theme: a choice the design made once
   --report <dir>      the report the id comes from (default keyline-report, then smoke-report)
   --by <name>         who decided (default: git's user.name)
   --root <dir>        the project (default .)
@@ -45,7 +47,7 @@ Options:
 Decisions go in ${DECISIONS_FILE} and DESIGN.md's ## Decisions. Commit both.
 A contrast failure on text can't be kept.`;
 
-const KEEP_OPTIONS = { values: ["reason", "rule", "report", "by", "root", "drop"], switches: ["list"], aliases: { m: "reason" } };
+const KEEP_OPTIONS = { values: ["reason", "rule", "report", "by", "root", "drop", "element"], switches: ["list"], aliases: { m: "reason" } };
 
 function parse(argv) {
   const a = parseArgs(argv, KEEP_OPTIONS);
@@ -56,6 +58,7 @@ function parse(argv) {
     what: a._[0] ?? null,
     reason: a.reason ?? null,
     rule: a.rule ?? null,
+    element: a.element ?? null,
     report: a.report ?? null,
     by: a.by ?? null,
     list: Boolean(a.list),
@@ -99,7 +102,7 @@ export function run(argv) {
     console.error(`keyline keep: ${o.error}`);
     return 2;
   }
-  if (o.help || (!o.what && !o.list && !o.drop)) {
+  if (o.help || (!o.what && !o.list && !o.drop && !o.element)) {
     console.log(USAGE);
     return o.help ? 0 : 2;
   }
@@ -122,6 +125,18 @@ export function run(argv) {
     }
 
     const by = o.by || whoAmI(root);
+    if (o.element) {
+      if (o.what) throw new Error("--element keeps a rule wherever that element renders; give it with --rule, not a finding");
+      const added = decideElement(root, { rule: o.rule, element: o.element, reason: o.reason, by });
+      if (!added.length) {
+        console.log(`Already kept: ${o.rule} on ${o.element}.`);
+        return 0;
+      }
+      const design = noteInDesign(root, added);
+      console.log(`Kept ${added[0].id}: ${o.rule} on every ${o.element}, on every page. Reason: ${added[0].reason} (${by}).`);
+      console.log(`Recorded in ${DECISIONS_FILE}${design ? " and under DESIGN.md's ## Decisions" : ""}. Commit ${design ? "both" : "it"}.`);
+      return 0;
+    }
     let targets;
     let text = () => undefined;
     let fromReport = null;

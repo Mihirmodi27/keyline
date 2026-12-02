@@ -152,12 +152,12 @@ test("the audit finds the problems planted in a page", { timeout: 120000 }, asyn
   }
   assert.ok(report.findings.some((f) => f.rule === "layout/viewport-meta" && f.page === "/x"), "the page with no viewport tag is the one flagged");
   assert.ok(!report.findings.some((f) => f.rule === "layout/viewport-meta" && f.page === "/"));
-  // Text under its contrast floor is an error citing colour law 3, however near the floor it sits.
+  // Text under its contrast floor is an error citing `color.contrast-holds-on-the-worst-ground`, however near the floor it sits.
   const quiet = report.findings.find((f) => f.rule === "color/contrast" && /under its floor/.test(f.detail));
   assert.ok(quiet, "the #888 caption is measured");
   assert.equal(quiet.evidence, "3.54:1, needs 4.5:1");
   assert.equal(quiet.severity, "error");
-  assert.ok(report.findings.filter((f) => f.rule === "color/contrast").every((f) => f.severity === "error" && f.law === "color law 3"));
+  assert.ok(report.findings.filter((f) => f.rule === "color/contrast").every((f) => f.severity === "error" && f.law === "color.contrast-holds-on-the-worst-ground"));
   // With no DESIGN.md, the readable floor is 12px.
   assert.ok(report.findings.some((f) => f.rule === "type/tiny-text" && f.title === "Text below the 12px floor" && f.evidence === "10px"));
   // Text inside role="img" is an illustration: not measured.
@@ -216,6 +216,27 @@ test("the audit holds each page's type to its preset's floor", { timeout: 120000
   assert.equal(report.pages[0].preset, "product");
   const tiny = report.findings.filter((f) => f.rule === "type/tiny-text");
   assert.deepEqual(tiny.map((f) => [f.title, f.evidence]), [["Text below the 11px floor", "10px"]], "11px clears the product floor; 10px doesn't");
+});
+
+test("DESIGN.md's Scope and recorded floor: a width it leaves out isn't walked, and its floor beats the preset's", { timeout: 120000 }, async (t) => {
+  const browser = await browserOrSkip(t);
+  if (!browser) return;
+  await browser.close();
+  const site = mkdtempSync(join(tmpdir(), "keyline-audit-scope-"));
+  writeFileSync(join(site, "DESIGN.md"), "## Profile\n\n| | |\n|---|---|\n| Preset | `product` |\n| Scope | desktop only |\n\n## Type\n\n| Role | Value |\n|---|---|\n| Readable floor | 10px |\n");
+  writeFileSync(
+    join(site, "index.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scope</title></head>
+<body><main><h1>Scope</h1><p style="font-size:10px">At the recorded floor</p><p style="font-size:9px">Under it</p><div style="width:900px">Wider than a phone</div></main></body></html>`,
+  );
+  const out = mkdtempSync(join(tmpdir(), "keyline-audit-scope-out-"));
+  await run(["--serve", site, "--quick", "--no-check", "--out", out]);
+  const report = JSON.parse(readFileSync(join(out, "findings.json"), "utf8"));
+  assert.ok(report.findings.every((f) => f.viewport !== "phone"), "nothing measured at phone width");
+  assert.ok(!report.findings.some((f) => f.rule === "layout/horizontal-overflow"));
+  assert.match(report.outOfScope?.[0]?.why ?? "", /desktop only/);
+  assert.deepEqual(report.findings.filter((f) => f.rule === "type/tiny-text").map((f) => f.evidence), ["9px"], "10px clears the recorded floor");
+  assert.match(readFileSync(join(out, "index.html"), "utf8"), /Not audited: phone width/);
 });
 
 test("consistency notes don't cost a domain's draft; other notes and a raw colour's warning still do", () => {

@@ -86,6 +86,22 @@ const SCORE_DOMAIN = {
  * product down, so the draft leaves them out (warnings and errors still count).
  */
 const UNSCORED = new Set(["type/raw-size", "layout/raw-space", "layout/raw-radius", "depth/raw-shadow", "depth/component-copy", "depth/hand-rolled"]);
+/**
+ * Checks new in 0.5.2, from corrections an owner had to make by hand. They report as notes and
+ * cost nothing until their precision is measured on real products; then each moves to the
+ * severity its layer earns (a law a fix, a dial only against a value DESIGN.md records).
+ */
+export const TRIAL = new Set([
+  "layout/row-mismatch",
+  "type/mark-over-label",
+  "type/rank-inverted",
+  "color/error-not-danger",
+  "layout/pill-padding",
+  "patterns/empty-no-glyph",
+  "layout/hover-shift",
+  "color/current-follows-pointer",
+]);
+for (const rule of TRIAL) UNSCORED.add(rule);
 export const unscored = (f) => f.severity === "info" && (UNSCORED.has(f.rule) || /\/stray-page$/.test(f.rule));
 
 export function scoreDomain(f) {
@@ -256,7 +272,13 @@ export async function run(argv) {
     walk: async (t, out) => {
       // Each page's type is held to the floor of the preset that judges it, as placePages will place it.
       const design = designAt(t.root);
-      const floor = (route, file) => typeFloor(design?.presetForPage(route, file));
+      // A floor DESIGN.md records beats its preset's, on the pages its own preset judges.
+      const floor = (route, file) => {
+        const preset = design?.presetForPage(route, file);
+        return design?.floor && preset === design.preset ? design.floor : typeFloor(preset);
+      };
+      // What DESIGN.md's Scope leaves out isn't walked, so it isn't measured or scored.
+      const phone = design?.scope?.phone !== false;
       const signatures = new Map();
       const looks = new Map();
       const result = await walk({
@@ -267,7 +289,7 @@ export async function run(argv) {
         out,
         routes: quick ? routes.slice(0, 1) : routes,
         limit: quick ? 1 : Number(opts.limit ?? 40),
-        viewports: ["desktop", "phone"],
+        viewports: phone ? ["desktop", "phone"] : ["desktop"],
         themes: quick ? ["light"] : ["light", "dark"],
         headless: !opts.headed,
         // Shot and measured as a reader sees the page once it settles: opening sequences and
@@ -295,6 +317,7 @@ export async function run(argv) {
           }
         },
       });
+      if (!phone) result.outOfScope = [{ what: "phone width", why: `DESIGN.md's Scope: ${design.scope.text}` }];
       if (!opts["no-check"] && existsSync(t.root)) sourceFindings(result, t.root);
       placePages(result, t.root);
       // Each page beside its siblings: measured on the first pass, compared once every page is placed in its area.

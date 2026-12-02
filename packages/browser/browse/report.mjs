@@ -382,6 +382,7 @@ export function render(run) {
 <h1>${esc(title)}</h1>
 <p class="lede">${esc(run.base ?? run.root ?? "")} · ${esc(when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }))} · ${plural(run.pages.length, "page")}</p>
 ${run.summary ? `<p class="summary">${esc(run.summary)}</p>` : ""}
+${run.outOfScope?.length ? `<p class="summary">Not audited: ${run.outOfScope.map((o) => `${esc(o.what)} (${esc(o.why)})`).join("; ")}.</p>` : ""}
 <ul class="totals"><li><b>${c.error}</b><span>Errors</span></li><li><b>${c.warning}</b><span>Warnings</span></li><li><b>${c.info}</b><span>Notes</span></li>${k.optional ? `<li class="totals__aside"><b>${k.optional}</b><span>Optional</span></li>` : ""}${k.question ? `<li class="totals__aside"><b>${k.question}</b><span>${k.question === 1 ? "Question" : "Questions"}</span></li>` : ""}</ul>
 ${keptSection(run)}
 ${sinceSection(run)}

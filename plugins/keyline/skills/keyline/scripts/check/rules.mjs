@@ -164,17 +164,55 @@ function translucencyGuard({ id, law, title, safeguard, severity, message }) {
 
 const first = (arr) => arr[0];
 const where = (x) => ({ file: x.file, line: x.line });
+
+/**
+ * A class off a scale the project replaced. In Tailwind v4, `--text-*: initial` inside `@theme`
+ * drops the default sizes, and a class naming one of them (`text-lg`) then compiles to nothing,
+ * silently: the element falls back to whatever it inherits. One rule per namespace, each firing
+ * only where a stylesheet resets that namespace and the class's token isn't defined.
+ */
+const RESET = (ns) => new RegExp(`--${ns}-\\*\\s*:\\s*initial\\b`);
+const SIZE_NAMES = "(xs|sm|base|lg|xl|[2-9]xl)";
+function offScale({ id, domain, law, ns, cls, token, what }) {
+  return {
+    id,
+    domain,
+    law,
+    title: `Class off the ${what} scale`,
+    check(facts, { whole, partial } = {}) {
+      // The theme lives in a stylesheet a run over a few files may not include: read the project's.
+      const project = partial && whole ? whole() : facts;
+      const sheets = [...project.files].filter(([rel]) => /\.(css|scss|sass|less|pcss)$/.test(rel));
+      if (!sheets.some(([, x]) => RESET(ns).test(x.source))) return [];
+      const defined = new Set(project.decls.filter((d) => d.prop.startsWith(`--${ns}-`)).map((d) => d.prop));
+      const seen = new Set();
+      return tw(facts, (b) => cls.test(b))
+        .filter((c) => !defined.has(`--${ns}-${token(c.base)}`))
+        .filter((c) => !seen.has(`${c.file}:${c.line}:${c.base}`) && seen.add(`${c.file}:${c.line}:${c.base}`))
+        .map((c) => ({
+          ...where(c),
+          severity: "warning",
+          message: `\`${c.base}\` names \`--${ns}-${token(c.base)}\`, which the project's \`@theme\` doesn't define after \`--${ns}-*: initial\`, so it compiles to nothing. Use a ${what} the scale has, or add the token.`,
+        }));
+    },
+  };
+}
+const offScaleRules = [
+  offScale({ id: "type/off-scale-class", domain: "type", law: "type.sizes-belong-to-roles", ns: "text", what: "type", cls: new RegExp(`^text-${SIZE_NAMES}$`), token: (b) => b.slice(5) }),
+  offScale({ id: "layout/off-scale-class", domain: "layout", law: "layout.one-corner-character", ns: "radius", what: "radius", cls: new RegExp(`^rounded(-(t|r|b|l|tl|tr|br|bl|s|e|ss|se|es|ee))?-${SIZE_NAMES}$`), token: (b) => b.split("-").pop() }),
+  offScale({ id: "depth/off-scale-class", domain: "depth", law: "depth.shadow-is-one-light", ns: "shadow", what: "shadow", cls: /^shadow-(2xs|xs|sm|md|lg|xl|2xl)$/, token: (b) => b.slice(7) }),
+];
 const list = (xs, n = 4) => xs.slice(0, n).join(", ") + (xs.length > n ? `, +${xs.length - n} more` : "");
 
 /* ── Type ───────────────────────────────────────────────────────────────── */
 
 const typeRules = [
-  tokenBypass({ id: "type/raw-size", domain: "type", law: "type law 1", title: "Font size typed raw where a token has it", family: "size", what: "role", props: /^font-size$/, classes: /^text-\[(?!#|rgb|hsl|oklch|oklab|color:)/ }),
+  tokenBypass({ id: "type/raw-size", domain: "type", law: "type.sizes-belong-to-roles", title: "Font size typed raw where a token has it", family: "size", what: "role", props: /^font-size$/, classes: /^text-\[(?!#|rgb|hsl|oklch|oklab|color:)/ }),
   {
     id: "type/weights",
     scope: "project", // one finding for the whole project, pointed at a first use
     domain: "type",
-    law: "type law 5",
+    law: "type.every-weight-has-a-job",
     title: "Too many font weights",
     check(facts, { design }) {
       // Counted per area (DESIGN.md's | Areas |), each against its own preset: the marketing
@@ -201,7 +239,9 @@ const typeRules = [
       const out = [];
       for (const [area, uses] of byArea) {
         const preset = area ? design.areas.find((a) => a.pattern === area).preset : design.preset;
-        const allowed = { editorial: 2, glass: 2, product: 3, expressive: 3 }[preset] ?? 3;
+        // Product runs two weights and a third only for a recorded job; Glass's one 600 is its lettering.
+        const base = { editorial: 2, glass: 3, product: 2, expressive: 3 }[preset] ?? 3;
+        const allowed = Math.max(base, design.weights ?? 0);
         if (uses.size <= allowed) continue;
         const ranked = [...uses].sort((a, b) => b[1].length - a[1].length);
         const rare = ranked.at(-1);
@@ -218,10 +258,11 @@ const typeRules = [
   usesOf({
     id: "type/uppercase",
     domain: "type",
-    law: "type dials: uppercase labels",
+    law: "type dial: Label case",
     title: "Uppercase labels",
     // Capitals are a valid label style; the finding is a project contradicting its own record.
     when: (design) => design.labelCase === "sentence",
+    // Capitals are never a fault in themselves; code drifting from the case DESIGN.md recorded is.
     severity: "warning",
     decl: (d) => d.prop === "text-transform" && /uppercase/i.test(d.value),
     cls: (b) => b === "uppercase",
@@ -230,7 +271,7 @@ const typeRules = [
   usesOf({
     id: "type/tracking-px",
     domain: "type",
-    law: "type law 7",
+    law: "type.tracking-corrects-size",
     title: "Letter-spacing in px",
     severity: "warning",
     decl: (d) => d.prop === "letter-spacing" && /(?<![\w.])-?\d*\.?\d+px/.test(d.value) && !/^0(px)?$/.test(d.value.trim()),
@@ -240,7 +281,7 @@ const typeRules = [
   usesOf({
     id: "type/viewport-font-size",
     domain: "type",
-    law: "type dials: unit (WCAG 1.4.4)",
+    law: "type.text-scales-with-the-reader",
     title: "Text sized in viewport units alone",
     severity: "error",
     decl: (d) => (d.prop === "font-size" || (d.prop.startsWith("--") && /text|font-size/.test(d.prop))) && /\d(vw|vi|vmin|vmax|cqw)\b/.test(d.value) && !/clamp\(|calc\([^)]*(rem|px|em)/.test(d.value),
@@ -250,7 +291,7 @@ const typeRules = [
   {
     id: "type/italic",
     domain: "type",
-    law: "type law 9",
+    law: "type.emphasis-uses-existing-axes",
     title: "Italic under a preset without it",
     check(facts, { design }) {
       // Each file by the preset of its area: italics are fine in an `editorial` blog inside a `product` app.
@@ -271,7 +312,7 @@ const typeRules = [
     signal: "project", // its verdict reads a signal anywhere in the project (facts.project)
     scope: "project", // one finding for the whole project, pointed at a first use
     domain: "type",
-    law: "type law 9",
+    law: "type.emphasis-uses-existing-axes",
     title: "Browsers may fake missing styles",
     check(facts) {
       if (!facts.project.selfHostedFonts) return [];
@@ -282,7 +323,7 @@ const typeRules = [
   {
     id: "type/zoom-disabled",
     domain: "type",
-    law: "type dials: responsive sizes",
+    law: "type.text-scales-with-the-reader",
     title: "Zoom disabled",
     check(facts) {
       return facts.zoomLocks.map((z) => ({ ...z, severity: "error", message: "The viewport stops pinch-zoom. Remove maximum-scale / user-scalable — it takes zoom from every reader. Make inputs 16px on touch widths instead, which is what stops iOS zooming on focus." }));
@@ -291,7 +332,7 @@ const typeRules = [
   usesOf({
     id: "type/fractional-size",
     domain: "type",
-    law: "type law 1",
+    law: "type.sizes-belong-to-roles",
     title: "Font size off any ladder",
     severity: "info",
     decl: (d) => d.prop === "font-size" && /(?<![\w.])\d+\.\d+px\b/.test(d.value),
@@ -306,7 +347,7 @@ const colorRules = [
   {
     id: "color/raw-color",
     domain: "color",
-    law: "color law 1",
+    law: "color.tokens-name-jobs",
     title: "Colour typed inline",
     check(facts, ctx = {}) {
       const out = [];
@@ -317,16 +358,16 @@ const colorRules = [
         // Print is ink on paper: black on white is the point, not a stray.
         if (d.atRules.some((a) => /^@media\b[^{]*\bprint\b/i.test(a))) continue;
         // Light and shade in a shadow recipe — white or black at some alpha — is the
-        // recipe, not a palette colour; the recipe itself is what depth law 4 wants
+        // recipe, not a palette colour; the recipe itself is what `depth.shadow-is-one-light` wants
         // kept in one definition. A tinted shadow (a blue glow) still counts.
         if (/^(box-shadow|text-shadow)$/.test(d.prop) && neutralOnly(d.value)) continue;
-        // Gradient stops and filter lights only exist inside SVG artwork, which colour law 1 exempts.
+        // Gradient stops and filter lights only exist inside SVG artwork, which `color.tokens-name-jobs` exempts.
         if (/^(stop-color|flood-color|lighting-color)$/.test(d.prop)) continue;
         const c = literalColor(d.value);
         if (!c) continue;
         // fill and stroke paint SVG: artwork (exempt) or an icon (should be currentColor). A regex can't tell which.
         if (/^(fill|stroke)$/.test(d.prop)) {
-          out.push({ ...where(d), severity: "info", message: `\`${c}\` painted into \`${d.prop}\`. Inside artwork marked \`role="img"\` that's fine (colour law 1); on an icon, use \`currentColor\` so it follows its label.` });
+          out.push({ ...where(d), severity: "info", message: `\`${c}\` painted into \`${d.prop}\`. Inside artwork marked \`role="img"\` that's fine (\`color.tokens-name-jobs\`); on an icon, use \`currentColor\` so it follows its label.` });
           continue;
         }
         const names = holds(c);
@@ -355,7 +396,7 @@ const colorRules = [
     id: "color/focus-removed",
     signal: "project", // its verdict reads a signal anywhere in the project (facts.project)
     domain: "color",
-    law: "color law 5",
+    law: "color.focus-is-findable",
     title: "Focus outline removed with no replacement",
     check(facts) {
       const out = [];
@@ -390,12 +431,12 @@ const colorRules = [
 /* ── Layout ─────────────────────────────────────────────────────────────── */
 
 const layoutRules = [
-  tokenBypass({ id: "layout/raw-space", domain: "layout", law: "layout law 2", title: "Spacing typed raw where a token has it", family: "space", what: "step", props: /^(margin|padding|scroll-margin|scroll-padding)(-(top|right|bottom|left|inline|block)(-(start|end))?)?$|^(gap|row-gap|column-gap)$/, classes: /^-?(p|m)[xytrblse]?-\[|^(gap|gap-x|gap-y|space-x|space-y)-\[/ }),
-  tokenBypass({ id: "layout/raw-radius", domain: "layout", law: "layout law 5", title: "Radius typed raw where a token has it", family: "radius", what: "corner", props: /^border(-(top|bottom|start|end)-(left|right|start|end))?-radius$/, classes: /^rounded(-[a-z]{1,2})?-\[/ }),
+  tokenBypass({ id: "layout/raw-space", domain: "layout", law: "layout.space-groups", title: "Spacing typed raw where a token has it", family: "space", what: "step", props: /^(margin|padding|scroll-margin|scroll-padding)(-(top|right|bottom|left|inline|block)(-(start|end))?)?$|^(gap|row-gap|column-gap)$/, classes: /^-?(p|m)[xytrblse]?-\[|^(gap|gap-x|gap-y|space-x|space-y)-\[/ }),
+  tokenBypass({ id: "layout/raw-radius", domain: "layout", law: "layout.one-corner-character", title: "Radius typed raw where a token has it", family: "radius", what: "corner", props: /^border(-(top|bottom|start|end)-(left|right|start|end))?-radius$/, classes: /^rounded(-[a-z]{1,2})?-\[/ }),
   {
     id: "layout/z-index",
     domain: "layout",
-    law: "layout law 7",
+    law: "layout.layers-order-by-permanence",
     title: "z-index off the ladder",
     check(facts, { design }) {
       const uses = [];
@@ -421,7 +462,7 @@ const layoutRules = [
   {
     id: "layout/viewport-height",
     domain: "layout",
-    law: "layout law 4",
+    law: "layout.regions-respond-to-their-own-space",
     title: "100vh",
     check(facts) {
       const out = [];
@@ -439,7 +480,7 @@ const layoutRules = [
   {
     id: "layout/target-size",
     domain: "layout",
-    law: "layout law 13",
+    law: "layout.targets-fit-the-pointer",
     title: "Target smaller than 24px",
     check(facts) {
       const out = [];
@@ -498,7 +539,7 @@ const layoutRules = [
     signal: "project", // its verdict reads a signal anywhere in the project (facts.project)
     scope: "project", // one finding for the whole project, pointed at a first use
     domain: "layout",
-    law: "layout law 12",
+    law: "layout.structure-decided-with-layout",
     title: "No skip link",
     check(facts) {
       if (!facts.project.rootLayout || facts.project.skipLink) return [];
@@ -513,7 +554,7 @@ const depthRules = [
   {
     id: "depth/component-copy",
     domain: "depth",
-    law: "depth law 1",
+    law: "patterns.one-role-one-style",
     title: "A component built like one that exists",
     check(facts, ctx = {}) {
       const tags = ctx.design?.components ?? [];
@@ -551,7 +592,7 @@ const depthRules = [
   {
     id: "depth/hand-rolled",
     domain: "depth",
-    law: "depth law 1",
+    law: "patterns.one-role-one-style",
     title: "An element styled by hand where a component does its job",
     check(facts, ctx = {}) {
       const tags = ctx.design?.components ?? [];
@@ -571,10 +612,10 @@ const depthRules = [
       return out;
     },
   },
-  tokenBypass({ id: "depth/raw-shadow", domain: "depth", law: "depth law 4", title: "Shadow typed raw where a token has it", family: "shadow", what: "level", whole: true, props: /^box-shadow$/, classes: /^shadow-\[/ }),
+  tokenBypass({ id: "depth/raw-shadow", domain: "depth", law: "depth.shadow-is-one-light", title: "Shadow typed raw where a token has it", family: "shadow", what: "level", whole: true, props: /^box-shadow$/, classes: /^shadow-\[/ }),
   translucencyGuard({
     id: "depth/backdrop-guard",
-    law: "depth law 15",
+    law: "depth.material-has-an-opaque-path",
     title: "Translucency with no fallback",
     safeguard: "backdropSupports",
     severity: "warning",
@@ -584,7 +625,7 @@ const depthRules = [
     id: "depth/prefix-pair",
     signal: "project", // its verdict reads a signal anywhere in the project (facts.project)
     domain: "depth",
-    law: "depth law 15",
+    law: "depth.material-has-an-opaque-path",
     title: "Hand-written -webkit-backdrop-filter",
     check(facts) {
       if (!facts.project.lightningCss) return [];
@@ -600,7 +641,7 @@ const depthRules = [
   },
   translucencyGuard({
     id: "depth/reduced-transparency",
-    law: "depth law 15",
+    law: "depth.material-has-an-opaque-path",
     title: "No reduced-transparency path",
     safeguard: "reducedTransparency",
     severity: "info",
@@ -614,7 +655,7 @@ const motionRules = [
   usesOf({
     id: "motion/transition-all",
     domain: "motion",
-    law: "motion law 13",
+    law: "motion.animate-without-reflow",
     title: "transition: all",
     severity: "warning",
     decl: (d) => (d.prop === "transition" && /^all\b|,\s*all\b/.test(d.value.trim())) || (d.prop === "transition-property" && /\ball\b/.test(d.value)),
@@ -624,7 +665,7 @@ const motionRules = [
   {
     id: "motion/layout-property",
     domain: "motion",
-    law: "motion law 13",
+    law: "motion.animate-without-reflow",
     title: "Animating layout",
     check(facts) {
       const out = [];
@@ -647,7 +688,7 @@ const motionRules = [
     signal: "project", // its verdict reads a signal anywhere in the project (facts.project)
     scope: "project", // one finding for the whole project, pointed at a first use
     domain: "motion",
-    law: "motion law 10",
+    law: "motion.reduced-motion-substitutes",
     title: "No reduced-motion branch",
     check(facts) {
       if (facts.project.reducedMotion) {
@@ -664,7 +705,7 @@ const motionRules = [
     id: "motion/duration-ladder",
     scope: "project", // one finding for the whole project, pointed at a first use
     domain: "motion",
-    law: "motion law 4",
+    law: "motion.duration-follows-area",
     title: "Durations off the ladder",
     check(facts, { design }) {
       const uses = [];
@@ -684,13 +725,17 @@ const motionRules = [
         const out = real.filter((u) => !design.durations.has(u.ms)).map((u) => ({ ...u, severity: "info", message: `${u.ms}ms isn't on the motion ladder in DESIGN.md (${ladder.map((n) => n + "ms").join(", ")}). Use the tier for how much of the screen changes, or name the exemption.`, perLine: true }));
         // roles.md's one unrenameable rule: duration.* grows with the size of the change.
         // A ladder written down as found can break it, and then approves the inversion.
-        const ORDER = ["micro", "state", "popover", "overlay", "route"];
+        // The page transition isn't sized by area: `motion.never-waits` caps it at the overlay tier instead.
+        const ORDER = ["micro", "state", "popover", "overlay"];
         let prev = null;
         for (const role of ORDER.filter((r) => design.roles.has(r))) {
           const ms = design.roles.get(role);
           if (prev && ms <= prev.ms) out.push({ file: design.file, line: design.lines.motion, severity: "warning", message: `\`duration.${role}\` (${ms}ms) is no longer than \`duration.${prev.role}\` (${prev.ms}ms) in DESIGN.md. Durations grow with the size of the change, so a ladder written down as found needs its strays snapped to a tier, not recorded as one.` });
           if (!prev || ms > prev.ms) prev = { role, ms };
         }
+        const route = design.roles.get("route");
+        const overlay = design.roles.get("overlay");
+        if (route && overlay && route > overlay) out.push({ file: design.file, line: design.lines.motion, severity: "warning", message: `\`duration.route\` (${route}ms) is longer than \`duration.overlay\` (${overlay}ms) in DESIGN.md. A page transition sits between the click and the content, so it's capped at the overlay tier (\`motion.never-waits\`).` });
         return out;
       }
       const distinct = [...new Set(real.map((u) => u.ms))].sort((a, b) => a - b);
@@ -702,14 +747,15 @@ const motionRules = [
 
 /* ── Patterns ───────────────────────────────────────────────────────────── */
 
-const VAGUE = /^(ok|okay|yes|no|submit|click here|click|here|go|continue|confirm|done)$/i;
+// "Continue" isn't here: between the steps of a flow it is the right word (domains/patterns/copy.md).
+const VAGUE = /^(ok|okay|yes|no|submit|click here|click|here|go|confirm|done)$/i;
 const SMALL_WORDS = new Set(["a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with", "vs"]);
 
 const patternRules = [
   {
     id: "patterns/vague-label",
     domain: "patterns",
-    law: "patterns law 1",
+    law: "patterns.labels-name-the-action",
     title: "Label says nothing about the action",
     check(facts) {
       const out = [];
@@ -724,7 +770,7 @@ const patternRules = [
   {
     id: "patterns/title-case",
     domain: "patterns",
-    law: "patterns law 1",
+    law: "patterns.labels-name-the-action",
     title: "Title Case label",
     check(facts) {
       const out = [];
@@ -743,7 +789,7 @@ const patternRules = [
   {
     id: "patterns/nav-count",
     domain: "patterns",
-    law: "patterns law 8",
+    law: "patterns.few-choices-up-front",
     title: "Long navigation with no groups",
     check(facts) {
       return facts.navs
@@ -753,5 +799,5 @@ const patternRules = [
   },
 ];
 
-export const RULES = [...typeRules, ...colorRules, ...layoutRules, ...depthRules, ...motionRules, ...patternRules];
+export const RULES = [...typeRules, ...colorRules, ...layoutRules, ...depthRules, ...motionRules, ...patternRules, ...offScaleRules];
 export const DOMAINS = ["type", "color", "layout", "depth", "motion", "patterns"];

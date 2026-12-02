@@ -42,7 +42,7 @@
  *                   optional change depends on the design's theme or taste: it
  *                   never moves a score, so its `points` are 0 and it has no
  *                   `lifts`, and it's made only when the owner names it
- *   law             the law it answers: "color law 3"
+ *   law             the law it answers, by id: "color.contrast-holds-on-the-worst-ground"
  *   points          what it adds to the score: 1, 0.5. A change worth 0 that
  *                   a cap still needs says so with `lifts`: the page shows
  *                   "Needed for cap 7" in place of "+0"
@@ -116,7 +116,7 @@ export const ticked = (c) => (changeKind(c) === "fix" ? c.status !== "declined" 
 /** The three answers a call offers unless it names its own `options`: what polish does for each, and whether it lifts the call's cap. */
 export const ANSWERS = [
   { id: "wire", label: "Wire it", does: "Polish builds the smallest real behaviour: a link to a page that exists, a menu from data the page has.", lifts: true },
-  { id: "honest", label: "Make it honest", does: "Polish removes the control, or disables it and says why: a design fix, under patterns law 14.", lifts: true },
+  { id: "honest", label: "Make it honest", does: "Polish removes the control, or disables it and says why: a design fix, under `patterns.form-keeps-its-promise`.", lifts: true },
   { id: "keep", label: "Keep it", does: "Polish leaves it, and records your decision with its date.", lifts: false },
 ];
 

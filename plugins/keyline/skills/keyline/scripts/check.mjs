@@ -267,6 +267,8 @@ export function check({ root = ".", paths = ["."], ignores = [], rules = null, o
   // DESIGN.md lives at the project root. Checking one folder with no --root, look in it too.
   let design = readDesign(absRoot);
   if (!design.found && !only && paths.length === 1 && findDesign(resolve(absRoot, paths[0]))) design = readDesign(resolve(absRoot, paths[0]));
+  // Paths DESIGN.md says aren't the product (design references, exported docs) are left out like --ignore.
+  ignores = [...ignores, ...(design.ignores ?? [])];
 
   let files;
   let findings;

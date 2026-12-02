@@ -46,7 +46,7 @@ export const DEFAULTS = {
   concurrency: 3,
 };
 
-export const CHECKS = ["links", "clicks", "stuck", "back", "forms", "keyboard", "phone", "shift"];
+export const CHECKS = ["links", "clicks", "stuck", "back", "forms", "keyboard", "phone", "shift", "hover"];
 
 /**
  * Words that mean an action can't be taken back, or costs money, or ends the

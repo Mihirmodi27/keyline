@@ -133,7 +133,7 @@ export function headingLine(md, heading) {
 
 export function readDesign(root) {
   const path = findDesign(root);
-  if (!path) return withAreas({ found: false, preset: null, areas: [], components: [], labelCase: null, durations: null, roles: new Map(), zLadder: null, guard: true });
+  if (!path) return withAreas({ found: false, preset: null, areas: [], components: [], labelCase: null, durations: null, roles: new Map(), zLadder: null, guard: true, scope: parseScope(""), floor: null, ignores: [] });
   const md = readFileSync(path, "utf8");
 
   const profile = section(md, "Profile");
@@ -181,6 +181,32 @@ export function readDesign(root) {
     for (const c of cells.slice(1)) for (const m of c.matchAll(/(?<![\w.#-])(-?\d+)(?![\w.%])/g)) zLadder.add(Number(m[1]));
   }
 
+  // `| Scope | desktop only |` under ## Profile: what is built and scored. A width out of scope isn't audited.
+  const scope = parseScope(profile.split("\n").find((l) => /^\|\s*Scope\s*\|/i.test(l))?.split("|").slice(2).join("|") ?? "");
+
+  // Weights the project records: the distinct ones its Type table names, or "three weights" written anywhere in Type or Decisions.
+  // A weight is a cell that is, or opens with, a hundred (`600`, `500 — totals`), or a hundred beside the word "weight".
+  const weightNumbers = new Set(
+    typeRows.flatMap((l) =>
+      l.split("|").slice(1, -1).flatMap((c) => {
+        const own = c.trim().match(/^([1-9]00)(?![\w%.])/);
+        if (own) return [Number(own[1])];
+        return /weight/i.test(c) ? [...c.matchAll(/(?<![\w.#-])([1-9]00)(?![\w%])/g)].map((m) => Number(m[1])) : [];
+      }),
+    ),
+  );
+  const wordCount = { two: 2, three: 3, four: 4 }[(`${section(md, "Type")}\n${section(md, "Decisions")}`.match(/\b(two|three|four) (font )?weights\b/i)?.[1] ?? "").toLowerCase()] ?? 0;
+  const weights = Math.max(weightNumbers.size, wordCount) || null;
+
+  // A readable floor the project records in its Type table, which beats its preset's.
+  const floorRow = typeRows.find((l) => /\b(readable )?floor\b/i.test(l.split("|")[1] ?? ""));
+  const floorPx = floorRow?.split("|").slice(2).join("|").match(/(\d+(?:\.\d+)?)\s*px/);
+  const floor = floorPx ? Number(floorPx[1]) : null;
+
+  // `| Not the product | docs/source, design/references |` under ## Profile: paths the detector leaves out.
+  const ignoreCell = profile.split("\n").find((l) => /^\|\s*(Not the product|Ignore)\s*\|/i.test(l))?.split("|").slice(2).join("|") ?? "";
+  const ignores = [...ignoreCell.matchAll(/`([^`]+)`|([\w./*-]+\/[\w./*-]*)/g)].map((m) => (m[1] ?? m[2]).replace(/\/$/, "")).filter(Boolean);
+
   // `| Guard | off |` under ## Profile turns the live guard off for this project.
   const guardRow = profile.split("\n").find((l) => /^\|\s*Guard\s*\|/i.test(l)) ?? "";
   const guard = !/\b(off|no|false|disabled?)\b/i.test(guardRow.split("|").slice(2).join("|"));
@@ -205,7 +231,23 @@ export function readDesign(root) {
     durations: durations.size ? durations : null,
     roles,
     zLadder: zLadder.size ? zLadder : null,
+    scope,
+    floor,
+    ignores,
+    weights,
   });
+}
+
+/**
+ * The Scope cell of ## Profile: which widths the product is built and scored at. `phone` is
+ * false when the cell rules phone out ("desktop only", "no phone", "phone out of scope"), true
+ * when it names phone, and null when there's no cell, which audits every width as before.
+ */
+export function parseScope(cell) {
+  const text = String(cell ?? "").trim();
+  if (!text || /^(—|-|n\/a)$/.test(text)) return { phone: null, text: "" };
+  const out = /\bdesktop[- ]only\b|\bno phones?\b|\bwithout (a )?phones?\b|\bphones?\b[^.;·|]{0,30}\bout of scope\b|\bskip(ping)? (the )?phones?\b|\bnot (on )?phones?\b/i.test(text);
+  return { phone: out ? false : /\bphones?\b|\bmobile\b/i.test(text) ? true : null, text };
 }
 
 /**
