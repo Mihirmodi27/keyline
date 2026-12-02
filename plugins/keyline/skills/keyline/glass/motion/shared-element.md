@@ -92,7 +92,7 @@ The active item shows a static background and drops it while the dock is hovered
 ```tsx
 isActive
   ? `text-gray-1000 ${dockHover ? "" : "bg-highlight shadow-[0_2px_2px_rgba(0,0,0,0.04)]"}`
-  : "text-gray-600 hover:text-gray-1000"
+  : "text-quiet hover:text-gray-1000"
 ```
 
 The glyph fills both when current and when hovered (§13 of `glass/motion/guide.md`), and the chip tells the two apart when both are on screen.

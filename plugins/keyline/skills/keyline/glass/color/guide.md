@@ -64,16 +64,20 @@ In dark mode it inverts to **white**-based:
 --color-blue-700: #3b82f6;   /* dark */
 ```
 
-One accent, for the focus ring only, the editorial setting of the accent dial. Links stay monochrome; blue ones read as unstyled defaults and dull a blue ring.
+One accent, for the focus ring only. Links stay monochrome; blue ones read as unstyled defaults and dull a blue ring.
 
 ```css
-:focus-visible {
-  outline: 2px solid var(--color-blue-700);
-  outline-offset: 2px;
-  border-radius: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-blue-700);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  a:focus-visible { outline-offset: 3px; }
 }
-a:focus-visible { outline-offset: 3px; }
 ```
+
+Keep it inside `@layer base`, as `glass/color/assets/color-tokens.css` does. Pasted outside a layer, the `border-radius: 2px` beats every `rounded-*` utility and squares each rounded control the moment it takes focus.
 
 Why `:focus-visible`, the offset and the wider link offset: `color.focus-is-findable`. The dark value is brighter (`#3b82f6` vs `#006bff`), re-picked rather than reused (`color.themes-are-re-picked`).
 

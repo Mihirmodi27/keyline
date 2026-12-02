@@ -56,6 +56,24 @@ When the evidence doesn't settle it, propose one, say what evidence you used, an
 
 ## `glass`: a finished system, apart from the three
 
-The Glass preset's exact values: `editorial` in character, with every dial already decided on [modimihir.com](https://modimihir.com). Offer it only when the user wants that system itself rather than their own — `/keyline init` copies its values from the tables in each `glass/<domain>/guide.md` into `DESIGN.md`, in the project's own names wherever the project already has names, and each guide supplies the exact recipes, with drop-in token files and components under its `assets/`.
+The Glass preset is one finished system, exactly as it runs on [modimihir.com](https://modimihir.com), with every dial already decided. It is not `editorial`, nor any of the three: it was built for one text-first portfolio, it reads closest to editorial in what it's for, and it goes its own way in the places listed below. Offer it only when the user wants that system itself rather than their own — `/keyline init` copies its values from the tables in each `glass/<domain>/guide.md` into `DESIGN.md`, in the project's own names wherever the project already has names, and each guide supplies the exact recipes, with drop-in token files and components under its `assets/`.
 
 A `glass` project can still override a dial. It should expect to: the Glass values were chosen for one text-heavy portfolio, and a project that isn't one will find the places they don't fit.
+
+### Where Glass departs
+
+These are Glass's own choices, kept because the site made them, not because they hold elsewhere. Against the laws they are recorded decisions; against editorial's dials they are Glass's own values. `init` writes each into `DESIGN.md` under `## Decisions`, as Glass's, so an audit doesn't raise them as findings. A project that drops one goes back to the law or the editorial value.
+
+| Glass does | Departs from | Where |
+|---|---|---|
+| The dock drops the current item's background while the pointer is over the dock | `color.one-current-item` (the mark stays put) | `glass/motion/shared-element.md` |
+| Opacity entrances, the route fade and `.reveal`, run on the house curve, which overshoots slightly | `motion.one-curve-no-overshoot` | `glass/motion/guide.md` §2 |
+| Two icon-fill transitions are removed under reduced motion, not given a reduced path | `motion.reduced-motion-substitutes` | `glass/motion/guide.md` §13 |
+| The folder's preview cards rise on hover (`LIFT`) | the card hover dial: wash | `glass/motion/guide.md` §3 |
+| Two set pieces, each once a session | the set pieces dial: at most one | `glass/motion/guide.md` §14 |
+| Sound on by default, muteable | the sound dial: absent, or opt-in | `glass/motion/guide.md` §12 |
+| Press scales to 0.92 | the press feedback dial: 0.96 | `glass/motion/guide.md` §12 |
+| Prose at 14px, about 90 characters a line | `type.body` and `measure.reading`: 16–18px, 65–75 characters | `glass/type/guide.md` §1, `glass/layout/guide.md` §1 |
+| Tooltips at 11px | the readable floor dial: 12px | `glass/type/guide.md` §1 |
+| Radii of 6, 9, 10, 12 and 16px | the radius ladder dial: 4 / 8 / 12 / 16 | `glass/layout/radius-and-elevation.md` |
+| A frosted pocket on still art, beside the floating chrome | the translucency dial: chrome only | `glass/depth/guide.md` |
