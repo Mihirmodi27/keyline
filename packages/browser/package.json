@@ -1,6 +1,6 @@
 {
   "name": "trykeyline-browser",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Keyline's browser tools: find a product's pages, walk them at desktop and phone in light and dark, report what the audit and the smoke test find, and render the plan page an owner approves before polish changes anything. Run through `npx trykeyline audit|smoke|pages|capture|report|plan|probe`.",
   "keywords": [
     "design",
@@ -38,7 +38,7 @@
     "node": ">=18"
   },
   "dependencies": {
-    "trykeyline": "0.5.1"
+    "trykeyline": "0.5.2"
   },
   "peerDependencies": {
     "playwright": "^1.40.0"

@@ -1,7 +1,7 @@
 {
   "name": "keyline",
   "displayName": "Keyline",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Keyline keeps your coding agent's UI in your design system, and proves every change in a real browser before it ships. /keyline init reads your codebase and writes a DESIGN.md in your own token names, with a preset for your reader (editorial, product or expressive), set per area of the product, or the exact Glass system from modimihir.com; audit, smoke, plan, type, color, layout, depth, motion, patterns and polish work through it. Audit gives a design score and a ship score out of 10; polish plans in chat, then makes the changes you approve in one pass; polish --deep shows a plan page with before-and-after screens and reaches 8 with workers and a ledger. A live guard checks each UI file Claude edits, and npx trykeyline keep records what you decided is deliberate, so nothing raises it again.",
   "author": {
     "name": "Mihir Modi",
